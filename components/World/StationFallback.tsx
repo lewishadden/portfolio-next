@@ -21,7 +21,7 @@ export function StationFallback({ src, className = '' }: { src: string; classNam
 export const illustrations = {
   astronaut: '/static/images/illustrations/astronaut.webp',
   helmet: '/static/images/illustrations/helmet.webp',
-  satellite: '/static/images/illustrations/satellite.webp',
+  tower: '/static/images/illustrations/tower.webp',
   terminal: '/static/images/illustrations/terminal.webp',
   earth: '/static/images/illustrations/earth.webp',
   rocket: '/static/images/illustrations/rocket.webp',

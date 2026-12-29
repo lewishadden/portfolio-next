@@ -78,9 +78,9 @@ function Role({ role, heading: Heading }: { role: EmployerRole; heading: 'h3' })
         </time>
         <span className="xp__to">
           {to && (
-            <>
+            <span>
               to <time dateTime={to.iso}>{to.text}</time>
-            </>
+            </span>
           )}
           <Length years={item.years} />
         </span>
@@ -150,7 +150,9 @@ function EmployerEntry({ employer }: { employer: Employer }) {
             {/* One role: its own dates say it */}
             {roles.length > 1 && (
               <p className="xp__span">
-                <Dates years={years} />
+                <span>
+                  <Dates years={years} />
+                </span>
                 <Length years={years} />
                 <span>
                   {roles.length} roles
@@ -198,7 +200,7 @@ export const Experience = ({
         label={label}
         title="Work"
         accent="experience"
-        illustration={illustrations.satellite}
+        illustration={illustrations.tower}
         sub="It began as a QA tester at IBM in January 2018. Four and a half years and three promotions later, on to lead and senior roles at Sopra Steria, ERGO Travel Insurance and ADP."
       >
         {total && (

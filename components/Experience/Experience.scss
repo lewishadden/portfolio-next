@@ -259,9 +259,11 @@ html:not(:has(.world--ready)) .xp__replay {
       max-width: 40rem;
     }
 
-    /* The tower is behind the copy here rather than beside it: each entry
-       brings its own shade, and the scene shows again between them */
-    &__employer {
+    /* The tower is behind the copy here rather than beside it: the head (below
+       the space it leaves for the station) and each entry bring their own
+       shade, and the scene shows again between them */
+    &__employer,
+    .page-head {
       position: relative;
 
       &::before {
@@ -279,11 +281,23 @@ html:not(:has(.world--ready)) .xp__replay {
         pointer-events: none;
       }
     }
+
+    .page-head::before {
+      top: clamp(6rem, 20svh, 12rem);
+    }
   }
 }
 
 @media (max-width: 640px) {
   .xp {
+    /* All three abreast */
+    &__totals {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      width: 100%;
+    }
+
     &__ladder {
       --rise: 2.2rem;
     }

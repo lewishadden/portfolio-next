@@ -63,42 +63,47 @@ function focusAt(y: number, stops: number[]) {
   return stops.length - 1;
 }
 
-/* TEMP tuning hook, not for merging */
-type Tune = Partial<Record<'overview' | 'foot' | 'ladder' | 'reading', Partial<TowerShot>>>;
-const tuned = (name: keyof Tune, shot: TowerShot): TowerShot => {
-  const by = (globalThis as { __tower?: Tune }).__tower?.[name];
-  return by ? { ...shot, ...by, y: shot.y + (by.y ?? 0) } : shot;
-};
+/*
+ * Every shot is taken from the front or a little round to the right (yaw 0
+ * to 0.45): from there the tower stands in front of the bright half of the
+ * sky, and the copy beside it in front of the dark, quiet part
+ */
 
-/** The top of the page: from above, down the tower's whole length */
-const overview = (top: number): TowerShot =>
-  tuned('overview', { y: top - 2.6, distance: 14.5, pitch: 0.36, yaw: -0.3 });
+/** The top of the page: from above, down the tower's length */
+const overview = (top: number): TowerShot => ({
+  y: top - 2.2,
+  distance: 15.5,
+  pitch: 0.34,
+  yaw: 0.3,
+});
 /** Its foot, looking up: where the climb starts, and the page ends */
-const fromTheFoot = (foot: number): TowerShot =>
-  tuned('foot', { y: foot + 5.2, distance: 13.5, pitch: -0.42, yaw: 0.34 });
+const fromTheFoot = (foot: number): TowerShot => ({
+  y: foot + 8,
+  distance: 14,
+  pitch: -0.58,
+  yaw: 0.42,
+});
 /** All the levels of the employer with the longest run of roles, seen from its top one */
 const ladder = (stops: number[]): TowerShot => {
   const last = stops.length - 1;
   let first = last;
   while (first > 0 && stops[first - 1] - stops[first] < floor + 0.1) first -= 1;
-  return tuned('ladder', {
-    y: mix(stops[first], stops[last], 0.42),
-    distance: 21,
-    pitch: 0.26,
-    yaw: -0.36,
-  });
+  return { y: mix(stops[first], stops[last], 0.42), distance: 19.5, pitch: 0.38, yaw: 0.38 };
 };
 
-/** Reading a role: level with its module, a little further round the tower each time */
+/** Reading a role: level with its module, swinging a little round the tower between them */
 const reading = (focus: number, stops: number[]): TowerShot => {
   const at = settled(clamp(focus, 0, stops.length - 1));
-  return tuned('reading', {
+  return {
     y: heightAt(at, stops),
     distance: 10.2,
     pitch: 0.09 - 0.05 * at,
-    yaw: -0.16 + 0.34 * Math.sin(at * 0.85),
-  });
+    yaw: 0.2 + 0.13 * Math.cos(at * 0.9),
+  };
 };
+
+/** How far off the climb passes the tower */
+const cruising = 11.4;
 
 /** The replayed climb, `t` from 0 at the foot to 1 at the top */
 function climbing(t: number, stops: number[]): TowerShot {
@@ -106,10 +111,13 @@ function climbing(t: number, stops: number[]): TowerShot {
   const top = overview(stops[0]);
   return {
     y: mix(foot.y, top.y, t),
-    distance: 11.4 + 2.1 * (1 - smooth(t, 0, 0.2)) + 3.1 * smooth(t, 0.8, 1),
+    distance:
+      cruising +
+      (foot.distance - cruising) * (1 - smooth(t, 0, 0.2)) +
+      (top.distance - cruising) * smooth(t, 0.8, 1),
     pitch: mix(foot.pitch, 0, smooth(t, 0, 0.45)) + top.pitch * smooth(t, 0.62, 1),
-    // Swings from one side of the tower to the other on the way up
-    yaw: mix(foot.yaw, top.yaw, smooth(t)),
+    // Swings round to face the tower on the way up, and out again
+    yaw: mix(foot.yaw, top.yaw, t) - 0.28 * Math.sin(t * Math.PI),
   };
 }
 

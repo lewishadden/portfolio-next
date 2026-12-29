@@ -29,12 +29,14 @@ export function useRoleReading(rootRef: RefObject<HTMLElement | null>, companies
     const roles = [...root.querySelectorAll('[data-role]')];
     const ladder = root.querySelector('[data-ladder]');
     if (!roles.length) return;
-    worldStore.roleStops = roleStops(companies);
+    const stops = roleStops(companies);
     let frame = 0;
     const update = () => {
       frame = 0;
       // The replayed climb has the camera
       if (climbing()) return;
+      // Every time: a tour of the world clears it as it leaves
+      worldStore.roleStops = stops;
       const line = window.innerHeight * readingLine;
       const reach = window.innerHeight * 0.8;
       const centres = roles.map(centreOf);

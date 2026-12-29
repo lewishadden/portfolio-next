@@ -97,7 +97,10 @@ export function collar(lite: boolean) {
   ]);
 }
 
-export const deckRadius = 1.62;
+/** Half the way from one module to the next with the same employer: where their collars meet */
+export const half = 2.15;
+
+const deckRadius = 1.62;
 
 /** A level's deck: open grating round the collar, with a handrail to clip onto */
 export function deck(lite: boolean) {
@@ -206,9 +209,10 @@ export function lampRig(lite: boolean) {
       finishes.steel,
       [0.4, 0.14]
     ),
-    // On a short post from the deck
+    // Out from the collar below on a stay, then a short post
+    bar([-0.27, -half, 0.7], [low.at[0] * 0.8, -half, 1.42], 0.024, finishes.paint),
     bar(
-      [low.at[0] * 0.8, -2.15, 1.42],
+      [low.at[0] * 0.8, -half, 1.42],
       [low.at[0], low.at[1] - 0.1, low.at[2]],
       0.02,
       finishes.alloy
@@ -433,7 +437,7 @@ export function berth(lite: boolean) {
 }
 
 /** A sign plate on the mast, its bolts and its brackets */
-export const signSize = { width: 1.18, height: 0.62 };
+export const signSize = { width: 1, height: 0.53 };
 export function signPlate() {
   const { width, height } = signSize;
   return assemble([
