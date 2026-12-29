@@ -70,12 +70,6 @@ body {
   max-width: 44rem;
   margin-bottom: clamp(3rem, 8vh, 5.5rem);
 
-  &--center {
-    margin-inline: auto;
-    text-align: center;
-    justify-items: center;
-  }
-
   /* Leaves the right side of the header free for the 3D station on wide screens */
   &--stage {
     min-height: clamp(18rem, 44vh, 28rem);
@@ -101,21 +95,6 @@ body {
     display: block;
     height: clamp(11rem, 30svh, 18rem);
     margin-top: calc(-1 * clamp(1.5rem, 5vh, 3rem));
-  }
-}
-
-/* A small label over a heading. Sparingly: only where the heading needs it */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-medium);
-  color: var(--accent-station-text);
-
-  &__index,
-  &__line {
-    display: none;
   }
 }
 

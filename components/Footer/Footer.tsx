@@ -30,7 +30,8 @@ interface Props {
  * come into the frame is worldStore.closing (0..1, usePageReading), which
  * lifts the reading veil and is there for a closing camera pose. While it has
  * most of the frame, html[data-closing] is set and the margin's floating
- * controls step aside.
+ * controls step aside; once it has all of it ("full"), so does the header's
+ * shade, as no copy is left to pass under the bar.
  */
 export const Footer = ({ footer, navItems, email, builtYear }: Props) => {
   const { social, name, cta } = footer;
@@ -50,15 +51,28 @@ export const Footer = ({ footer, navItems, email, builtYear }: Props) => {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
-    const observer = new IntersectionObserver(
-      ([entry]) => root.toggleAttribute('data-closing', entry.isIntersecting),
-      // Once its top is above the lower third of the screen
-      { rootMargin: '0px 0px -34% 0px' }
-    );
-    observer.observe(el);
+    // How far down the screen its top still is, 0..1, that counts as each
+    const stages = [
+      { by: 0.66, value: '' },
+      { by: 0.12, value: 'full' },
+    ];
+    const reached = new Set<string>();
+    const observers = stages.map(({ by, value }) => {
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) reached.add(value);
+          else reached.delete(value);
+          if (reached.size) root.dataset.closing = reached.has('full') ? 'full' : '';
+          else delete root.dataset.closing;
+        },
+        { rootMargin: `0px 0px -${Math.round((1 - by) * 100)}% 0px` }
+      );
+      observer.observe(el);
+      return observer;
+    });
     return () => {
-      observer.disconnect();
-      root.removeAttribute('data-closing');
+      observers.forEach((observer) => observer.disconnect());
+      delete root.dataset.closing;
     };
   }, []);
 

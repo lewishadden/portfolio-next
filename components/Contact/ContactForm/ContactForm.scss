@@ -119,12 +119,21 @@
     min-width: 14rem;
     min-height: 3.5rem;
     padding-inline: 1.75rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     font-size: var(--fs-body);
-    font-weight: var(--fw-semibold);
-    color: var(--accent-contrast);
-    background: var(--gradient-brand);
-    transition: transform var(--dur-med) var(--ease-out);
+    font-weight: var(--fw-medium);
+    color: var(--bg-primary);
+    background: var(--text-primary);
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease,
+      transform var(--dur-med) var(--ease-out);
+
+    /* As every primary button does (.btn--primary) */
+    &:hover:not(:disabled) {
+      color: var(--accent-contrast);
+      background: var(--accent-station-text);
+    }
 
     &:hover:not(:disabled) .contact-form__submit-icon {
       transform: translate(3px, -3px) rotate(-8deg);

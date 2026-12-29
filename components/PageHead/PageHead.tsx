@@ -14,7 +14,6 @@ export function PageHead({
   accent,
   sub,
   stage = true,
-  center = false,
   illustration,
   children,
 }: {
@@ -25,7 +24,6 @@ export function PageHead({
   accent?: string;
   sub?: ReactNode;
   stage?: boolean;
-  center?: boolean;
   /** 2D render of the station, shown only when the WebGL world is off */
   illustration?: string;
   children?: ReactNode;
@@ -36,9 +34,7 @@ export function PageHead({
   return (
     <>
       {illustration && <StationFallback src={illustration} />}
-      <header
-        className={`page-head${stage ? ' page-head--stage' : ''}${center ? ' page-head--center' : ''}`}
-      >
+      <header className={`page-head${stage ? ' page-head--stage' : ''}`}>
         {stage && <div className="page-head__stage" aria-hidden="true" />}
         <StationReadout />
         <h1 id={id} className="page-title">

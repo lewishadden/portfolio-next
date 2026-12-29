@@ -96,13 +96,23 @@
     }
   }
 
+  /* Phones: the same links in three columns, so none is left on a line alone */
   @media (max-width: 640px) {
     &__row {
-      gap: 0 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: start;
+      gap: 0 2.25rem;
+
+      > nav,
+      ul,
+      li {
+        display: contents;
+      }
     }
 
     &__copy {
-      flex-basis: 100%;
+      grid-column: 1 / -1;
       margin: 0.35rem 0 0;
     }
   }

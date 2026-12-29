@@ -123,6 +123,8 @@
    solid at the very top, gone a little below the bar. No backdrop blur (it
    would re-blur a live WebGL page every frame) */
 .header-shade {
+  --top: var(--shade);
+
   position: fixed;
   top: 0;
   right: 0;
@@ -133,10 +135,10 @@
   opacity: 0;
   background: linear-gradient(
     180deg,
-    var(--shade) 0%,
-    color-mix(in srgb, var(--shade) 94%, transparent) 40%,
-    color-mix(in srgb, var(--shade) 74%, transparent) 60%,
-    color-mix(in srgb, var(--shade) 30%, transparent) 82%,
+    var(--top) 0%,
+    color-mix(in srgb, var(--top) 94%, transparent) 40%,
+    color-mix(in srgb, var(--top) 74%, transparent) 60%,
+    color-mix(in srgb, var(--top) 30%, transparent) 82%,
     transparent 100%
   );
   transition: opacity var(--dur-med) ease;
@@ -145,10 +147,16 @@
     opacity: 0.92;
   }
 
+  /* Dawn is bluest at the top of the frame: the pale shade made for copy would show as a band of fog */
+  [data-theme='light'] & {
+    --top: #d2d8e3;
+  }
+
   /* The tour and free roam hide the header (World.scss), and this with it */
   html[data-world-mode='tour'] &,
   html[data-world-mode='explore'] &,
-  html.menu-open & {
+  html.menu-open &,
+  html[data-closing='full'] & {
     opacity: 0;
   }
 }
