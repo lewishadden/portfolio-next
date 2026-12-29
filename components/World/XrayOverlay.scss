@@ -5,6 +5,12 @@
   pointer-events: none;
   color: var(--text-primary);
 
+  --xray-paper: #08213f;
+
+  [data-theme='light'] & {
+    --xray-paper: #f2efe6;
+  }
+
   &__notes {
     margin: 0;
     padding: 0;
@@ -44,19 +50,26 @@
       opacity: 0.7;
     }
 
+    /* On its own patch of paper, so the drawing never runs through the words */
+    div {
+      position: absolute;
+      top: -1.1rem;
+      width: 15.5rem;
+      padding: 0.5rem 0.8rem 0.65rem;
+      background: var(--xray-paper);
+    }
+
     b,
     span {
-      position: absolute;
-      width: 15rem;
+      display: block;
     }
 
     b {
-      bottom: 6px;
       font-size: var(--fs-body-sm);
     }
 
     span {
-      top: 6px;
+      margin-top: 0.15rem;
       font-size: var(--fs-xs);
       line-height: 1.45;
       text-wrap: pretty;
@@ -67,9 +80,8 @@
         left: 6px;
       }
 
-      b,
-      span {
-        left: 66px;
+      div {
+        left: 62px;
       }
     }
 
@@ -78,9 +90,8 @@
         right: 6px;
       }
 
-      b,
-      span {
-        right: 66px;
+      div {
+        right: 62px;
         text-align: right;
       }
     }
@@ -93,6 +104,8 @@
     display: flex;
     align-items: center;
     gap: 1.4rem;
+    padding: 0 0 0 1rem;
+    background: var(--xray-paper);
     font-size: var(--fs-xs);
     font-variant-numeric: tabular-nums;
   }

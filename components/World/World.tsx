@@ -142,20 +142,26 @@ export function World({ content }: { content: WorldContent }) {
   const { theme } = useTheme();
   const reducedMotion = useReducedMotion();
   const lite = useMediaQuery(liteQuery);
-  const { enabled, supported, setEnabled } = useWorldPreference();
+  const { enabled, supported } = useWorldPreference();
 
-  // A shared photo's link: free roam, at the view it was taken from
+  // A shared photo's link: free roam, at the view it was taken from. Not for
+  // a visitor who has switched the world off: they get the page
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const view = decodeView(params.get(viewParam) ?? '');
-    if (!view || !enabled || !supported) return;
+    if (!view) return;
     return whenBooted(() => {
       window.history.replaceState(window.history.state, '', window.location.pathname);
+      let off = false;
+      try {
+        off = localStorage.getItem('world') === 'off';
+      } catch {
+        // Storage blocked: the world is on
+      }
+      if (off) return;
       expectArrival(view);
-      launchWorldMode('explore', () => setEnabled(true));
+      launchWorldMode('explore', () => undefined);
     });
-    // Once, for the address the page was opened with
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const active = enabled && supported;
   const [idle, setIdle] = useState(false);

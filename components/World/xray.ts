@@ -48,43 +48,29 @@ export interface XrayNote {
 export const xrayNotes: Partial<Record<StationKey, XrayNote[]>> = {
   home: [
     {
-      at: [0.1, 1.45, 0.6],
+      at: [-0.75, 0.05, 0.9],
       title: 'Astronaut',
       text: '110,000 triangles on 28 bones. Every pose is written in code and solved when it loads.',
       side: 'left',
     },
     {
-      at: [2.9, -1.4, -1.9],
+      at: [-0.5, -3, -1.9],
       title: 'Gate',
-      text: 'The view through it is another page’s sky, bent in the shader. No second scene.',
-      side: 'right',
-    },
-    {
-      at: [4.4, 4.6, -15],
-      title: 'Hull',
-      text: 'Shadow in the seams is baked into the vertices, one ray at a time. Windows light by threshold.',
-      side: 'right',
+      text: 'The view through it is another page’s sky, bent in the shader. There is no second scene.',
+      side: 'left',
     },
   ],
   about: [
     {
-      at: [0.1, 1.5, 0.4],
+      at: [-3, -0.75, -5],
       title: 'Tether',
       text: 'Seventy-three rings of six points, redrawn every frame so it never looks stiff.',
-      side: 'right',
-    },
-    {
-      at: [-3.4, 4.4, -14],
-      title: 'Habitat',
-      text: 'Scuffs vary how shiny the paint is, so the sun breaks up as it slides over.',
       side: 'left',
     },
-  ],
-  experience: [
     {
-      at: [0, 1.2, 0],
-      title: 'The climb',
-      text: 'The page’s scroll is the camera’s height. One module for each employer.',
+      at: [1.35, 1.1, 0.4],
+      title: 'Astronaut',
+      text: 'The same one as on every page: a different pose, not a different model.',
       side: 'right',
     },
   ],
@@ -92,7 +78,7 @@ export const xrayNotes: Partial<Record<StationKey, XrayNote[]>> = {
     {
       at: [0, 1.6, 0],
       title: 'Screens',
-      text: 'Shots are decoded in a worker and sent to the GPU one a frame, so the ride never stutters.',
+      text: 'Shots are decoded in a worker and sent to the graphics card one a frame, so the ride never stutters.',
       side: 'left',
     },
   ],

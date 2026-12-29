@@ -79,8 +79,10 @@ export function XrayOverlay({ station }: { station: StationKey }) {
       <ul ref={notesRef} className="xray__notes">
         {notes.map((note) => (
           <li key={note.title} className={`xray__note xray__note--${note.side}`}>
-            <b>{note.title}</b>
-            <span>{note.text}</span>
+            <div>
+              <b>{note.title}</b>
+              <span>{note.text}</span>
+            </div>
           </li>
         ))}
       </ul>
