@@ -61,6 +61,8 @@ const reported = policy({
     'https://*.google-analytics.com',
     'https://*.analytics.google.com',
     'https://*.googletagmanager.com',
+    // The projects page asks whether a live site answers before it opens it
+    ...framedSites,
     ...(process.env.VERCEL ? [] : ['ws:']),
   ],
   'frame-src': ["'self'", ...framedSites],
