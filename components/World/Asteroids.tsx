@@ -75,9 +75,15 @@ const clearOfStations = (point: Vector3, by: number) =>
 
 /** Where each station's page is seen from: in front of it, a little to the left */
 const eyes = stationPoints.map((station) => new Vector3(-3.5, 0.3, 11).add(station));
-// The experience page is read all the way down its tower (tower.ts)
-for (let y = 6; y > -40; y -= 4)
-  eyes.push(new Vector3(-4, y, 13).add(new Vector3(...stationPositions.experience)));
+// Most pages take the camera down with them as they are read, the experience page all the way down its tower
+for (const [key, foot] of [
+  ['home', -9],
+  ['about', -17],
+  ['skills', -13],
+  ['experience', -40],
+] as const)
+  for (let y = key === 'experience' ? 6 : -4; y > foot; y -= 4)
+    eyes.push(new Vector3(-4, y, 12).add(new Vector3(...stationPositions[key])));
 const toRock = new Vector3();
 
 /**

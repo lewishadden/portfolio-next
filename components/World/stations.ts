@@ -214,7 +214,8 @@ const companions: Partial<Record<StationKey, Companion[]>> = {
  */
 const finales: Partial<Record<StationKey, Companion>> = {
   home: { swing: -0.5, back: 2.3, rise: 2.6, look: [0, 0.4, 0], room: 3 },
-  about: { swing: -0.4, back: 1.9, rise: -0.7, look: [0, 0.2, 0], room: 3.4 },
+  // (from the side that puts the habitat behind the astronaut, not behind the line)
+  about: { swing: 0.95, back: 1.6, rise: 0.6, look: [0, 0.2, 0], room: 1.4 },
   contact: { swing: -0.12, back: 1.2, rise: 0.3, look: [0, 0, 0], room: 0.6 },
 };
 
