@@ -8,7 +8,7 @@ import { canLockPointer, lockPointer } from './pointerLock';
 import { navigableStations, stationForPath } from './routes';
 import { applyShake } from './shake';
 import { photo, takeArrival } from './photo';
-import { setViewRange, useLite } from './stationHooks';
+import { setViewRange, solidBodies, useLite } from './stationHooks';
 import { baseFov, beaconHeight, stationPositions } from './stations';
 import { worldMode } from './worldMode';
 import {
@@ -207,6 +207,27 @@ function bump(speed: number, t: number, state: LookState) {
   worldStore.shake = Math.max(worldStore.shake, strength);
   emitCue('bump');
   window.dispatchEvent(new CustomEvent(worldBumpEvent, { detail: strength }));
+}
+
+const outward = new Vector3();
+
+/** Something solid: puts the camera back on its surface and bounces it off, rather than grinding along it */
+function pushOut(
+  cam: PerspectiveCamera,
+  body: Vector3,
+  radius: number,
+  velocity: Vector3,
+  t: number,
+  state: LookState
+) {
+  outward.subVectors(cam.position, body);
+  const distance = outward.length();
+  outward.normalize();
+  cam.position.addScaledVector(outward, radius - distance);
+  const into = -velocity.dot(outward);
+  if (into <= 0) return;
+  velocity.addScaledVector(outward, into * 1.5);
+  if (into > gentle) bump(into, t, state);
 }
 
 /**
@@ -496,21 +517,16 @@ export function ExploreControls() {
     for (const key of navigableStations) {
       station.fromArray(stationPositions[key]);
       const distance = cam.position.distanceTo(station);
-      if (distance < hullRadius) {
-        const normal = station.sub(cam.position).normalize().negate();
-        cam.position.addScaledVector(normal, hullRadius - distance);
-        const into = -velocity.dot(normal);
-        if (into > 0) {
-          // Bounce off rather than grinding along the hull
-          velocity.addScaledVector(normal, into * 1.5);
-          if (into > gentle) bump(into, clock.elapsedTime, state);
-        }
-      }
+      if (distance < hullRadius)
+        pushOut(cam, station, hullRadius, velocity, clock.elapsedTime, state);
       if (distance < nearestDistance) {
         nearestDistance = distance;
         nearest = key;
       }
     }
+    for (const { center, radius } of solidBodies)
+      if (cam.position.distanceTo(center) < radius)
+        pushOut(cam, center, radius, velocity, clock.elapsedTime, state);
     const fromCentre = cam.position.distanceTo(centre);
     if (fromCentre > worldRadius) {
       velocity.addScaledVector(

@@ -26,6 +26,15 @@ const toMonthIndex = (value: string): number | null => {
   return month < 0 ? null : Number(match[2]) * 12 + month;
 };
 
+/** A role's first and last months (as absolute month counts), null for open-ended or unparseable ranges */
+export const roleSpan = (years: string): { start: number; end: number } | null => {
+  const [from, to] = splitRange(years);
+  if (!from || !to) return null;
+  const start = toMonthIndex(from);
+  const end = toMonthIndex(to);
+  return start === null || end === null || end < start ? null : { start, end };
+};
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Normalises the separator to a spaced en dash: "Jan 2025 – Jun 2026" */
@@ -36,13 +45,10 @@ export const formatRange = (years: string) => splitRange(years).join(' – ');
  * Returns null for open-ended or unparseable ranges.
  */
 export const roleDuration = (years: string): { short: string; long: string } | null => {
-  const [from, to] = splitRange(years);
-  if (!from || !to) return null;
-  const start = toMonthIndex(from);
-  const end = toMonthIndex(to);
-  if (start === null || end === null || end < start) return null;
+  const span = roleSpan(years);
+  if (!span) return null;
 
-  const total = end - start + 1;
+  const total = span.end - span.start + 1;
   const y = Math.floor(total / 12);
   const mo = total % 12;
   const short = [y && plural(y, 'yr'), mo && plural(mo, 'mo')].filter(Boolean).join(' ');

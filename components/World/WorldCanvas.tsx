@@ -377,6 +377,7 @@ export default function WorldCanvas({
                 theme={theme}
                 skills={content.skills}
                 categories={content.categories}
+                active={station === 'skills'}
               />
             </Precompiled>
           )}
