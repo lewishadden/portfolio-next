@@ -40,7 +40,10 @@ export function useWorldFocus() {
       const target = document.querySelector<HTMLElement>(`[data-world-target="${CSS.escape(id)}"]`);
       if (!target) return;
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (lenis) lenis.scrollTo(target, { offset: -window.innerHeight / 3, immediate: reduce });
+      // Worked out from where the page is, not where Lenis last heard it was: a
+      // click straight after a scroll would otherwise land short of the target
+      const top = window.scrollY + target.getBoundingClientRect().top - window.innerHeight / 3;
+      if (lenis) lenis.scrollTo(top, { immediate: reduce });
       else target.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
       target.classList.remove('world-ping');
       // Restart the pulse even if it is already running

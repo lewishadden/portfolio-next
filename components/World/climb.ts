@@ -77,7 +77,17 @@ export function startClimb({ still, onEnd }: { still: boolean; onEnd: () => void
   const stops = worldStore.roleStops;
   if (!stops.length) return;
   const last = stops.length - 1;
-  const began = performance.now();
+  // Its own clock, never more than a tenth of a second a frame: where frames are
+  // slow (or stop, in a tab left behind) the climb slows with the camera rather
+  // than passing roles nobody saw
+  let clock = 0;
+  let before = performance.now();
+  const elapsed = () => {
+    const now = performance.now();
+    clock += Math.min((now - before) / 1000, 0.1);
+    before = now;
+    return clock;
+  };
   emitCue('select');
 
   const finish = () => {
@@ -86,7 +96,7 @@ export function startClimb({ still, onEnd }: { still: boolean; onEnd: () => void
   };
 
   const step = () => {
-    const at = last - Math.floor((performance.now() - began) / 1000 / stepTime);
+    const at = last - Math.floor(elapsed() / stepTime);
     if (at < 0) return finish();
     worldStore.roleFocus = at;
     worldStore.roleLadder = 0;
@@ -95,7 +105,7 @@ export function startClimb({ still, onEnd }: { still: boolean; onEnd: () => void
   };
 
   const ride = () => {
-    const t = (performance.now() - began) / 1000;
+    const t = elapsed();
     if (t > timing.down + timing.up + timing.hold) return finish();
     if (t < timing.down) {
       worldStore.climb = 1 - ease(t / timing.down);
