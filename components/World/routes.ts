@@ -47,7 +47,7 @@ export const stationPaths: Record<StationKey, string> = {
 export const stationNames: Record<StationKey, { page: string; craft: string }> = {
   home: { page: 'Home', craft: 'Gateway hub' },
   about: { page: 'About', craft: 'Crew habitat' },
-  experience: { page: 'Experience', craft: 'Tether array' },
+  experience: { page: 'Experience', craft: 'Ascent tower' },
   projects: { page: 'Projects', craft: 'Fabrication yard' },
   skills: { page: 'Skills', craft: 'Research outpost' },
   contact: { page: 'Contact', craft: 'Comms array' },
@@ -67,13 +67,9 @@ export function stationForPath(pathname: string): StationKey {
     : 'lost';
 }
 
-/** GLB each station loads (optimised with scripts/optimize-models.mjs) */
-export const stationModels: Partial<Record<StationKey, string>> = {
-  experience: '/static/models/satellite.glb',
-};
-
 /** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
-export type Hero = 'astronaut' | 'gate' | 'asteroid' | 'ship';
+export type Hero =
+  'astronaut' | 'gate' | 'asteroid' | 'ship' | 'satellite' | 'module-data' | 'module-power';
 export const heroUrl = (hero: Hero, lite: boolean) =>
   `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
 
@@ -82,6 +78,7 @@ const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
   home: ['astronaut', 'gate'],
   about: ['astronaut'],
   contact: ['ship'],
+  experience: ['module-power', 'module-data', 'satellite'],
   lost: ['astronaut'],
 };
 
@@ -119,10 +116,10 @@ export function prefetch(address: string) {
  */
 export function prefetchStationModel(pathname: string) {
   const key = stationForPath(pathname);
-  const model = stationModels[key];
   const lite = window.matchMedia(liteQuery).matches;
-  if (model) prefetch(model);
-  for (const hero of stationHeroes[key] ?? []) prefetch(heroUrl(hero, lite));
+  // The satellite is only seen in the distance: its lite build everywhere (ExperienceStation)
+  for (const hero of stationHeroes[key] ?? [])
+    prefetch(heroUrl(hero, lite || hero === 'satellite'));
   prefetch(hullUrl(key, lite));
   if (key === 'contact') earthMaps(lite).forEach(prefetch);
 }

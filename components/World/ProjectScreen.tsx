@@ -451,8 +451,8 @@ function housingGeometry() {
     bevelEnabled: true,
     bevelThickness: chamfer,
     bevelSize: chamfer,
-    bevelSegments: 3,
-    curveSegments: 12,
+    bevelSegments: 2,
+    curveSegments: 8,
   });
   frame.translate(0, 0, -depth + chamfer);
   const parts = [piece(frame, finishes.titanium, [1, 1])];

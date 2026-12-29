@@ -1,3 +1,8 @@
+/* The Earth's still, when 3D is off, has air of its own: no coloured glow round it */
+[data-world='off'] .contact .station-fallback {
+  filter: none;
+}
+
 /* One quiet column on the left; the Earth has the rest of the screen */
 .contact {
   /* ---------- In the page head: the address, set large ---------- */

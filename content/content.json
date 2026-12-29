@@ -50,7 +50,7 @@
       "Cloud Infrastructure Architect",
       "Lead Software Engineer"
     ],
-    "tagline": "Senior full stack engineer in Peterborough, UK, available for remote freelance and permanent work. Nine years shipping React, Next.js and Azure at IBM, ERGO and ADP, and modernising platforms that refuse to be simple.",
+    "tagline": "Nine years shipping React, Next.js and Azure at IBM, ERGO and ADP, and modernising platforms that refuse to be simple. Based in Peterborough, UK, and available for remote freelance and permanent work.",
     "cta": {
       "primary": {
         "text": "See the work",
@@ -1922,8 +1922,8 @@
       },
       {
         "station": "experience",
-        "title": "Tether array",
-        "text": "One pod per role, from QA at IBM to senior engineer at ADP. Click a pod on the experience page to jump to that role."
+        "title": "Ascent tower",
+        "text": "One module per role, from QA at IBM at its foot to senior engineer at ADP at the top. Click a module on the experience page to read about it."
       },
       {
         "station": "projects",

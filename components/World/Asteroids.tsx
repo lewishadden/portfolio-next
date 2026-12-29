@@ -73,6 +73,24 @@ const stationPoints = Object.values(stationPositions).map((p) => new Vector3(...
 const clearOfStations = (point: Vector3, by: number) =>
   stationPoints.every((station) => station.distanceTo(point) > by);
 
+/** Where each station's page is seen from: in front of it, a little to the left */
+const eyes = stationPoints.map((station) => new Vector3(-3.5, 0.3, 11).add(station));
+const toRock = new Vector3();
+
+/**
+ * Whether a rock would hang behind a page's copy: in the left half of a
+ * station's view, about eye level. Rocks belong round the edges
+ */
+function behindCopy(point: Vector3) {
+  return eyes.some((eye) => {
+    toRock.subVectors(point, eye);
+    if (toRock.z > -4) return false;
+    const across = Math.atan2(toRock.x, -toRock.z);
+    const rise = Math.atan2(toRock.y, Math.hypot(toRock.x, toRock.z));
+    return across > -0.56 && across < 0.04 && rise > -0.24 && rise < 0.3;
+  });
+}
+
 interface Field {
   matrices: Matrix4[];
   spins: number[];
@@ -103,7 +121,7 @@ function placeBelt(count: number): Field {
       const side = random() < 0.5 ? -1 : 1;
       position.set(side * (95 + random() * 90), -40 + random() * 80, -320 + random() * 380);
     }
-    if (!clearOfStations(position, 26)) continue;
+    if (!clearOfStations(position, 26) || behindCopy(position)) continue;
     addRock(field, position, Math.pow(random(), 2.6) * 7 + 0.4, random);
   }
   return field;
@@ -118,7 +136,7 @@ function placeNear(count: number): Field {
   const side = new Vector3();
   const position = new Vector3();
   const up = new Vector3(0, 1, 0);
-  for (let attempt = 0; field.matrices.length < count && attempt < count * 12; attempt++) {
+  for (let attempt = 0; field.matrices.length < count && attempt < count * 40; attempt++) {
     const lane = attempt % (navigableStations.length - 1);
     from.fromArray(stationPositions[navigableStations[lane]]);
     to.fromArray(stationPositions[navigableStations[lane + 1]]);
@@ -130,7 +148,7 @@ function placeNear(count: number): Field {
       .lerpVectors(from, to, 0.28 + random() * 0.44)
       .addScaledVector(side, Math.cos(around) * away)
       .addScaledVector(up, Math.sin(around) * away * 0.7 - 2);
-    if (!clearOfStations(position, 24)) continue;
+    if (!clearOfStations(position, 24) || behindCopy(position)) continue;
     addRock(field, position, 0.9 + Math.pow(random(), 2) * 3.4, random);
   }
   return field;

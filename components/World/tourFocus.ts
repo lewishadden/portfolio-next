@@ -1,3 +1,4 @@
+import { roleStops } from './tower';
 import { worldMode } from './worldMode';
 import { worldStore } from './worldStore';
 
@@ -60,7 +61,6 @@ function point() {
     worldStore.projectFocus = throughRests(at());
   }
   if (focus?.on === 'role') {
-    worldStore.roleCount = focus.count;
     worldStore.roleFocus = at();
   }
   worldStore.skillHover = focus?.on === 'skill' ? focus.name : '';
@@ -76,6 +76,7 @@ function letGo() {
   worldStore.projectAside = false;
   worldStore.projectFocus = -1;
   worldStore.roleFocus = -1;
+  worldStore.roleStops = [];
   worldStore.skillHover = '';
   worldStore.skillCategory = '';
   worldStore.sectionFocus = -1;
@@ -99,6 +100,7 @@ worldMode.subscribe(() => {
   aim.elapsed = 0;
   aim.arrived = false;
   aim.stop = next;
+  if (next?.focus?.on === 'role') worldStore.roleStops = roleStops(next.focus.companies);
   if (next) point();
   else letGo();
 });

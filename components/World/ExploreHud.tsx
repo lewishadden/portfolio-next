@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { Icon } from '@iconify/react';
+import dynamic from 'next/dynamic';
 
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
@@ -23,6 +24,12 @@ import {
 
 import type { StationKey } from './routes';
 import type { WorldContent } from './types';
+
+// Other visitors and the phone link: fetched with free roam, and free roam does without if it can't be
+const LiveHud = dynamic(
+  () => import('@/components/Live/LiveHud').catch(() => ({ default: () => null })),
+  { ssr: false }
+);
 
 const noDock = () => '';
 const readDock = () => worldStore.dock;
@@ -507,6 +514,10 @@ export function ExploreHud({
       )}
 
       {!compact && status}
+      <LiveHud
+        touch={touch}
+        onDock={dock && !course ? () => onDockRequest(stationPaths[dock]) : null}
+      />
     </div>
   );
 }

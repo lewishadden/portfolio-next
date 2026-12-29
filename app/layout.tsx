@@ -14,6 +14,7 @@ import { World } from '@/components/World/World';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { StatsOverlay } from '@/components/StatsOverlay/StatsOverlay';
 import { RoamButton } from '@/components/RoamButton/RoamButton';
+import { SiteOnly } from '@/components/SiteOnly/SiteOnly';
 import { BootScreen } from '@/components/BootScreen/BootScreen';
 import { ScrollProgress } from '@/components/ScrollProgress/ScrollProgress';
 import { JsonLd } from '@/components/Seo/JsonLd';
@@ -81,7 +82,7 @@ const worldContent: WorldContent = {
   film: content.home.film.map((act) => act.slug),
   skills: content.skills.icons.map((s) => ({ name: s.name, icon: s.class, category: s.category })),
   categories: content.skills.categories.map((c) => c.categoryKey),
-  roles: content.experience.items.map(({ title, company }) => ({ title, company })),
+  roles: content.experience.items.map(({ title, company, years }) => ({ title, company, years })),
   tour: fillCounts(content.tour.stops),
   cv: { url: content.about.cta.primary.url, name: content.about.cv.download },
 };
@@ -173,28 +174,34 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         <ClientProviders>
-          <BootScreen />
-          <a href="#main-content" className="skip-link">
-            Skip to content
-          </a>
-          <World content={worldContent} />
-          <ScrollProgress />
-          <Header header={content.header} navItems={content.global.navItems} />
+          <SiteOnly>
+            <BootScreen />
+            <a href="#main-content" className="skip-link">
+              Skip to content
+            </a>
+            <World content={worldContent} />
+            <ScrollProgress />
+            <Header header={content.header} navItems={content.global.navItems} />
+          </SiteOnly>
           <main id="main-content">
             <PageTransition>{children}</PageTransition>
           </main>
-          <Footer
-            footer={content.footer}
-            navItems={content.global.navItems}
-            email={email}
-            builtYear={new Date().getFullYear()}
-          />
-          <CommandPalette data={paletteData} />
-          <StatsOverlay />
-          <RoamButton />
+          <SiteOnly>
+            <Footer
+              footer={content.footer}
+              navItems={content.global.navItems}
+              email={email}
+              builtYear={new Date().getFullYear()}
+            />
+            <CommandPalette data={paletteData} />
+            <StatsOverlay />
+            <RoamButton />
+          </SiteOnly>
         </ClientProviders>
         <JsonLd graph={[personSchema, websiteSchema]} />
-        <GoogleAnalyticsDeferred gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''} />
+        <SiteOnly>
+          <GoogleAnalyticsDeferred gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''} />
+        </SiteOnly>
       </body>
     </html>
   );

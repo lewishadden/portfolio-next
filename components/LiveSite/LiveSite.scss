@@ -11,13 +11,12 @@ html[data-live-site] {
   .page-ghost,
   .pdm,
   .header,
-  .header-scrim,
+  .header-shade,
   .footer,
   .scroll-progress,
   .back-to-top,
-  .roam-fab,
-  .nav-radar,
-  .cursor {
+  .roam,
+  .nav-radar {
     opacity: 0;
     transition: opacity 0.35s var(--ease-out);
   }

@@ -20,6 +20,7 @@ import { liveScreen } from './liveScreen';
 import { applyShake } from './shake';
 import { baseFov, stationCamera, stationKeys, stationPositions } from './stations';
 import { restTour, stepTour } from './tourFocus';
+import { stepTower } from './tower';
 import { worldMode } from './worldMode';
 import { emitFlight, worldStore } from './worldStore';
 
@@ -138,6 +139,7 @@ export function CameraRig({
     }
 
     stepTour(dt, reducedMotion);
+    stepTower(dt, reducedMotion || retarget || rig.flight !== null || station !== 'experience');
     stationCamera(station, rig.progress, rig.screens, size.width, size.height, target, look);
     origin.fromArray(stationPositions[station]);
     target.add(origin);

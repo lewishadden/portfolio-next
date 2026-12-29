@@ -19,7 +19,8 @@ export type WorldMode = 'page' | 'tour' | 'explore';
 /** The very thing a stop is there to show, past the station it is at (tourFocus.ts) */
 export type TourFocus =
   | { on: 'project'; index: number }
-  | { on: 'role'; index: number; count: number }
+  /** `companies`: every role's employer, newest first, which the tower is spaced by (tower.ts) */
+  | { on: 'role'; index: number; companies: string[] }
   | { on: 'skill'; name: string; category: string }
   | { on: 'recommendations' };
 
