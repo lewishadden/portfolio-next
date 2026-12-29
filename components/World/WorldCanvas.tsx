@@ -318,7 +318,7 @@ export default function WorldCanvas({
 
           {has('home') && (
             <Precompiled>
-              <HomeStation theme={theme} />
+              <HomeStation theme={theme} content={content} />
             </Precompiled>
           )}
           {has('about') && (

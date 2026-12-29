@@ -182,9 +182,34 @@ interface Companion {
   room: number;
 }
 
+/**
+ * The home page's film: where its three screens stand (station-local) and
+ * which way they face. Out to the left, behind the hub, then round to its
+ * right, so moving between acts flies past the station with room to spare
+ */
+export const filmScreens: { at: [number, number, number]; yaw: number }[] = [
+  { at: [-15, 1, -3], yaw: 0.16 },
+  { at: [-10, 6, -36], yaw: -0.1 },
+  { at: [26, 2.5, -38], yaw: -0.22 },
+];
+/** Times the size of the projects yard's screens */
+export const filmScale = 2.35;
+
+/** In front of a film screen: it fills the right half of the view */
+const filmShot = ({ at, yaw }: (typeof filmScreens)[number]): Companion => ({
+  swing: yaw,
+  back: 0.72,
+  rise: 0,
+  look: at,
+  room: -1.55,
+});
+
 const companions: Partial<Record<StationKey, Companion[]>> = {
   home: [
-    { swing: 0.42, back: 1.75, rise: 2.2, look: [0, 0.3, 0], room: 1.5 },
+    ...filmScreens.map(filmShot),
+    // The figures: back at the station, from above
+    { swing: 0.42, back: 1.75, rise: 2.2, look: [0, 0.3, 0], room: 1.2 },
+    // The other pages: out past the hub, along the line of stations
     { swing: 0.13, back: 5.5, rise: 5.8, look: [-6, -2, -46], room: 0.4 },
   ],
   // Its story runs down the right-hand column, so the station waits for the recommendations

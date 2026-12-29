@@ -34,8 +34,11 @@ import { heroUrl, stationPositions } from '../stations';
 import { setUniform } from '../utils';
 import { queueUpload, useWarmupTask } from '../warmup';
 
+import { HomeFilm } from './HomeFilm';
+
 import type { NavLight } from '../parts';
 import type { Anchor } from '../opening';
+import type { WorldContent } from '../types';
 import type { WorldTheme } from '../utils';
 
 const astronautTip = { label: 'Hello from Peterborough', sub: 'Click for a wave' };
@@ -182,7 +185,7 @@ function openGate(material: ShaderMaterial, map: Texture, view: (typeof beyond)[
 }
 
 /** `/` — astronaut coder floating in front of an energy portal */
-export function HomeStation({ theme }: { theme: WorldTheme }) {
+export function HomeStation({ theme, content }: { theme: WorldTheme; content: WorldContent }) {
   const groupRef = useRef<Group>(null);
   const floatRef = useRef<Group>(null);
   const hubRef = useRef<Group>(null);
@@ -287,6 +290,8 @@ export function HomeStation({ theme }: { theme: WorldTheme }) {
             />
           </group>
         </group>
+
+        <HomeFilm film={content.film} projects={content.projects} theme={theme} />
 
         {/* The gateway hub the astronaut has stepped out of */}
         <group position={[4.2, 3.1, -16]} rotation={[0.16, 0, -0.1]}>
