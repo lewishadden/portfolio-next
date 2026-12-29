@@ -3,19 +3,18 @@ import { Fragment } from 'react';
 import './Marquee.scss';
 
 /**
- * Infinite ticker. Items alternate between bold display type and a lighter
- * accent weight so the strip reads like a HUD readout. The track is duplicated once
- * (aria-hidden) for a seamless loop; hover pauses it.
+ * A slow, quiet line of words. The track is duplicated once (aria-hidden) for
+ * a seamless loop; hover pauses it.
  */
 export const Marquee = ({
   items,
-  separator = '✦',
-  duration = 36,
+  duration = 60,
   className = '',
   reverse = false,
   label,
 }: {
   items: string[];
+  /** No longer shown: a hairline divides them */
   separator?: string;
   /** Seconds for one full loop. */
   duration?: number;
@@ -28,10 +27,8 @@ export const Marquee = ({
     <div className="marquee__row" aria-hidden={hidden || undefined}>
       {items.map((item, i) => (
         <Fragment key={`${item}-${i}`}>
-          <span className={`marquee__item marquee__item--${i % 2 ? 'alt' : 'main'}`}>{item}</span>
-          <span className="marquee__sep" aria-hidden="true">
-            {separator}
-          </span>
+          <span className="marquee__item">{item}</span>
+          <span className="marquee__sep" aria-hidden="true" />
         </Fragment>
       ))}
     </div>

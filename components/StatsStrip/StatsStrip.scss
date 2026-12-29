@@ -5,105 +5,42 @@
   margin: 0 auto;
   padding: clamp(4rem, 10vh, 6rem) var(--gutter) 0;
 
-  &__grid {
+  &__list {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
-  }
-
-  &__cell {
-    height: 100%;
+    gap: 2rem;
+    margin: 0;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--border-color);
   }
 
   &__item {
-    height: 100%;
-    display: grid;
-    gap: 0.4rem;
-    padding: 1.6rem 1.5rem 1.4rem;
-    transition: transform 0.4s var(--ease-out);
-    transform-style: preserve-3d;
-  }
-
-  &__index {
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    color: var(--text-muted);
-    letter-spacing: 0.1em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
   &__value {
+    margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.4rem, 4.6vw, 3.6rem);
-    font-weight: var(--fw-bold);
+    font-size: clamp(2.25rem, 4.4vw, 3.5rem);
+    font-weight: var(--fw-display);
     line-height: 1;
     letter-spacing: -0.05em;
     font-variant-numeric: tabular-nums;
   }
 
   &__label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    max-width: 15rem;
+    font-size: var(--fs-caption);
+    line-height: 1.45;
     color: var(--text-secondary);
-  }
-
-  /* Decorative orbit in the corner — the arc sweeps round on a loop */
-  &__orbit {
-    position: absolute;
-    top: 1.1rem;
-    right: 1.1rem;
-    width: 44px;
-    height: 44px;
-    fill: none;
-    stroke: var(--border-strong);
-    stroke-width: 2;
-
-    .stats__orbit-arc {
-      stroke: var(--accent-secondary);
-      stroke-linecap: round;
-      stroke-dasharray: 60 229;
-      transform-origin: 50% 50%;
-      animation: stats-orbit 4s linear infinite;
-      filter: drop-shadow(0 0 4px var(--accent-secondary));
-    }
-  }
-
-  &__cell:nth-child(2) .stats__orbit-arc {
-    animation-duration: 5.5s;
-    stroke: var(--accent-primary);
-  }
-
-  &__cell:nth-child(3) .stats__orbit-arc {
-    animation-duration: 3.2s;
-    animation-direction: reverse;
-  }
-
-  &__cell:nth-child(4) .stats__orbit-arc {
-    animation-duration: 6.5s;
-    stroke: var(--accent-tertiary);
-  }
-}
-
-@keyframes stats-orbit {
-  to {
-    transform: rotate(360deg);
   }
 }
 
 @media (max-width: 900px) {
-  .stats__grid {
+  .stats__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 420px) {
-  .stats__item {
-    padding: 1.2rem 1.1rem;
-  }
-
-  .stats__orbit {
-    width: 32px;
-    height: 32px;
+    gap: 2.25rem 1.5rem;
   }
 }

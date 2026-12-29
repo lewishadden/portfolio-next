@@ -1,7 +1,5 @@
 'use client';
 
-import { Icon } from '@iconify/react';
-
 import { launchWorldMode } from 'components/World/worldMode';
 
 import { useWorldPreference } from '@/hooks/useWorldPreference';
@@ -23,16 +21,13 @@ export function WorldLaunch() {
         className="world-launch__btn"
         onClick={() => launchWorldMode('tour', enable)}
       >
-        <Icon icon="ph:path-bold" width={16} height={16} aria-hidden="true" />
         Take the tour
       </button>
-      <span className="world-launch__sep" aria-hidden="true" />
       <button
         type="button"
         className="world-launch__btn"
         onClick={() => launchWorldMode('explore', enable)}
       >
-        <Icon icon="ph:rocket-launch-bold" width={16} height={16} aria-hidden="true" />
         Explore freely
       </button>
     </div>

@@ -4,11 +4,11 @@
   overflow: visible;
 
   &__violet {
-    stop-color: var(--accent-primary);
+    stop-color: var(--brand-violet);
   }
 
   &__cyan {
-    stop-color: var(--accent-secondary);
+    stop-color: var(--brand-cyan);
   }
 
   &__ring {
@@ -27,12 +27,12 @@
     fill: #fff;
 
     [data-theme='light'] & {
-      fill: var(--accent-secondary);
+      fill: var(--brand-cyan);
     }
   }
 
   &__ghost {
-    fill: var(--accent-secondary);
+    fill: var(--brand-cyan);
   }
 
   /* Marks the docked station on the ring */
@@ -43,7 +43,7 @@
     stroke-width: 3.6;
 
     [data-theme='light'] & {
-      stroke: var(--accent-secondary);
+      stroke: var(--brand-cyan);
     }
   }
 

@@ -1,7 +1,11 @@
 /* =============================================================
-   "Orbit" — global app shell + shared page system
-   Pages, headings, buttons, chips, glass cards and utilities
-   shared by every route.
+   Global app shell and the page system shared by every route:
+   page heads, buttons, chips, panels and the page's links on.
+
+   The page is type on a photograph. Copy sits straight on the sky,
+   in the dark (at dawn, pale) quiet left of each scene; hairlines and
+   space divide it, not boxes. `.glass` is for what needs a surface of
+   its own: forms, dialogs, dense tables.
    ============================================================= */
 
 html {
@@ -21,7 +25,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent-primary) 45%, transparent);
+  background: color-mix(in oklab, var(--accent-station) 45%, transparent);
   color: var(--text-primary);
 }
 
@@ -31,8 +35,26 @@ body {
   min-height: 100vh;
 }
 
+/* Copy over the scene wears a faint shade of the sky behind it, as film
+   subtitles do: nothing to see, but a star or a bright seam of cloud never
+   breaks a letter. Not on what has a surface of its own */
+#main-content,
+.page-ghost__part,
+.footer {
+  text-shadow:
+    0 0 0.3em color-mix(in srgb, var(--shade) 60%, transparent),
+    0 0 1.5em color-mix(in srgb, var(--shade) 70%, transparent);
+}
+
+.glass,
+.btn,
+.chip,
+[role='dialog'] {
+  text-shadow: none;
+}
+
 /* =============================================================
-   Page layout — every route renders one <section class="page">
+   Page layout: every route renders one <section class="page">
    ============================================================= */
 .page {
   position: relative;
@@ -44,24 +66,14 @@ body {
 .page-head {
   position: relative;
   display: grid;
-  gap: 1.25rem;
+  gap: 1.5rem;
   max-width: 44rem;
   margin-bottom: clamp(3rem, 8vh, 5.5rem);
-
-  /* Under the eyebrow: where the camera is docked (StationReadout) */
-  &__station {
-    display: flex;
-    margin-top: 0.85rem;
-  }
 
   &--center {
     margin-inline: auto;
     text-align: center;
     justify-items: center;
-  }
-
-  &--center &__station {
-    justify-content: center;
   }
 
   /* Leaves the right side of the header free for the 3D station on wide screens */
@@ -77,6 +89,10 @@ body {
 }
 
 @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .page-head {
+    gap: 1.15rem;
+  }
+
   .page-head--stage {
     min-height: 0;
   }
@@ -88,82 +104,67 @@ body {
   }
 }
 
+/* A small label over a heading. Sparingly: only where the heading needs it */
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-caption);
   font-weight: var(--fw-medium);
-  letter-spacing: var(--tr-label);
-  text-transform: uppercase;
-  color: var(--accent-secondary);
+  color: var(--accent-station-text);
 
-  &__index {
-    display: inline-grid;
-    place-items: center;
-    min-width: 2.25rem;
-    height: 1.5rem;
-    padding: 0 0.5rem;
-    border: 1px solid color-mix(in oklab, var(--accent-secondary) 45%, transparent);
-    border-radius: var(--radius-pill);
-    color: var(--text-primary);
-    background: color-mix(in oklab, var(--accent-secondary) 12%, transparent);
-    letter-spacing: 0.08em;
-  }
-
+  &__index,
   &__line {
-    width: 2.5rem;
-    height: 1px;
-    background: linear-gradient(90deg, var(--accent-secondary), transparent);
+    display: none;
   }
 }
 
 .page-title {
   font-family: var(--font-display);
   font-size: var(--fs-display);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-display);
   line-height: var(--lh-tight);
   letter-spacing: var(--tr-display);
   text-wrap: balance;
+
+  /* Optical: the display face's side bearings, so its stems line up with the copy */
+  margin-left: -0.05em;
 }
 
 .page-sub {
-  max-width: 38rem;
+  max-width: 36rem;
   font-size: var(--fs-body-lg);
   color: var(--text-secondary);
   text-wrap: pretty;
 }
 
-.text-gradient {
-  background: var(--gradient-brand);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: text-gradient-pan 8s var(--ease-in-out) infinite alternate;
-}
+/* Copy that leads somewhere, inside running text */
+.text-link {
+  color: var(--accent-station-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--dur-fast) ease;
 
-@keyframes text-gradient-pan {
-  to {
-    background-position: 100% 0;
+  &:hover {
+    text-decoration-color: currentcolor;
   }
 }
 
 /* =============================================================
-   Glass surfaces
+   Panels
    ============================================================= */
 .glass {
   position: relative;
   background: var(--surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
-/* Mouse-follow spotlight — pair with useSpotlight() which sets --mx / --my */
+/* A little light where the pointer is: pair with usePointerGlow, which sets --mx / --my */
 .spotlight {
   isolation: isolate;
   overflow: hidden;
@@ -176,40 +177,16 @@ body {
     border-radius: inherit;
     background: radial-gradient(
       420px circle at var(--mx, 50%) var(--my, -20%),
-      color-mix(in oklab, var(--accent-primary) 18%, transparent),
-      transparent 60%
+      color-mix(in srgb, var(--accent-station) 11%, transparent),
+      transparent 65%
     );
-    opacity: 0;
-    transition: opacity var(--dur-med) ease;
-    pointer-events: none;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: radial-gradient(
-      260px circle at var(--mx, 50%) var(--my, -20%),
-      var(--accent-secondary),
-      var(--accent-primary) 40%,
-      transparent 70%
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
     opacity: 0;
     transition: opacity var(--dur-med) ease;
     pointer-events: none;
   }
 
   &:hover::before,
-  &:hover::after,
-  &:focus-visible::before,
-  &:focus-visible::after {
+  &:focus-visible::before {
     opacity: 1;
   }
 }
@@ -221,20 +198,16 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.3rem 0.7rem;
-  font-family: var(--font-mono);
-  font-size: var(--fs-tiny);
-  font-weight: var(--fw-medium);
-  letter-spacing: 0.04em;
+  padding: 0.2rem 0.55rem;
+  font-size: var(--fs-xs);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--bg-tertiary) 55%, transparent);
+  border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 
 /* =============================================================
-   Buttons
+   Buttons: one solid per view, the rest outlined
    ============================================================= */
 .btn {
   position: relative;
@@ -242,20 +215,17 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-height: 3.25rem;
-  padding: 0 1.6rem;
-  border-radius: var(--radius-pill);
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border-radius: var(--radius-sm);
   font-family: var(--font-sans);
   font-size: var(--fs-body-sm);
-  font-weight: var(--fw-semibold);
-  letter-spacing: 0.01em;
+  font-weight: var(--fw-medium);
   white-space: nowrap;
-  isolation: isolate;
-  overflow: hidden;
   transition:
-    transform var(--dur-med) var(--ease-out),
-    box-shadow var(--dur-med) var(--ease-out),
-    color var(--dur-fast) ease;
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
 
   svg {
     flex-shrink: 0;
@@ -266,84 +236,31 @@ body {
     transform: translateX(3px);
   }
 
-  &:active {
-    transform: scale(0.97);
-  }
-
-  /* Gradient fill with a light sweep on hover */
+  /* Lit by the station it is at once you point at it */
   &--primary {
-    color: var(--accent-contrast);
-    background: var(--gradient-brand);
-    background-size: 160% 100%;
-    box-shadow:
-      0 10px 30px -10px var(--glow-violet),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(
-        110deg,
-        transparent 20%,
-        rgba(255, 255, 255, 0.45) 45%,
-        transparent 70%
-      );
-      transform: translateX(-120%);
-      transition: transform 0.8s var(--ease-out);
-    }
+    color: var(--bg-primary);
+    background: var(--text-primary);
 
     &:hover {
-      box-shadow:
-        0 16px 44px -10px var(--glow-violet),
-        0 0 0 4px color-mix(in oklab, var(--accent-primary) 20%, transparent);
-
-      &::after {
-        transform: translateX(120%);
-      }
+      color: var(--accent-contrast);
+      background: var(--accent-station-text);
     }
   }
 
-  /* Glass pill with a rotating conic border on hover */
   &--ghost {
     color: var(--text-primary);
-    background: var(--surface);
+    background: color-mix(in srgb, var(--shade) 35%, transparent);
     border: 1px solid var(--border-strong);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      z-index: -1;
-      border-radius: inherit;
-      padding: 1px;
-      background: conic-gradient(
-        from var(--spin),
-        transparent 0 60%,
-        var(--accent-secondary) 75%,
-        var(--accent-primary) 90%,
-        transparent
-      );
-      -webkit-mask:
-        linear-gradient(#000 0 0) content-box,
-        linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      opacity: 0;
-      transition: opacity var(--dur-med) ease;
-      animation: spin-border 2.4s linear infinite;
-    }
 
     &:hover {
-      background: var(--surface-hover);
-
-      &::before {
-        opacity: 1;
-      }
+      border-color: var(--text-primary);
+      background: color-mix(in srgb, var(--shade) 60%, transparent);
     }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
   }
 }
 
@@ -358,14 +275,13 @@ body {
 }
 
 /* =============================================================
-   Next-page navigation shown at the end of every route
+   Where to go next, at the end of every route's copy
    ============================================================= */
 .page-nav {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
-  margin-top: clamp(4rem, 10vh, 6rem);
+  gap: 0.9rem;
+  margin-top: clamp(3.5rem, 9vh, 5.5rem);
 }
 
 /* =============================================================
@@ -385,14 +301,13 @@ body {
   display: block;
   width: min(36vw, 28rem);
   height: auto;
-  filter: drop-shadow(0 30px 60px var(--glow-violet));
-  animation: fallback-float 7s var(--ease-in-out) infinite alternate;
+  animation: fallback-float 9s var(--ease-in-out) infinite alternate;
   pointer-events: none;
 }
 
 @keyframes fallback-float {
   to {
-    transform: translateY(-18px) rotate(-2deg);
+    transform: translateY(-14px);
   }
 }
 
@@ -415,12 +330,11 @@ body {
   }
 
   .btn {
-    min-height: 3rem;
-    padding: 0 1.3rem;
+    padding: 0 1.25rem;
   }
 }
 
-/* Pulse on a page element picked out in the 3D world (useWorldFocus) */
+/* A page element picked out in the 3D world (useWorldFocus) */
 .world-ping {
   animation: world-ping 2.2s var(--ease-out);
 }
@@ -428,9 +342,7 @@ body {
 @keyframes world-ping {
   0%,
   35% {
-    box-shadow:
-      0 0 0 2px var(--accent-secondary),
-      0 0 40px -4px var(--glow-cyan);
+    box-shadow: 0 0 0 2px var(--accent-station);
   }
 }
 
@@ -445,4 +357,23 @@ html[data-world-hover='grab'] body {
 
 html[data-world-hover='grab'] body:active {
   cursor: grabbing;
+}
+
+/* =============================================================
+   The first page of a visit is there to read from its first frame:
+   the hero's entrance is for coming back to it from another page
+   (html[data-navigated], set by PageTransition)
+   ============================================================= */
+html:not([data-navigated])
+  :is(
+    .split__char,
+    .hero__badge,
+    .hero__station,
+    .hero__greeting,
+    .hero__role,
+    .hero__tag,
+    .hero__ctas,
+    .hero__hud
+  ) {
+  animation: none;
 }

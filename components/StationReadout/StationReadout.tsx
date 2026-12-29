@@ -13,8 +13,8 @@ const fromHome = (x: number, y: number, z: number) =>
   Math.round(Math.hypot(x - home[0], y - home[1], z - home[2]));
 
 /**
- * A line of telemetry under each page's heading: the craft the page is
- * docked at, and how far that is from Home. With the 3D world running the
+ * The caption over each page's heading, as under a photograph: the craft the
+ * page is docked at, and how far that is from Home. With the 3D world running the
  * distance is live (the camera's own), so it settles as the camera arrives
  * and drifts a little as the page scrolls; without it, the station's.
  */
@@ -45,17 +45,11 @@ export function StationReadout({ className = '' }: { className?: string }) {
   const { craft } = stationNames[key];
   return (
     <p className={`station-readout ${className}`}>
-      <span className="station-readout__dot" aria-hidden="true" />
       <span>
-        {key === 'lost' ? 'Adrift near the' : 'Docked at the'} <b>{craft.toLowerCase()}</b>
+        {key === 'lost' ? 'Adrift near the' : 'Docked at the'} {craft.toLowerCase()}
       </span>
-      <span className="station-readout__sep" aria-hidden="true">
-        /
-      </span>
-      {key === 'home' ? (
-        <span>Home port</span>
-      ) : (
-        <span>
+      {key !== 'home' && (
+        <span className="station-readout__range">
           <span ref={distanceRef} className="station-readout__km">
             {docked}
           </span>{' '}
