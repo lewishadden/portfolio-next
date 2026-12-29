@@ -23,6 +23,9 @@ const phoneKey = 'KeyF';
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable]');
 
+/** Keys that press a button, which free roam has uses of its own for: dock, and rise */
+const presses = (key: string) => key === 'Enter' || key === ' ';
+
 /** Whether this site has a live layer. Until it answers, and if it hasn't, the HUD is as it always was */
 function useLive() {
   const [here, setHere] = useState(false);
@@ -64,14 +67,14 @@ function PhonePanel({ onClose }: { onClose: () => void }) {
     // The mouse may be locked to the view; the panel needs it, and the keyboard starts here
     unlockPointer();
     closeRef.current?.focus({ preventScroll: true });
-    // Ahead of free roam's own keys: Escape closes the panel, not free roam,
-    // and Enter presses the button it is on rather than docking
+    // Ahead of free roam's own keys: Escape closes the panel, not free roam, and
+    // Enter and Space press the button they are on rather than docking or rising
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
         onClose();
-      } else if (event.key === 'Enter' && ref.current?.contains(event.target as Node)) {
+      } else if (presses(event.key) && ref.current?.contains(event.target as Node)) {
         event.stopPropagation();
       }
     };
@@ -274,7 +277,13 @@ export default function LiveHud({
       {open && !linked ? (
         <PhonePanel onClose={close} />
       ) : (
-        <div ref={lineRef} className={`live-hud glass${touch ? ' live-hud--touch' : ''}`}>
+        <div
+          ref={lineRef}
+          className={`live-hud glass${touch ? ' live-hud--touch' : ''}`}
+          onKeyDown={(event) => {
+            if (presses(event.key)) event.stopPropagation();
+          }}
+        >
           {/* A phone in the hand already has thumbsticks; this is for a screen across the desk */}
           {!touch && <PhoneLine onOpen={show} />}
           <VisitorsLine on={visitors} />
