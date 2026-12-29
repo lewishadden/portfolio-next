@@ -1,4 +1,5 @@
 import { gaInit } from '../../components/GoogleAnalyticsDeferred/gaInit';
+import { assetVersions } from '../../config/assetVersions.js';
 
 import { expect, openHydrated, test } from './fixtures';
 
@@ -60,4 +61,30 @@ test('a page built last year starts cleanly in the new year', async ({ page }) =
   await openHydrated(page, '/about');
   await expect(page.locator('.footer__copy')).toContainText(`\u00a9 ${nextYear}`);
   expect(errors).toEqual([]);
+});
+
+test('every response carries the security headers', async ({ request }) => {
+  for (const path of ['/', '/projects/drive-king', '/api/geo', '/static/models/helmet.glb']) {
+    const headers = (await request.get(path)).headers();
+    expect(headers['x-content-type-options'], path).toBe('nosniff');
+    expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
+    // Tilting a phone moves the camera
+    expect(headers['permissions-policy'], path).toContain('gyroscope=(self)');
+    expect(headers['content-security-policy'], path).toContain("frame-ancestors 'self'");
+    expect(headers['content-security-policy-report-only'], path).toContain("default-src 'self'");
+  }
+});
+
+test('a 3D asset is kept for good only under the address of what it holds now', async ({
+  request,
+}) => {
+  const versions = assetVersions(process.cwd());
+  for (const path of ['/static/models/helmet.glb', '/static/basis/basis_transcoder.wasm']) {
+    const cacheControl = async (query: string) =>
+      (await request.head(path + query)).headers()['cache-control'];
+    expect(await cacheControl(`?v=${versions[path]}`)).toContain('immutable');
+    // Another version's address (a page from before a deploy) mustn't pin this one's content
+    expect(await cacheControl('?v=0123456789')).not.toContain('immutable');
+    expect(await cacheControl('')).toContain('max-age=86400');
+  }
 });
