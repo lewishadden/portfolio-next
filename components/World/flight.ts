@@ -57,6 +57,17 @@ const maxPitch = 0.3;
 /** Ahead: seconds spent turning onto the destination as the camera pulls away (at most `lockShare` of the flight) */
 const lockTime = 0.85;
 const lockShare = 0.42;
+/**
+ * Ahead, but the camera faces away as it leaves (more than this, in radians)
+ * for a pose that is itself turned from the way pages are framed at their top
+ * (its z, 1 facing down the line, is below this): Back to a project part way
+ * down the helix. It turns at an about-turn's pace, however long that makes
+ * the flight. A link opens a page at its top, so none of its flights qualify
+ */
+const turnsBackBeyond = 1.5;
+const turnedPose = 0.8;
+/** Fastest that turn gets (radians per second) */
+const turnBackRate = 2.2;
 /** Ahead: how quickly (per second) the view follows the destination's bearing once locked on */
 const lockFollow = 7;
 /** Ahead: steepest the camera pitches to hold the destination (it climbs over stations in the way) */
@@ -71,6 +82,8 @@ export interface Flight {
   /** The camera's rotation when the flight began */
   rotationFrom: Quaternion;
   about: boolean;
+  /** An ahead flight that leaves facing away from its station (see turnsBackBeyond) */
+  turnsBack: boolean;
   /**
    * About-turns: when speed stops building, braking begins, the turn to
    * face the station ends and the arc starts rounding it (shares of the flight)
@@ -314,6 +327,7 @@ export function planFlight(
     end: toPos.clone(),
     rotationFrom: fromRotation.clone(),
     about,
+    turnsBack: false,
     accel: 0,
     brake: 1,
     departEnd: 0,
@@ -340,6 +354,13 @@ export function planFlight(
     f.length = f.curve.getLength();
     f.duration = MathUtils.clamp(1.2 + f.length / 85, 1.1, 3.6);
     f.lockEnd = Math.min(lockTime / f.duration, lockShare);
+    const away = viewFrom.angleTo(scratch.subVectors(f.focus, fromPos));
+    if (away > turnsBackBeyond && arrival.z < turnedPose) {
+      f.turnsBack = true;
+      // smootherstep's steepest point is 1.875 times its average
+      f.duration = Math.max(f.duration, (away * 1.875) / turnBackRate / lockShare);
+      f.lockEnd = lockShare;
+    }
   }
   return f;
 }
@@ -440,8 +461,16 @@ export function flightRotation(
 
   followBearing(f, view, position, lockFollow, lockPitch, dt);
   turn.setFromEuler(euler.set(view.bearingPitch, view.bearingYaw, 0, 'YXZ'));
-  // Any bank the camera carried is in its starting rotation, which blends out
-  out.copy(f.rotationFrom).slerp(turn, smootherstep(s / f.lockEnd));
+  const locked = smootherstep(s / f.lockEnd);
+  if (f.turnsBack) {
+    // Round one way: near a half turn a slerp changes sides as the bearing drifts across it
+    const pitch = MathUtils.lerp(view.fromPitch, view.bearingPitch, locked);
+    const yaw = MathUtils.lerp(view.fromYaw, view.bearingYaw, locked);
+    out.setFromEuler(euler.set(pitch, yaw, 0, 'YXZ'));
+  } else {
+    // Any bank the camera carried is in its starting rotation, which blends out
+    out.copy(f.rotationFrom).slerp(turn, locked);
+  }
   return out.slerp(rotationTo, smootherstep((s - settleFrom) / (1 - settleFrom)));
 }
 

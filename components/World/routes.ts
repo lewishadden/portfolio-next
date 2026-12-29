@@ -1,3 +1,5 @@
+import { assetUrl } from './assetUrl';
+
 /**
  * Route → station mapping. Deliberately free of three.js imports: the root
  * layout's World gate uses it, and anything it imports lands in the main bundle.
@@ -92,7 +94,8 @@ export const hullUrl = (key: StationKey, lite: boolean) =>
 const prefetched = new Set<string>();
 
 /** Fetches a URL once, at low priority, into the HTTP cache (plain fetch, no three.js) */
-export function prefetch(url: string) {
+export function prefetch(address: string) {
+  const url = assetUrl(address);
   if (prefetched.has(url)) return;
   prefetched.add(url);
   fetch(url, { priority: 'low' } as RequestInit).catch(() => prefetched.delete(url));

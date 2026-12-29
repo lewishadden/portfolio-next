@@ -1588,7 +1588,7 @@
       },
       {
         "name": "Cosmos DB",
-        "class": "devicon:cosmosdb-wordmark",
+        "class": "devicon:cosmosdb",
         "level": "85",
         "category": "backend"
       },
@@ -1720,7 +1720,7 @@
       },
       {
         "name": "Babel",
-        "class": "devicon:babel",
+        "class": "simple-icons:babel",
         "level": "70",
         "category": "tooling"
       },
@@ -1738,7 +1738,7 @@
       },
       {
         "name": "Linux",
-        "class": "devicon:linux",
+        "class": "devicon-plain:linux",
         "level": "90",
         "category": "tooling"
       },

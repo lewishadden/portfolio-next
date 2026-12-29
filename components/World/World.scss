@@ -22,6 +22,11 @@
     opacity: 1;
   }
 
+  /* Without its WebGL context a canvas is a blank (or broken) rectangle */
+  &--lost &__canvas {
+    visibility: hidden;
+  }
+
   /* Soft edge wash keeps copy legible over the brightest parts of the scene */
   &__veil {
     position: absolute;

@@ -188,7 +188,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main-content">
             <PageTransition>{children}</PageTransition>
           </main>
-          <Footer footer={content.footer} navItems={content.global.navItems} />
+          <Footer
+            footer={content.footer}
+            navItems={content.global.navItems}
+            builtYear={new Date().getFullYear()}
+          />
           <Cursor />
           <CommandPalette data={paletteData} />
           <StatsOverlay />
