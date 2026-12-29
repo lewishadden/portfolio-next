@@ -7,7 +7,7 @@ const pageFailsafe = 4_000;
 /** When the 3D world's progress mark goes without the app, which isn't coming */
 const markGiveUp = 25_000;
 
-/** Every page's own station; any other address is the 404's (stationForPath) */
+/** Every page's own station, /for being home's; any other address is the 404's (stationForPath) */
 const pageStations = stationKeys.filter((key) => key !== 'lost' && key !== 'home');
 
 /**
@@ -45,7 +45,7 @@ export function ThemeScript() {
     (function() {
       var root = document.documentElement;
       var segment = location.pathname.split('/')[1];
-      root.setAttribute('data-station', !segment ? 'home'
+      root.setAttribute('data-station', !segment || segment === 'for' ? 'home'
         : ${JSON.stringify(pageStations)}.indexOf(segment) < 0 ? 'lost' : segment);
       try {
         var theme = localStorage.getItem('theme') ||

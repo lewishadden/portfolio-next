@@ -1,3 +1,5 @@
+import { isRolePath } from 'utils/rolePaths';
+
 import { assetUrl } from './assetUrl';
 
 /**
@@ -57,6 +59,8 @@ export const navigableStations = stationKeys.filter((key) => key !== 'lost');
 
 export function stationForPath(pathname: string): StationKey {
   if (pathname === '/') return 'home';
+  // The pages made for a job application (/for/<company>) open at the front door too
+  if (isRolePath(pathname)) return 'home';
   const segment = pathname.split('/')[1] as StationKey;
   return stationKeys.includes(segment) && segment !== 'lost' && segment !== 'home'
     ? segment

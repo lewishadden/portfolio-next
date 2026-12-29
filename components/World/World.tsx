@@ -30,6 +30,7 @@ import {
   useSkillHover,
   useTilt,
 } from './pageInputs';
+import { RoleTour } from './RoleTour';
 import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
 import { XrayOverlay } from './XrayOverlay';
@@ -344,6 +345,7 @@ export function World({ content }: { content: WorldContent }) {
       {showing && <WorldTooltip />}
       {showing && <XrayOverlay station={stationForPath(pathname)} />}
       {showing && <TourOverlay captions={content.tour} />}
+      {showing && <RoleTour />}
       {showing && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
     </>
   );

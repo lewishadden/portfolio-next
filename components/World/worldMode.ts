@@ -16,15 +16,41 @@ import type { StationKey } from './routes';
  */
 export type WorldMode = 'page' | 'tour' | 'explore';
 
+/** The very thing a stop is there to show, past the station it is at (tourFocus.ts) */
+export type TourFocus =
+  | { on: 'project'; index: number }
+  | { on: 'role'; index: number; count: number }
+  | { on: 'skill'; name: string; category: string }
+  | { on: 'recommendations' };
+
+/** A stop on a tour made for one visitor, with a caption of its own (RoleTour) */
+export interface TourStop {
+  station: StationKey;
+  focus?: TourFocus;
+  label: string;
+  title: string;
+  text: string;
+  /** What proves it: a page of the site, or a file */
+  link: { href: string; text: string; file?: boolean };
+}
+
 export interface WorldModeState {
   mode: WorldMode;
-  /** Index into tourStops while touring */
+  /** Index into tourStops (or the route's stops) while touring */
   tourStop: number;
+  /** A tour made for one visitor; null for the guided tour of every station */
+  route: readonly TourStop[] | null;
 }
 
 export const tourStops: readonly StationKey[] = navigableStations;
 
-const initial: WorldModeState = { mode: 'page', tourStop: 0 };
+/** The station the tour is at, or the one `ahead` stops on (round to the first after the last) */
+export function tourStation({ tourStop, route }: WorldModeState, ahead = 0): StationKey {
+  const stops = route?.map(({ station }) => station) ?? tourStops;
+  return stops[(tourStop + ahead) % stops.length];
+}
+
+const initial: WorldModeState = { mode: 'page', tourStop: 0, route: null };
 let state = initial;
 const listeners = new Set<() => void>();
 
@@ -44,16 +70,22 @@ export const worldMode = {
       listeners.delete(listener);
     };
   },
-  startTour: () => set({ mode: 'tour', tourStop: 0 }),
+  /** The guided tour of every station, or a route of its own */
+  startTour: (route: readonly TourStop[] | null = null) =>
+    set({ mode: 'tour', tourStop: 0, route: route?.length ? route : null }),
   /** Moves to the next stop, or ends the tour after the last one */
   advanceTour: () =>
-    state.tourStop < tourStops.length - 1
+    state.tourStop < (state.route ?? tourStops).length - 1
       ? set({ tourStop: state.tourStop + 1 })
-      : set({ mode: 'page', tourStop: 0 }),
-  startExplore: () => set({ mode: 'explore' }),
+      : set(initial),
+  /** Back to the stop before, if there is one */
+  retreatTour: () => {
+    if (state.tourStop > 0) set({ tourStop: state.tourStop - 1 });
+  },
+  startExplore: () => set({ mode: 'explore', route: null }),
   exit: () => {
     unlockPointer();
-    set({ mode: 'page', tourStop: 0 });
+    set(initial);
   },
 };
 
@@ -72,6 +104,8 @@ export interface WorldLaunch {
    * offer another go, though it still starts if it gets there), or 'failed'
    */
   status: 'waiting' | 'slow' | 'late' | 'failed';
+  /** The tour's route, if it has its own */
+  route: readonly TourStop[] | null;
 }
 
 /** How long the world takes before the wait is explained, and before a fresh start is offered (ms) */
@@ -122,9 +156,14 @@ function switchedOff() {
  * Starts the tour or explore mode, first turning the 3D world on (and
  * waiting for it to appear) if it isn't running. `enableWorld` switches it
  * on; the wait, and a world that fails to start, show in LaunchNotice.
+ * `route` is a tour's own stops, in place of every station.
  */
-export function launchWorldMode(mode: 'tour' | 'explore', enableWorld: () => void) {
-  const start = mode === 'tour' ? worldMode.startTour : worldMode.startExplore;
+export function launchWorldMode(
+  mode: 'tour' | 'explore',
+  enableWorld: () => void,
+  route: readonly TourStop[] | null = null
+) {
+  const start = mode === 'tour' ? () => worldMode.startTour(route) : worldMode.startExplore;
   // The last request wins: two waiting at once would start one after the other
   cancelLaunch();
   if (worldReady()) {
@@ -134,7 +173,7 @@ export function launchWorldMode(mode: 'tour' | 'explore', enableWorld: () => voi
     return;
   }
   enableWorld();
-  setLaunch({ mode, status: 'waiting' });
+  setLaunch({ mode, status: 'waiting', route });
   const began = Date.now();
   launchTimer = window.setInterval(() => {
     const waited = Date.now() - began;
@@ -143,11 +182,11 @@ export function launchWorldMode(mode: 'tour' | 'explore', enableWorld: () => voi
       start();
     } else if (waited > offFor && document.documentElement.dataset.world !== 'on') {
       window.clearInterval(launchTimer);
-      setLaunch(switchedOff() ? null : { mode, status: 'failed' });
+      setLaunch(switchedOff() ? null : { mode, status: 'failed', route });
     } else if (waited > lateAfter) {
-      setLaunch({ mode, status: 'late' });
+      setLaunch({ mode, status: 'late', route });
     } else if (waited > slowAfter) {
-      setLaunch({ mode, status: 'slow' });
+      setLaunch({ mode, status: 'slow', route });
     }
   }, 150);
 }
