@@ -78,8 +78,8 @@ export function PhotoMode() {
     emitCue('select');
     const picture = await takePicture();
     const place = nearestCraft();
-    if (picture) {
-      const card = await makePostcard(picture, look, place);
+    const card = picture && (await makePostcard(picture, look, place).catch(() => null));
+    if (card) {
       const name = `${place.toLowerCase().replaceAll(/\W+/g, '-')}.jpg`;
       const file = new File([card], name, { type: card.type });
       // Phones get their own share sheet, everything else a download

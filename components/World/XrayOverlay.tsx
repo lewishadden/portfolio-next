@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useWorldPreference } from '@/hooks/useWorldPreference';
 
 import { isWideViewport } from './viewport';
+import { worldMode } from './worldMode';
 import { notePoints, sceneCost, useXray, xray, xrayNotes } from './xray';
 
 import type { StationKey } from './routes';
@@ -15,13 +16,23 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName));
 
-/** X turns the X-ray on and off, Escape turns it off */
+/**
+ * Alt+Shift+X turns the X-ray on and off anywhere, Escape turns it off. X by
+ * itself does too, but not on a plain page: a single letter there is too easy
+ * to say by mistake to a computer that listens (WCAG 2.1.4)
+ */
 export function useXrayKey(active: boolean) {
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      if (e.key === 'x' || e.key === 'X') xray.toggle();
+      if (e.repeat || e.metaKey || e.ctrlKey || isTyping(e.target)) return;
+      // (by its place on the keyboard: with Alt held, a Mac types another character)
+      if (e.altKey) {
+        if (e.shiftKey && e.code === 'KeyX') xray.toggle();
+        return;
+      }
+      const single = xray.get() || worldMode.get().mode !== 'page';
+      if (single && e.key.toLowerCase() === 'x') xray.toggle();
       else if (e.key === 'Escape' && xray.get()) xray.set(false);
     };
     window.addEventListener('keydown', onKey);

@@ -70,6 +70,11 @@ Technologies: Next.js, React, TypeScript, Tailwind CSS, TinaCMS, Leaflet, Resend
 Details: https://portfolio.lewishadden.com/projects/drive-king
 Live: https://drive-king.co.uk
 
+### This Portfolio (2024)
+The site itself: prerendered, accessible pages in front of one continuous 3D world. Seven stations under painted skies, an animated astronaut, and a camera that flies between pages. The contact page's Earth is lit by the real position of the sun, and an X-ray view shows how any page is drawn. Works with 3D switched off, with reduced motion and without JavaScript.
+Technologies: Next.js, React, TypeScript, Three.js, SCSS, Playwright, Vercel
+Details: https://portfolio.lewishadden.com/projects/this-portfolio
+
 ### Smiley Pets (2026)
 Pet care website designed and built from scratch for a local dog walking and pet sitting business established in 2010, with client testimonials, a photo gallery, a film strip of the pets in their care and a contact and booking section.
 Technologies: Next.js, React, TypeScript, Tailwind CSS, Vercel

@@ -697,6 +697,101 @@
         ]
       },
       {
+        "title": "This Portfolio",
+        "slug": "this-portfolio",
+        "seoTitle": "This Portfolio: A Live 3D World in Next.js",
+        "seoDescription": "How this site works: a photoreal 3D world drawn live behind fast, accessible pages, with Next.js, React Three Fiber and TypeScript. Try the X-ray.",
+        "startDate": "2024",
+        "description": "The site you are on. Every page is plain, prerendered HTML that reads without JavaScript, and behind all of them sits one continuous 3D world: seven stations under painted skies, an astronaut who types, waves and drifts, and a camera that flies between pages instead of cutting. Scrolling moves the same camera, along a spiral of project screens or down a tower with a module for every role. The Earth on the contact page is lit as it is right now, and an X-ray view shows the wireframes, light and draw calls behind any page. Built with Next.js, React 19, TypeScript, SCSS and React Three Fiber, it compiles its shaders in the background before anything is shown, lowers its resolution when a device struggles, and works with 3D switched off. Playwright tests cover the pages, accessibility in both themes and the 3D world on every pull request.",
+        "theme": {
+          "text": "light",
+          "border": "light",
+          "background": "dark"
+        },
+        "thumbnail": "ph:planet",
+        "images": [
+          {
+            "url": "/static/images/projects/this-portfolio/home.webp",
+            "alt": "The home page: an astronaut working on a laptop inside a ring-shaped gate above a planet",
+            "size": {
+              "width": 2400,
+              "height": 1500
+            }
+          },
+          {
+            "url": "/static/images/projects/this-portfolio/skills.webp",
+            "alt": "The skills page: technologies riding the rings of a gas giant as metal discs",
+            "size": {
+              "width": 2400,
+              "height": 1500
+            }
+          },
+          {
+            "url": "/static/images/projects/this-portfolio/experience.webp",
+            "alt": "The experience page: a tower of space station modules, one for every role",
+            "size": {
+              "width": 2400,
+              "height": 1500
+            }
+          },
+          {
+            "url": "/static/images/projects/this-portfolio/contact.webp",
+            "alt": "The contact page: the Earth with city lights, lit by the real position of the sun",
+            "size": {
+              "width": 2400,
+              "height": 1500
+            }
+          },
+          {
+            "url": "/static/images/projects/this-portfolio/x-ray.webp",
+            "alt": "The X-ray view: the home page's scene as an engineering drawing with notes",
+            "size": {
+              "width": 2400,
+              "height": 1500
+            }
+          },
+          {
+            "url": "/static/images/projects/this-portfolio/daylight.webp",
+            "alt": "The about page in the light theme: a spacewalk above clouds at dawn",
+            "size": {
+              "width": 2400,
+              "height": 1500
+            }
+          }
+        ],
+        "url": "",
+        "technologies": [
+          {
+            "class": "devicon:nextjs",
+            "name": "Next.js"
+          },
+          {
+            "class": "devicon:react",
+            "name": "React"
+          },
+          {
+            "class": "devicon:typescript",
+            "name": "TypeScript"
+          },
+          {
+            "class": "devicon:threejs",
+            "name": "Three.js"
+          },
+          {
+            "class": "devicon:sass",
+            "name": "SCSS"
+          },
+          {
+            "class": "devicon:playwright",
+            "name": "Playwright"
+          },
+          {
+            "class": "devicon:vercel",
+            "name": "Vercel"
+          }
+        ]
+      },
+      {
         "title": "Smiley Pets",
         "slug": "smiley-pets",
         "seoTitle": "Smiley Pets: Dog Walking and Pet Care Website",
