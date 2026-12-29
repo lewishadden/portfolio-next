@@ -1,5 +1,5 @@
 /* =============================================================
-   Project details — glass dialog over a dimmed, blurred backdrop
+   Project details: a sheet over the dimmed scene
    ============================================================= */
 
 .pdm {
@@ -16,15 +16,9 @@
   &__backdrop {
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(
-        80% 70% at 50% 40%,
-        color-mix(in oklab, var(--bg-primary) 50%, transparent),
-        color-mix(in oklab, var(--bg-primary) 88%, transparent)
-      ),
-      radial-gradient(60% 50% at 20% 0%, var(--glow-violet), transparent 70%);
-    -webkit-backdrop-filter: blur(12px) saturate(125%);
-    backdrop-filter: blur(12px) saturate(125%);
+    background: color-mix(in oklab, var(--bg-primary) 72%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
 
   &__dialog {
@@ -34,49 +28,21 @@
     width: min(1120px, 100%);
     max-height: 100%;
     overflow: hidden;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-xl);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
     background: var(--surface-strong);
-    box-shadow:
-      0 50px 120px -40px rgba(0, 0, 0, 0.85),
-      var(--shadow-glow);
-    -webkit-backdrop-filter: blur(26px) saturate(150%);
-    backdrop-filter: blur(26px) saturate(150%);
+    box-shadow: 0 50px 120px -40px rgba(0, 0, 0, 0.7);
+    -webkit-backdrop-filter: blur(26px);
+    backdrop-filter: blur(26px);
     isolation: isolate;
 
     [data-theme='light'] & {
-      box-shadow:
-        0 40px 100px -40px rgba(40, 36, 110, 0.45),
-        var(--shadow-glow);
+      box-shadow: 0 40px 100px -40px rgba(70, 50, 40, 0.4);
     }
 
     &:focus {
       outline: none;
     }
-  }
-
-  /* Rotating conic hairline around the dialog */
-  &__border {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    padding: 1.5px;
-    border-radius: inherit;
-    background: conic-gradient(
-      from var(--spin),
-      transparent 0 55%,
-      var(--accent-secondary) 72%,
-      var(--accent-primary) 86%,
-      transparent
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0.85;
-    animation: spin-border 6s linear infinite;
-    pointer-events: none;
   }
 
   /* ---------- Header ---------- */
@@ -86,26 +52,6 @@
     gap: 1rem;
     padding: 1rem clamp(1rem, 2.4vw, 1.75rem);
     border-bottom: 1px solid var(--border-color);
-    background: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--accent-primary) 8%, transparent),
-      transparent
-    );
-  }
-
-  &__badge {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
-    color: var(--accent-secondary);
-    background:
-      linear-gradient(var(--surface-strong), var(--surface-strong)) padding-box,
-      var(--gradient-brand) border-box;
-    box-shadow: 0 0 30px -8px var(--glow-cyan);
   }
 
   &__heading {
@@ -119,30 +65,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    gap: 0.35rem 1.25rem;
+    font-size: var(--fs-caption);
     color: var(--text-secondary);
-
-    > span:first-child {
-      color: var(--accent-secondary);
-    }
-  }
-
-  &__eyebrow-sep {
-    width: 1.5rem;
-    height: 1px;
-    background: linear-gradient(90deg, var(--accent-secondary), transparent);
   }
 
   &__live {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    color: var(--status-ok);
+    gap: 0.45rem;
   }
 
   &__live-dot {
@@ -150,8 +81,6 @@
     height: 6px;
     border-radius: 50%;
     background: var(--status-ok);
-    box-shadow: 0 0 8px var(--status-ok);
-    animation: pdm-pulse 1.6s ease-in-out infinite;
   }
 
   &__title {
@@ -173,17 +102,10 @@
     border-radius: 50%;
     color: var(--text-primary);
     background: var(--surface);
-    transition:
-      transform 0.5s var(--ease-spring),
-      border-color var(--dur-med) ease,
-      box-shadow var(--dur-med) ease,
-      color var(--dur-fast) ease;
+    transition: border-color var(--dur-fast) ease;
 
     &:hover {
-      transform: rotate(90deg);
-      color: var(--accent-secondary);
-      border-color: var(--accent-secondary);
-      box-shadow: 0 0 26px -4px var(--glow-cyan);
+      border-color: var(--text-primary);
     }
   }
 
@@ -219,24 +141,8 @@
     border-radius: 0;
   }
 
-  .pdm__border {
-    display: none;
-  }
-
   .pdm__head {
     gap: 0.75rem;
     padding: 0.85rem 1rem;
-  }
-
-  .pdm__badge {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-}
-
-@keyframes pdm-pulse {
-  50% {
-    opacity: 0.35;
-    transform: scale(0.8);
   }
 }

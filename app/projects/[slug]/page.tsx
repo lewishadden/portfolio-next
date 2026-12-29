@@ -85,7 +85,6 @@ export default async function ProjectSlugPage({ params }: { params: Params }) {
       <ProjectPage
         project={project}
         number={index + 1}
-        total={projects.length}
         previous={neighbour(-1)}
         next={neighbour(1)}
       />

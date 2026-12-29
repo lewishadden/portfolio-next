@@ -280,7 +280,9 @@ function GltfModel({
     } else if (state.progress >= 1) {
       return;
     } else {
-      state.progress = Math.min(1, state.progress + Math.min(delta, 1 / 20) / revealTime);
+      // (not once frames are only drawn on demand: it would stop half way)
+      const step = scanIn ? Math.min(delta, 1 / 20) / revealTime : 1;
+      state.progress = Math.min(1, state.progress + step);
     }
     stepReveal(model, reveal, state.progress);
   });

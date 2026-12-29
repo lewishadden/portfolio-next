@@ -68,13 +68,11 @@ const PagerLink = ({
 export function ProjectPage({
   project,
   number,
-  total,
   previous,
   next,
 }: {
   project: Project;
   number: number;
-  total: number;
   previous: ProjectNeighbour;
   next: ProjectNeighbour;
 }) {
@@ -106,13 +104,7 @@ export function ProjectPage({
         </ol>
       </Reveal>
 
-      <PageHead
-        id="project-heading"
-        index="03"
-        label={`Project ${pad(number)} / ${pad(total)}`}
-        title={lead}
-        accent={accent}
-      >
+      <PageHead id="project-heading" title={lead} accent={accent}>
         <Reveal className="project-page__meta" delay={0.16}>
           <span className="chip">
             <Icon icon="ph:calendar-blank-bold" width={12} height={12} aria-hidden="true" />

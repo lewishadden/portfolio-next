@@ -5,8 +5,7 @@ import { createPortal } from 'react-dom';
 import { m } from 'framer-motion';
 import { Icon } from '@iconify/react';
 
-import { ScrambleText } from 'components/Motion/ScrambleText';
-import { ProjectBody, pad, useSlides } from '../ProjectBody/ProjectBody';
+import { ProjectBody, useSlides } from '../ProjectBody/ProjectBody';
 
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useScrollLock } from '@/hooks/useScrollLock';
@@ -29,7 +28,7 @@ export function ProjectDetailsModal({
   number: number;
   onClose: () => void;
 }) {
-  const { title, images, url, startDate, thumbnail } = project;
+  const { title, images, url, startDate } = project;
   const name = title.trim();
   const slides = useSlides(images.length);
   const dialogRef = useFocusTrap<HTMLDivElement>(true);
@@ -101,16 +100,9 @@ export function ProjectDetailsModal({
         }}
         transition={{ duration: 0.75, ease }}
       >
-        <span className="pdm__border" aria-hidden="true" />
-
         <header className="pdm__head">
-          <span className="pdm__badge" aria-hidden="true">
-            <Icon icon={thumbnail || 'ph:code-bold'} width={22} height={22} />
-          </span>
           <div className="pdm__heading">
             <p className="pdm__eyebrow">
-              <span aria-hidden="true">{`№${pad(number)}`}</span>
-              <span className="pdm__eyebrow-sep" aria-hidden="true" />
               <span>{startDate}</span>
               {url && (
                 <span className="pdm__live">
@@ -120,7 +112,7 @@ export function ProjectDetailsModal({
               )}
             </p>
             <h2 id={titleId} className="pdm__title">
-              <ScrambleText text={name} trigger="mount" delay={180} duration={650} />
+              {name}
             </h2>
           </div>
           <button

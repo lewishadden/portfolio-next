@@ -27,9 +27,6 @@ export function PageHead({
   /** 2D render of the station, shown only when the WebGL world is off */
   illustration?: string;
   children?: ReactNode;
-  /** No longer shown: the title says it. Still passed by pages not yet moved over */
-  index?: string;
-  label?: string;
 }) {
   return (
     <>

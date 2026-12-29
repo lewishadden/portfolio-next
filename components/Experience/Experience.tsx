@@ -181,7 +181,7 @@ export const Experience = ({
   /** When the content was last updated (ISO date): "years since" counts up to it */
   updated: string;
 }) => {
-  const { label, items } = experience;
+  const { items } = experience;
   const rootRef = useRef<HTMLElement>(null);
   const companies = useMemo(() => items.map((item) => item.company), [items]);
   const employers = useMemo(() => byEmployer(items), [items]);
@@ -196,8 +196,6 @@ export const Experience = ({
     <section id="experience" className="page xp" aria-labelledby="experience-heading" ref={rootRef}>
       <PageHead
         id="experience-heading"
-        index="02"
-        label={label}
         title="Work"
         accent="experience"
         illustration={illustrations.tower}

@@ -318,15 +318,6 @@ function Gallery({
           </m.figure>
         </AnimatePresence>
 
-        <span className="project-gallery__scan" aria-hidden="true" />
-        {['tl', 'tr', 'bl', 'br'].map((corner) => (
-          <span
-            key={corner}
-            className={`project-gallery__corner project-gallery__corner--${corner}`}
-            aria-hidden="true"
-          />
-        ))}
-
         {multiple && (
           <>
             <button

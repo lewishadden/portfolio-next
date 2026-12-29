@@ -249,7 +249,7 @@ const snapEase = (t: number) => 1 - Math.pow(1 - t, 3);
  * screenshot where the 3D screen would be, and nothing waits.
  */
 export const Projects = ({ projects }: { projects: ProjectsProps }) => {
-  const { label, items } = projects;
+  const { items } = projects;
   const tourRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -446,8 +446,6 @@ export const Projects = ({ projects }: { projects: ProjectsProps }) => {
     <section className="page projects" aria-labelledby="projects-heading">
       <PageHead
         id="projects-heading"
-        index="03"
-        label={label}
         title="Selected"
         accent="projects"
         sub="A cross-section of platforms, tools and architectures, from passion projects to enterprise applications shipped in production."
