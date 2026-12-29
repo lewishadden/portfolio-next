@@ -314,7 +314,7 @@ export default function WorldCanvas({
           <Landmarks theme={theme} />
           <Asteroids count={lite ? 120 : 300} theme={theme} />
           <Dust count={lite ? 260 : 600} theme={theme} />
-          <GasClouds count={lite ? 22 : 44} theme={theme} tier={tier} />
+          <GasClouds count={lite ? 60 : 140} theme={theme} tier={tier} />
 
           {has('home') && (
             <Precompiled>

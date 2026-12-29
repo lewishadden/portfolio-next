@@ -16,7 +16,6 @@ import {
 
 import { navigableStations, stationNames } from './routes';
 import { beaconHeight, stationPositions } from './stations';
-import { palettes } from './utils';
 import { worldMode } from './worldMode';
 import { worldStore } from './worldStore';
 
@@ -68,7 +67,7 @@ function labelTexture(index: number, key: StationKey, theme: WorldTheme) {
     const { page, craft } = stationNames[key];
     ctx.fillText(`${String(index).padStart(2, '0')} · ${page.toUpperCase()}`, 256, 46);
     ctx.font = `500 26px ${family}`;
-    ctx.fillStyle = dark ? '#67e8f9' : '#0e7490';
+    ctx.fillStyle = dark ? '#ffcf94' : '#8a3a10';
     ctx.fillText(craft.toUpperCase(), 256, 94);
     texture.needsUpdate = true;
   };
@@ -79,9 +78,9 @@ function labelTexture(index: number, key: StationKey, theme: WorldTheme) {
 }
 
 /**
- * A light above every station, visible from anywhere in the world, so the
- * stations read as one place: from any page the others glow in the distance.
- * Names appear while flying (until the final approach, when the new page's
+ * A light above every station to steer by: lit while the camera flies, on
+ * the tour, in free roam and while a link previews its course, dark while a
+ * page is being read (seven blurry dots in every sky helped nobody). Names appear while flying (until the final approach, when the new page's
  * copy arrives over them) or touring, and the destination pulses. A link
  * being hovered or focused flares its station's light, a preview of the
  * course (not its name: the page's copy is still showing). In free roam the lights burn bigger and brighter
@@ -90,17 +89,18 @@ function labelTexture(index: number, key: StationKey, theme: WorldTheme) {
  */
 export function Beacons({ theme, current }: { theme: WorldTheme; current: StationKey }) {
   const groupRef = useRef<Group>(null);
-  /** 0..1: how far the beacons have brightened for free roam */
+  /** 0..1: how far the beacons have brightened for free roam, and how far they are lit at all */
   const beacons = useRef(0);
-  const palette = palettes[theme];
+  const lit = useRef(0);
   const keys = useMemo(
     () => (current === 'lost' ? [...navigableStations, 'lost' as const] : navigableStations),
     [current]
   );
 
   const assets = useMemo(() => {
-    const glow = glowTexture(palette.cyan);
-    const destination = glowTexture(palette.pink);
+    const dark = theme === 'dark';
+    const glow = glowTexture(dark ? '#ffe9c9' : '#c2571a');
+    const destination = glowTexture(dark ? '#ffb45e' : '#b3320c');
     const blending = theme === 'dark' ? AdditiveBlending : NormalBlending;
     return {
       glow,
@@ -127,7 +127,7 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
         }),
       })),
     };
-  }, [keys, theme, palette.cyan, palette.pink]);
+  }, [keys, theme]);
 
   useEffect(
     () => () => {
@@ -152,6 +152,9 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
     const previewing = mode === 'page' && !flight.active ? worldStore.preview : '';
     const t = clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
+    // Settled on a page there is nowhere to steer to: they go dark
+    const needed = mode !== 'page' || flight.active || previewing !== '';
+    const on = (lit.current = MathUtils.damp(lit.current, needed ? 1 : 0, 4, dt));
     const bright = (beacons.current = MathUtils.damp(beacons.current, exploring ? 1 : 0, 3, dt));
 
     assets.beacons.forEach((beacon, i) => {
@@ -172,9 +175,9 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
         : 1 + 0.12 * bright * Math.sin(t * 2 + i);
 
       beacon.glow.map = target ? assets.destination : assets.glow;
-      beacon.glow.opacity = presence * MathUtils.lerp(target ? 1 : 0.7, 1, bright) * pulse;
+      beacon.glow.opacity = on * presence * MathUtils.lerp(target ? 1 : 0.7, 1, bright) * pulse;
       glow.scale.setScalar(
-        MathUtils.lerp(target ? 0.075 : 0.05, target ? 0.11 : 0.085, bright) * pulse
+        MathUtils.lerp(target ? 0.05 : 0.028, target ? 0.08 : 0.055, bright) * pulse
       );
       glow.visible = beacon.glow.opacity > 0.01;
 
