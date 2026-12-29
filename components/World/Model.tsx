@@ -6,6 +6,7 @@ import { Box3, Color, Group, Material, Mesh, MeshStandardMaterial, Object3D, Vec
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneRigged } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 import { applyGlowTheme, createFresnelMaterial } from './materials';
 import { palettes } from './utils';
@@ -157,17 +158,18 @@ function materialise(material: Material, reveal: Reveal) {
 
 /**
  * Clones the scene, centres it on the origin and scales it to `height` world
- * units. Tripo exports face -Z, so the result is turned to face the camera (+Z).
- * Its materials are its own copies (they share programs and textures), so
+ * units, turned by `facing` to face the camera (+Z; Tripo exports face -Z). A
+ * rigged model gets a skeleton of its own. Its materials are its own copies (they share programs and textures), so
  * each model scans in on its own.
  */
 function normaliseScene(
   scene: Object3D,
   height: number,
   envIntensity: number,
+  facing: number,
   prepare?: (model: Object3D) => void
 ) {
-  const clone = scene.clone(true);
+  const clone = cloneRigged(scene);
   box.setFromObject(clone);
   box.getSize(size);
   box.getCenter(center);
@@ -187,15 +189,18 @@ function normaliseScene(
   });
   prepare?.(clone);
   const reveal = createReveal();
+  // Once each: `prepare` may have added parts that share a material
+  const materials = new Set<Material>();
   clone.traverse((child) => {
     const mesh = child as Mesh;
     if (!mesh.isMesh) return;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material])
-      materialise(material, reveal);
+      materials.add(material);
   });
+  materials.forEach((material) => materialise(material, reveal));
   const holder = new Group();
   holder.add(clone);
-  holder.rotation.y = Math.PI;
+  holder.rotation.y = facing;
   return { holder, reveal };
 }
 
@@ -215,12 +220,16 @@ function GltfModel({
   url,
   height,
   envIntensity,
+  facing,
   placeholder,
+  whole,
   prepare,
 }: {
   url: string;
   height: number;
   envIntensity: number;
+  facing: number;
+  whole: boolean;
   /** Shown until the model's shaders are compiled and its textures uploaded */
   placeholder: ReactNode;
   prepare?: (model: Object3D) => void;
@@ -229,12 +238,13 @@ function GltfModel({
   // No Draco (would fetch a decoder from a CDN)
   const { scene } = useLoader(GLTFLoader, url, configureLoader(gl));
   const { holder: model, reveal } = useMemo(
-    () => normaliseScene(scene, height, envIntensity, prepare),
-    [scene, height, envIntensity, prepare]
+    () => normaliseScene(scene, height, envIntensity, facing, prepare),
+    [scene, height, envIntensity, facing, prepare]
   );
   const scan = useRef({ for: null as Group | null, progress: 0 });
   // On-demand rendering (reduced motion) has no frames to animate with — appear whole
-  const scanIn = useThree((s) => s.frameloop !== 'demand');
+  const moving = useThree((s) => s.frameloop !== 'demand');
+  const scanIn = moving && !whole;
   const { scene: world, camera } = useThree();
   const track = useWarmupTask();
   const [preparedFor, setPreparedFor] = useState<Group | null>(null);
@@ -280,8 +290,10 @@ export function Model({
   height,
   theme,
   envIntensity = 1.1,
+  facing = Math.PI,
   fallbackSize,
   placeholder = true,
+  whole = false,
   prepare,
   ...props
 }: GroupProps & {
@@ -289,9 +301,13 @@ export function Model({
   height: number;
   theme: WorldTheme;
   envIntensity?: number;
+  /** Turn that makes the model face +Z (radians): Tripo's exports face away */
+  facing?: number;
   fallbackSize?: number;
   /** Show the hologram while loading (false: nothing until the model is ready) */
   placeholder?: boolean;
+  /** Appear complete, without the scan-in sweep */
+  whole?: boolean;
   /** Adjusts the normalised clone (materials, shadows) before it is compiled; keep it stable */
   prepare?: (model: Object3D) => void;
 }) {
@@ -306,7 +322,9 @@ export function Model({
             url={url}
             height={height}
             envIntensity={envIntensity}
+            facing={facing}
             placeholder={fallback}
+            whole={whole}
             prepare={prepare}
           />
         </Suspense>

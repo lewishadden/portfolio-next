@@ -14,6 +14,8 @@ import {
   smootherstep,
 } from './flight';
 import { isBooted } from './boot';
+import { opening, openingWanted, startOpening, stepOpening, stopOpening } from './opening';
+import { standBy } from './power';
 import { applyShake } from './shake';
 import { baseFov, stationCamera, stationKeys, stationPositions } from './stations';
 import { worldMode } from './worldMode';
@@ -51,6 +53,8 @@ interface RigState {
   mode: WorldMode;
   flight: Flight | null;
   approached: boolean;
+  /** The opening shot is playing (opening.ts) */
+  opening: boolean;
   view: FlightView;
   /** Heading on the previous frame (radians), for banking into turns */
   heading: number | null;
@@ -82,6 +86,7 @@ export function CameraRig({
     mode: 'page',
     flight: null,
     approached: false,
+    opening: false,
     view: createFlightView(),
     heading: null,
     roll: 0,
@@ -105,6 +110,7 @@ export function CameraRig({
     if (mode === 'explore') {
       // ExploreControls flies the camera; resume from wherever it leaves off
       if (rig.flight) endFlight(rig, station, false);
+      if (rig.opening) endOpening(rig);
       rig.mode = mode;
       record(cam);
       return;
@@ -159,12 +165,21 @@ export function CameraRig({
       rig.started = true;
       lookCurrent.copy(look);
       if (reducedMotion) cam.position.copy(target);
-      else {
+      else if (
+        station === 'home' &&
+        mode === 'page' &&
+        openingWanted() &&
+        startOpening(target, cam.fov, size.width / size.height)
+      ) {
+        rig.opening = true;
+        standBy('home');
+      } else {
         cam.position.copy(target).add(introOffset);
         cam.lookAt(look);
         startFlight(rig, cam, station);
       }
     } else if (retarget && !reducedMotion) {
+      if (rig.opening) endOpening(rig);
       startFlight(rig, cam, station);
     }
     rig.station = station;
@@ -175,6 +190,15 @@ export function CameraRig({
       cam.position.copy(target);
       lookCurrent.copy(look);
       cam.lookAt(lookCurrent);
+    } else if (rig.opening) {
+      rig.opening = stepOpening(dt, target, look, cam.position, lookCurrent);
+      cam.lookAt(lookCurrent);
+      // The station powers up as the shot pulls back far enough to see it
+      if (!rig.approached && (opening.progress > 0.55 || !rig.opening)) {
+        rig.approached = true;
+        emitFlight('approach', station);
+      }
+      if (!rig.opening) rig.arrivedAt = t;
     } else if (rig.flight) {
       fly(rig, cam, station, dt, t);
     } else {
@@ -184,7 +208,9 @@ export function CameraRig({
     }
 
     // Snapped (reduced-motion) cameras jump between poses; that is not flight
-    const speed = reducedMotion ? 0 : cam.position.distanceTo(previous) / Math.max(dt, 1e-4);
+    // The opening is a slow pull back, not speed: no streaks, no widening lens
+    const speed =
+      reducedMotion || rig.opening ? 0 : cam.position.distanceTo(previous) / Math.max(dt, 1e-4);
     rig.velocity.subVectors(cam.position, previous).divideScalar(Math.max(dt, 1e-4));
     worldStore.velocity = speed;
 
@@ -197,6 +223,11 @@ export function CameraRig({
   });
 
   return null;
+}
+
+function endOpening(rig: RigState) {
+  stopOpening();
+  rig.opening = false;
 }
 
 function startFlight(rig: RigState, cam: PerspectiveCamera, station: StationKey) {

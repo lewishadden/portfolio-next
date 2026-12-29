@@ -3,7 +3,7 @@ import { MathUtils, Vector3 } from 'three';
 import type { StationKey } from './routes';
 import { worldStore } from './worldStore';
 
-export { stationForPath, stationKeys, stationModels, stationPositions } from './routes';
+export { heroUrl, stationForPath, stationKeys, stationModels, stationPositions } from './routes';
 export type { StationKey } from './routes';
 
 /** Height of each station's beacon (and the HUD's waypoint for it) above its centre */
