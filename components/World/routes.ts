@@ -63,11 +63,20 @@ export function stationForPath(pathname: string): StationKey {
 
 /** GLB each station loads (optimised with scripts/optimize-models.mjs) */
 export const stationModels: Partial<Record<StationKey, string>> = {
-  home: '/static/models/astronaut.glb',
   about: '/static/models/helmet.glb',
   experience: '/static/models/satellite.glb',
   contact: '/static/models/rocket.glb',
-  lost: '/static/models/astronaut.glb',
+};
+
+/** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
+export type Hero = 'astronaut' | 'gate';
+export const heroUrl = (hero: Hero, lite: boolean) =>
+  `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
+
+/** The heroes each station shows */
+const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
+  home: ['astronaut'],
+  lost: ['astronaut'],
 };
 
 /** Matches World's `lite` flag: phones and touch devices get the lighter hulls */
@@ -97,6 +106,8 @@ export function prefetch(url: string) {
 export function prefetchStationModel(pathname: string) {
   const key = stationForPath(pathname);
   const model = stationModels[key];
+  const lite = window.matchMedia(liteQuery).matches;
   if (model) prefetch(model);
-  prefetch(hullUrl(key, window.matchMedia(liteQuery).matches));
+  for (const hero of stationHeroes[key] ?? []) prefetch(heroUrl(hero, lite));
+  prefetch(hullUrl(key, lite));
 }

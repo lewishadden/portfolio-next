@@ -1,11 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Billboard } from '@react-three/drei';
-import { Group } from 'three';
+import { Group, MeshBasicMaterial } from 'three';
 
-import { createHaloMaterial } from '../materials';
+import { Astronaut } from '../astronaut';
 import { Model } from '../Model';
 import { NavLights } from '../parts';
 import { StationScope } from '../power';
@@ -16,16 +15,13 @@ import {
   trickProgress,
   useReactionHandlers,
 } from '../reaction';
-import { Shards } from '../Shards';
 import { StationHull } from '../StationHull';
-import { stationInRange, useThemedMaterials } from '../stationHooks';
-import { stationModels, stationPositions } from '../stations';
+import { stationInRange, useLite } from '../stationHooks';
+import { heroUrl, stationPositions } from '../stations';
 
-import type { WorldPalette, WorldTheme } from '../utils';
+import type { WorldTheme } from '../utils';
 
-const buildMaterials = (p: WorldPalette) => ({
-  halo: createHaloMaterial({ color: p.pink, intensity: 1, opacity: 0.35 }),
-});
+const invisible = new MeshBasicMaterial();
 
 const lostTip = { label: 'Lost in space', sub: 'Click to give them a nudge' };
 /** Seconds the astronaut flails after a nudge */
@@ -36,7 +32,8 @@ export function LostStation({ theme }: { theme: WorldTheme }) {
   const groupRef = useRef<Group>(null);
   const driftRef = useRef<Group>(null);
   const wreckRef = useRef<Group>(null);
-  const materials = useThemedMaterials(buildMaterials, theme, 'lost');
+  const lite = useLite();
+  const [astronaut] = useState(() => new Astronaut('HADDEN', false));
   const reaction = useRef(createReaction());
   const handlers = useReactionHandlers(reaction, lostTip, flailTime);
 
@@ -51,7 +48,22 @@ export function LostStation({ theme }: { theme: WorldTheme }) {
     const flail = trickProgress(r, flailTime);
     const tumble = flail >= 0 ? easeInOut(flail) * Math.PI * 3 : 0;
     const shake = flail >= 0 ? Math.sin(flail * Math.PI) * Math.sin(t * 28) * 0.12 : 0;
-    drift.rotation.set(t * 0.21 + tumble, t * 0.13 + shake, t * 0.17 + tumble * 0.4);
+    drift.rotation.set(
+      Math.sin(t * 0.11) * 0.5 + tumble,
+      -0.5 + Math.sin(t * 0.07) * 0.7 + shake,
+      0.35 + Math.sin(t * 0.09 + 1) * 0.4 + tumble * 0.4
+    );
+    astronaut.act({
+      t,
+      from: 'drift',
+      to: 'wave',
+      blend: flail >= 0 ? Math.sin(flail * Math.PI) * 0.5 : 0,
+      yaw: r.yaw,
+      pitch: r.pitch,
+      typing: 0,
+      waving: flail >= 0 ? Math.sin(flail * Math.PI) : 0,
+      life: 1.6,
+    });
     drift.scale.setScalar(1 + r.amount * 0.05);
     drift.position.set(Math.sin(t * 0.2) * 0.6, Math.cos(t * 0.17) * 0.4, Math.sin(t * 0.1) * 0.8);
     const wreck = wreckRef.current;
@@ -61,11 +73,6 @@ export function LostStation({ theme }: { theme: WorldTheme }) {
   return (
     <StationScope station="lost">
       <group ref={groupRef} position={stationPositions.lost}>
-        <Billboard position={[0, 0, -3]}>
-          <mesh material={materials.halo} scale={9}>
-            <planeGeometry />
-          </mesh>
-        </Billboard>
         {/* What's left of the module it drifted from */}
         <group position={[-3.2, 1.2, -6]}>
           <group ref={wreckRef}>
@@ -73,9 +80,17 @@ export function LostStation({ theme }: { theme: WorldTheme }) {
             <NavLights lights={[{ position: [0.3, 1.05, 0.4], kind: 'white', phase: 0.3 }]} />
           </group>
         </group>
-        <Shards count={22} radius={4} seed={17} theme={theme} tumble />
-        <group ref={driftRef} {...handlers}>
-          <Model url={stationModels.lost!} height={3} theme={theme} />
+        <group ref={driftRef}>
+          <mesh visible={false} material={invisible} {...handlers}>
+            <capsuleGeometry args={[0.8, 2.2, 4, 12]} />
+          </mesh>
+          <Model
+            url={heroUrl('astronaut', lite)}
+            height={3.6}
+            facing={0}
+            theme={theme}
+            prepare={astronaut.prepare}
+          />
         </group>
       </group>
     </StationScope>
