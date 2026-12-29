@@ -52,9 +52,10 @@ button {
 }
 
 /* The small line over a title is where copy meets the station itself on a
-   narrow screen (and the experience page's figures, beside its tower): closer,
-   and enough of it to read over painted metal */
-:is(.station-readout, .hero__role, .film__kicker, .xp__totals) {
+   narrow screen (and the experience page's figures, beside its tower, and the
+   home page's links, on the planet's bright edge): closer, and enough of it to
+   read over painted metal */
+:is(.station-readout, .hero__role, .hero__ctas, .film__kicker, .xp__totals) {
   text-shadow:
     0 0 0.2em var(--shade),
     0 0 0.45em var(--shade),
