@@ -29,6 +29,8 @@ export interface Sky {
   above: string;
   below: string;
   fill: number;
+  /** Dust drifting near the station (GasClouds) */
+  gas: string;
 }
 
 const dark = (sky: Partial<Sky> & Pick<Sky, 'plate' | 'base'>): Sky => ({
@@ -37,10 +39,11 @@ const dark = (sky: Partial<Sky> & Pick<Sky, 'plate' | 'base'>): Sky => ({
   exposure: 0.62,
   reflection: 1.1,
   key: '#fff0dc',
-  keyIntensity: 3.4,
+  keyIntensity: 4.6,
   above: '#5b6b8c',
   below: '#1a1410',
-  fill: 0.3,
+  fill: 0.42,
+  gas: '#8d93a8',
   ...sky,
 });
 
@@ -56,14 +59,24 @@ const dawn = (sky: Partial<Sky> = {}): Sky => ({
   above: '#cfdcf5',
   below: '#f3ddd0',
   fill: 0.9,
+  gas: '#fff4ea',
   ...sky,
 });
 
 export const skies: Record<Theme, Record<StationKey, Sky>> = {
   dark: {
-    home: dark({ plate: 'home', base: '#04090f', above: '#4d6f8c', below: '#3a2016' }),
+    // The planet's limb rides low across the frame, the sun about to rise over its left end
+    home: dark({
+      plate: 'home',
+      gas: '#c58a6c',
+      pitch: 0.2,
+      base: '#04090f',
+      above: '#4d6f8c',
+      below: '#3a2016',
+    }),
     about: dark({
       plate: 'about',
+      gas: '#d3a263',
       base: '#080506',
       key: '#ffe2b8',
       above: '#6b5470',
@@ -71,6 +84,7 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     }),
     experience: dark({
       plate: 'experience',
+      gas: '#6fae9c',
       base: '#030a09',
       key: '#fff0cf',
       above: '#3f7f78',
@@ -78,6 +92,7 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     }),
     projects: dark({
       plate: 'projects',
+      gas: '#7d99c0',
       base: '#05070d',
       key: '#eef3ff',
       above: '#6681ab',
@@ -86,6 +101,7 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     }),
     skills: dark({
       plate: 'skills',
+      gas: '#b2647f',
       base: '#06050d',
       key: '#ffe9e4',
       above: '#7a4a78',
@@ -93,6 +109,7 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     }),
     contact: dark({
       plate: 'contact',
+      gas: '#7f879c',
       base: '#020203',
       key: '#fff8ec',
       above: '#3c4a66',

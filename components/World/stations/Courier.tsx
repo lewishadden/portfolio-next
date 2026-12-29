@@ -19,11 +19,12 @@ import {
 
 import { Model } from '../Model';
 import { createReaction, stepReaction, trickProgress, useReactionHandlers } from '../reaction';
-import { stationModels } from '../routes';
+import { heroUrl } from '../routes';
 import { useLite } from '../stationHooks';
 import { setUniform } from '../utils';
 import { worldStore } from '../worldStore';
 
+import type { Mesh, Object3D } from 'three';
 import type { WorldTheme } from '../utils';
 import type { EarthState } from './Earth';
 
@@ -35,28 +36,55 @@ import type { EarthState } from './Earth';
 
 interface Craft {
   url: (lite: boolean) => string;
-  /** The model's height as it stands in its file (see Model) */
+  /** The model's height (see Model), which sets its size: about two units long */
   height: number;
   /** Turns the model, as Model hands it over, nose to +Z and top to +Y */
   turn: [number, number, number];
-  /** Where its engine bells open, in units of the craft with its nose to +Z */
+  /** Anything lower than this in the model's own units is left off: its wheels, in orbit */
+  floor: number;
+  /** Where its engine bells open, with its nose to +Z, and the radius of their mouths */
   nozzles: [number, number, number][];
-  /** Radius of a bell's mouth */
   bell: number;
 }
 
-const crafts = {
-  rocket: {
-    url: () => stationModels.contact!,
-    height: 1.7,
-    turn: [Math.PI / 2, 0, 0],
-    nozzles: [[0, 0, -0.84]],
-    bell: 0.13,
-  },
-} satisfies Record<string, Craft>;
+/** The craft on show: another model needs only its own entry here */
+const craft: Craft = {
+  url: (lite) => heroUrl('ship', lite),
+  height: 0.576,
+  turn: [0, -Math.PI / 2, 0],
+  floor: -0.092,
+  nozzles: [
+    [-0.19, 0.118, -0.985],
+    [0.19, 0.118, -0.985],
+  ],
+  bell: 0.112,
+};
 
-/** The craft on show */
-const craft: Craft = crafts.rocket;
+/** Shadows, and the wheels taken off (triangles wholly under the craft's floor) */
+function prepareCraft(model: Object3D) {
+  model.updateMatrixWorld(true);
+  const toModel = new Matrix4().copy(model.matrixWorld).invert();
+  const vertex = new Vector3();
+  model.traverse((child) => {
+    const mesh = child as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = mesh.receiveShadow = true;
+    const { geometry } = mesh;
+    if (!geometry.index || geometry.userData.trimmed) return;
+    geometry.userData.trimmed = true;
+    const position = geometry.getAttribute('position');
+    const place = toModel.clone().multiply(mesh.matrixWorld);
+    const low = new Uint8Array(position.count);
+    for (let i = 0; i < position.count; i++)
+      low[i] = vertex.fromBufferAttribute(position, i).applyMatrix4(place).y < craft.floor ? 1 : 0;
+    const from = geometry.index.array;
+    const kept: number[] = [];
+    for (let i = 0; i < from.length; i += 3)
+      if (!(low[from[i]] && low[from[i + 1]] && low[from[i + 2]]))
+        kept.push(from[i], from[i + 1], from[i + 2]);
+    geometry.setIndex(kept);
+  });
+}
 
 const departure = {
   /** Seconds to come about before the engines light, the burn from then, and the whole trip */
@@ -275,7 +303,14 @@ export function Courier({
   return (
     <group ref={groupRef} position={berth.at} scale={berth.scale}>
       <group {...handlers} rotation={craft.turn}>
-        <Model url={url} height={craft.height} theme={theme} placeholder={false} />
+        <Model
+          url={url}
+          height={craft.height}
+          theme={theme}
+          envIntensity={1}
+          placeholder={false}
+          prepare={prepareCraft}
+        />
       </group>
       {craft.nozzles.map((nozzle, i) => (
         <mesh key={i} position={nozzle} material={plume} raycast={() => null} renderOrder={2}>

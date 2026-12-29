@@ -35,7 +35,7 @@ export const signals: readonly Signal[] = [
     id: 'probe',
     name: 'Pioneer probe',
     message:
-      'Launched in 2017 with my first production React app. Its plaque still reads: ship it, measure it, make it better.',
+      'Launched in 2018, the year I joined IBM. Its plaque still reads: ship it, measure it, make it better.',
     position: [-104, 28, -24],
     reach: 12,
   },
@@ -51,7 +51,7 @@ export const signals: readonly Signal[] = [
   {
     id: 'capsule',
     name: 'Supply capsule',
-    message: 'Cargo manifest: one CV, two pages, nine years of building for the web.',
+    message: 'Cargo manifest: one CV, three pages, nine years of building for the web.',
     position: [74, -34, -196],
     reach: 12,
     action: { kind: 'cv', label: 'Download the CV' },
