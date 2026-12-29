@@ -79,6 +79,13 @@ const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
   lost: ['astronaut'],
 };
 
+/**
+ * The contact station's maps of the Earth (scripts/optimize-earth.mjs): land
+ * and sea in colour, city lights with the land mask, and the clouds
+ */
+export const earthMaps = (lite: boolean) =>
+  ['day', 'data', 'clouds'].map((name) => `/static/earth/${lite ? 'sd' : 'hd'}/${name}.avif`);
+
 /** Matches World's `lite` flag: phones and touch devices get the lighter hulls */
 export const liteQuery = '(max-width: 760px), (pointer: coarse)';
 
@@ -110,4 +117,5 @@ export function prefetchStationModel(pathname: string) {
   if (model) prefetch(model);
   for (const hero of stationHeroes[key] ?? []) prefetch(heroUrl(hero, lite));
   prefetch(hullUrl(key, lite));
+  if (key === 'contact') earthMaps(lite).forEach(prefetch);
 }

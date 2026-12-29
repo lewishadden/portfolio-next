@@ -18,6 +18,7 @@ import {
   Vector3,
 } from 'three';
 
+import { earthMaps } from '../routes';
 import { sunDirection, stationSun } from '../sky';
 import { useLite, useWide } from '../stationHooks';
 import { latLngToVector3, setUniform } from '../utils';
@@ -89,10 +90,6 @@ const loader = new ImageBitmapLoader().setOptions({
   premultiplyAlpha: 'none',
   colorSpaceConversion: 'none',
 });
-
-const mapNames = ['day', 'data', 'clouds'] as const;
-export const earthMaps = (lite: boolean) =>
-  mapNames.map((name) => `/static/earth/${lite ? 'sd' : 'hd'}/${name}.avif`);
 
 async function loadMap(gl: WebGLRenderer, url: string, colour: boolean) {
   const map = new Texture(await loader.loadAsync(url));

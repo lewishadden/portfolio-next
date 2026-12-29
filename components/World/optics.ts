@@ -73,7 +73,8 @@ const opticsShader = /* glsl */ `
       vec3 rays = vec3(0.0);
       for (int i = 0; i < 10; i++) {
         float t = (float(i) + jitter) / 10.0;
-        vec3 tap = texture2D(inputBuffer, clamp(uv + toSun * t * 0.7, 0.0, 1.0)).rgb;
+        // Capped: the sun's own disc is far past white, and would fog half the frame
+        vec3 tap = min(texture2D(inputBuffer, clamp(uv + toSun * t * 0.7, 0.0, 1.0)).rgb, 1.3);
         float luma = dot(tap, vec3(0.2126, 0.7152, 0.0722));
         rays += tap * smoothstep(0.5, 1.6, luma) * (1.0 - 0.6 * t);
       }

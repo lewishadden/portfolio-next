@@ -13,6 +13,8 @@
  * pixels off the real map, which `registration` takes out. The clouds cover
  * 360 degrees edge to edge.
  *
+ * It also draws illustrations/earth.webp, the still shown when 3D is off.
+ *
  * Usage:  node scripts/optimize-earth.mjs <raw-dir> [out-dir]
  *   raw-dir holds earth-day.png, earth-night.png and earth-clouds.png
  *   out-dir defaults to public/static/earth
@@ -200,10 +202,13 @@ async function buildDay(land) {
       lerp(0.07, 0.25, shelf) + wg * 0.16,
       lerp(0.155, 0.35, shelf) + wb * 0.16,
     ];
-    // Sea ice towards the pole
-    const ice = smoothstep(78, 86, lat) * 0.75;
+    // Sea ice towards the pole, with a ragged edge
+    const turn = (lngOf(i % width) * Math.PI) / 180;
+    const edge =
+      77 + 2.4 * Math.sin(turn * 3) + 1.5 * Math.sin(turn * 7 + 1) + 0.8 * Math.sin(turn * 19 + 2);
+    const ice = smoothstep(edge, edge + 1.6, lat) * 0.94;
     for (let c = 0; c < 3; c++) {
-      const water = lerp(sea[c], 0.78 + c * 0.02, ice);
+      const water = lerp(sea[c], 0.84 + c * 0.02, ice);
       out[i * 3 + c] = clamp(lerp(water, dry[i * 3 + c], land[i])) * 255;
     }
   }
@@ -271,3 +276,90 @@ for (const [level, { width: size, ...quality }] of Object.entries(levels)) {
     console.log(`${level}/${name}.avif: ${(statSync(output).size / 1024).toFixed(0)} KB`);
   }
 }
+
+/**
+ * The still: the same globe, drawn here pixel by pixel with a shorter
+ * version of the station's shading (stations/earthMaterial.ts), the light
+ * from the left and evening over Asia
+ */
+async function drawStill() {
+  const size = 800;
+  const samples = 2;
+  const globe = 0.94;
+  const planes = {};
+  for (const [name, image] of Object.entries(maps)) {
+    const channels = name === 'day' ? 3 : 1;
+    const { data, info } = await image.clone().raw().toBuffer({ resolveWithObject: true });
+    planes[name] = (u, v, c = 0) => {
+      const x = ((Math.floor(u * width) % width) + width) % width;
+      const y = clamp(Math.floor(v * height), 0, height - 1);
+      return data[(y * width + x) * info.channels + Math.min(c, channels - 1)] / 255;
+    };
+  }
+  const linear = (value) => value ** 2.2;
+  const radians = Math.PI / 180;
+  const view = { lat: 30 * radians, lng: 14 * radians, roll: 0.14 };
+  const sun = [-0.82, 0.24, 0.52];
+  const air = [0.16, 0.38, 1];
+  const out = Buffer.alloc(size * size * 4);
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const sum = [0, 0, 0, 0];
+      for (let s = 0; s < samples * samples; s++) {
+        const x = (((px + ((s % samples) + 0.5) / samples) / size) * 2 - 1) / globe;
+        const y = (1 - ((py + (Math.floor(s / samples) + 0.5) / samples) / size) * 2) / globe;
+        const r = Math.hypot(x, y);
+        if (r >= 1) {
+          // The thin line of air past the edge
+          const lit = smoothstep(-0.2, 0.22, (x * sun[0] + y * sun[1]) / r);
+          const density = Math.exp(-(r - 1) / 0.007);
+          const rim = air.map((c) => (1 - Math.exp(-c * density * 2.2)) * lit * 0.6);
+          rim.forEach((c, i) => (sum[i] += c));
+          sum[3] += Math.max(...rim);
+          continue;
+        }
+        const z = Math.sqrt(1 - r * r);
+        const up = x * sun[0] + y * sun[1] + z * sun[2];
+        // Back through the lean and the tilt to a place on the map
+        const rx = x * Math.cos(view.roll) + y * Math.sin(view.roll);
+        const ry = y * Math.cos(view.roll) - x * Math.sin(view.roll);
+        const lat = Math.asin(clamp(ry * Math.cos(view.lat) + z * Math.sin(view.lat), -1, 1));
+        const lng = view.lng + Math.atan2(rx, z * Math.cos(view.lat) - ry * Math.sin(view.lat));
+        const u = lng / (2 * Math.PI) + 0.5;
+        const v = 0.5 - lat / Math.PI;
+        const day = 0.5 * (up + Math.sqrt(up * up + 0.0035));
+        const thickness = 1 / (Math.max(up, 0) + 0.055);
+        // Clear over Britain, as in the station
+        const away = Math.hypot(lat - 0.917, (lng + 0.004) * Math.cos(lat));
+        const clear = lerp(0.22, 1, smoothstep(0.07, 0.24, away));
+        const cover = smoothstep(0.02, 0.85, planes.clouds(u, v) * clear);
+        const city = Math.max(planes.data(u, v) - 0.2, 0) / 0.8;
+        const night = 1 - smoothstep(-0.13, 0.02, up);
+        const lamps = [1, 0.5 + 0.24 * city, 0.15 + 0.27 * city];
+        for (let i = 0; i < 3; i++) {
+          const light = Math.exp(-[0.016, 0.05, 0.115][i] * thickness);
+          const ground = linear(planes.day(u, v, i)) * 1.3 * day * light;
+          const veil = 1 - Math.exp((-air[i] * 0.054) / (z + 0.09));
+          let value = ground + lamps[i] * (city * 0.6 + city * city * 1.4) * night;
+          value = lerp(value, light * day * 1.05, cover * 0.94);
+          value =
+            value * (1 - veil * 0.7) +
+            veil * [0.82, 0.92, 1][i] * smoothstep(-0.12, 0.8, up) * 0.85;
+          sum[i] += value;
+        }
+        sum[3] += 1;
+      }
+      const at = (py * size + px) * 4;
+      const alpha = clamp(sum[3] / samples ** 2);
+      for (let i = 0; i < 3; i++)
+        out[at + i] = alpha ? clamp(sum[i] / samples ** 2 / alpha) ** (1 / 2.2) * 255 : 0;
+      out[at + 3] = alpha * 255;
+    }
+  }
+  const output = path.join(root, 'public/static/images/illustrations/earth.webp');
+  await sharp(out, { raw: { width: size, height: size, channels: 4 } })
+    .webp({ quality: 86, alphaQuality: 90 })
+    .toFile(output);
+  console.log(`illustrations/earth.webp: ${(statSync(output).size / 1024).toFixed(0)} KB`);
+}
+await drawStill();
