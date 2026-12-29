@@ -33,6 +33,11 @@ const parkAfter = 180_000;
 const hiddenAfter = 10_000;
 /** Waits between tries when the connection drops (ms); past the last, not again this time */
 const retries = [1_000, 3_000, 8_000, 20_000];
+/**
+ * Alone this long, we look in on another server (ms): Vercel may have put
+ * others on one that can't see ours, and a new connection lands on any of them
+ */
+const hopAfter = 15_000;
 /** Places kept per ship */
 const memory = 8;
 
@@ -122,13 +127,19 @@ let key = '';
 let offset = Infinity;
 let sent: Pose | null = null;
 let movedAt = 0;
+/** When we last joined a server, or last had company */
+let aloneSince = 0;
 /** Reconnected: ships the server doesn't mention again have gone, or all of them if it says nothing */
 let recount = false;
 let recountTimer = 0;
 /** The server speaks of every ship it has within a beat or two of a welcome (ms) */
 const recountTime = 1_500;
 
-const count = () => set({ others: [...ships.values()].filter((ship) => !ship.gone).length });
+function count() {
+  const others = [...ships.values()].filter((ship) => !ship.gone).length;
+  if (others) aloneSince = performance.now();
+  set({ others });
+}
 
 /** The ships there are now: any others left while we weren't listening */
 function onlyThese(here: Set<string>) {
@@ -200,6 +211,7 @@ async function connect(renewing = false) {
         wire = opened;
         before?.close();
         failures = 0;
+        aloneSince = performance.now();
         offset = Infinity;
         recount = true;
         window.clearTimeout(recountTimer);
@@ -260,6 +272,10 @@ function disconnect(status: SectorState['status']) {
 
 /** Ten times a second: says where we are, if that has changed */
 function report() {
+  if (wire && !state.others && performance.now() - aloneSince > hopAfter) {
+    aloneSince = performance.now();
+    void connect(true);
+  }
   const { x, y, z, heading, fy } = worldStore.camera;
   const pose = clampPose([x, y, z, heading, Math.asin(Math.min(Math.max(fy, -1), 1))]);
   if (sent?.every((value, i) => value === pose[i])) {

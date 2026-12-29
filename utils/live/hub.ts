@@ -19,8 +19,10 @@ import type { ClientMessage, LinkSide, Pose, ServerMessage, ShipWire } from './p
    stored or logged, and nothing about a connection (an address, a place, a
    browser) is even read. On Vercel each function instance is a sector of
    its own: visitors on different instances don't see each other, and two
-   devices that land on different ones can't be introduced (the phone tries
-   again, utils/live/link).
+   devices on different ones can't be introduced. New connections land on any
+   of the instances in use, so the browsers see to it themselves: a desktop
+   posts its code on several (utils/live/link), and a visitor alone in their
+   sector looks in on another now and then (utils/live/sector).
 
    Nobody is trusted: a message that isn't exactly one of protocol.ts's ends
    its connection, every connection has an allowance of messages, positions
@@ -108,8 +110,9 @@ interface Connection {
   /** The connection's part in a link, once it has one */
   side: LinkSide | null;
   peer: Connection | null;
-  /** Host: what it is waiting under */
+  /** Host: what it is waiting under, and the key that proves a code is its own */
   waiting: string;
+  owner: string;
   waitingUntil: number;
   member: Member | null;
 }
@@ -277,23 +280,27 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
 
   /* ----------------- A phone and a desktop ----------------- */
 
-  function host(connection: Connection, key: string) {
+  /** Waits under a code (a new one if it is empty), or with none at all under the key itself */
+  function wait(connection: Connection, key: string, code: string | null) {
     stopWaiting(connection);
-    if (waiting.size >= maxWaiting && !waiting.has(key)) {
+    let place = code ?? key;
+    while (!place || (!code && waiting.has(place) && place !== key)) {
+      place = randomFrom(codeLength);
+    }
+    const before = waiting.get(place);
+    if (before ? before.owner !== key : waiting.size >= maxWaiting) {
       send(connection, { t: 'full' });
       end(connection, gone, 'full');
       return;
     }
-    let place = key;
-    while (!place || (!key && waiting.has(place))) place = randomFrom(codeLength);
-    // The same desktop, back on a new connection
-    const before = waiting.get(place);
-    if (before && before !== connection) end(before, gone, 'replaced');
     connection.side = 'host';
+    connection.owner = key;
     connection.waiting = place;
     connection.waitingUntil = now() + codeLife;
     waiting.set(place, connection);
-    send(connection, { t: 'code', code: key ? '' : place, life: codeLife });
+    // The same desktop, on a newer connection
+    if (before && before !== connection) end(before, gone, 'replaced');
+    send(connection, { t: 'code', code: code === null ? '' : place });
   }
 
   function join(connection: Connection, name: string) {
@@ -345,9 +352,10 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
         move(member, message.p);
         return true;
       case 'host':
+      case 'meet':
         // Again, once its code ran out or its phone left
         if (member || side === 'phone' || peer) return false;
-        host(connection, message.key);
+        wait(connection, message.key, message.t === 'host' ? message.code : null);
         return true;
       case 'join':
         if (settled) return false;
@@ -423,6 +431,7 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
       side: null,
       peer: null,
       waiting: '',
+      owner: '',
       waitingUntil: 0,
       member: null,
     };

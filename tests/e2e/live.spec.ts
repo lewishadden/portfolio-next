@@ -207,10 +207,15 @@ test.describe('a hostile client', () => {
 });
 
 test.describe('pairing', () => {
-  const host = (hub: Hub, key = '') => {
+  const host = (hub: Hub, code = '', key = createKey()) => {
     const desktop = client(hub);
-    desktop.say({ t: 'host', key });
-    return { ...desktop, code: (desktop.last() as unknown as { code: string }).code };
+    desktop.say({ t: 'host', key, code });
+    return { ...desktop, key, code: (desktop.last() as unknown as { code: string }).code };
+  };
+  const meet = (hub: Hub, key: string) => {
+    const desktop = client(hub);
+    desktop.say({ t: 'meet', key });
+    return desktop;
   };
   const join = (hub: Hub, code: string, key = '') => {
     const phone = client(hub);
@@ -249,14 +254,30 @@ test.describe('pairing', () => {
     expect(join(hub, desktop.code).kinds()).toEqual(['nobody']);
   });
 
+  test('a desktop may post its code on other servers, and nobody else may', () => {
+    const [here, there] = [clocked().hub, clocked().hub];
+    const desktop = host(here);
+    // The same code on a server that hasn't seen it, and again on this one
+    const posted = host(there, desktop.code, desktop.key);
+    expect(posted.last()).toEqual({ t: 'code', code: desktop.code });
+    const newer = host(here, desktop.code, desktop.key);
+    expect(desktop.state.closed).toBeTruthy();
+    // Somebody else's key doesn't take it over
+    const thief = host(here, desktop.code);
+    expect(thief.kinds()).toEqual(['full']);
+    expect(thief.state.closed).toBeTruthy();
+    expect(join(here, desktop.code).last()).toEqual({ t: 'paired' });
+    expect(newer.last()).toEqual({ t: 'paired' });
+  });
+
   test('they meet again under a key, on new connections', () => {
     const { hub, pass } = clocked();
     const key = createKey();
     const phone = join(hub, '', key);
     expect(phone.kinds()).toEqual(['nobody']);
-    const desktop = host(hub, key);
+    const desktop = meet(hub, key);
     // The key is never shown as a code
-    expect(desktop.last()).toMatchObject({ t: 'code', code: '' });
+    expect(desktop.last()).toEqual({ t: 'code', code: '' });
     expect(join(hub, '', key).last()).toEqual({ t: 'paired' });
     pass(100);
     expect(desktop.last()).toEqual({ t: 'paired' });
@@ -294,7 +315,7 @@ test.describe('pairing', () => {
     const { hub, pass } = clocked();
     const life = 300_000;
     const desktop = client(hub, life);
-    desktop.say({ t: 'host', key: createKey() });
+    desktop.say({ t: 'meet', key: createKey() });
     for (let t = 0; t < life - renewAhead - 10_000; t += 10_000) {
       pass(10_000);
       desktop.say({ t: 'ping' });
@@ -310,7 +331,7 @@ test.describe('pairing', () => {
       '{"t":"ships","at":1,"s":[["<b>",0,0,0,0,0]],"gone":[]}',
       '{"t":"ships","at":1,"s":[["abcdefgh",1e999,0,0,0,0]],"gone":[]}',
       '{"t":"ships","at":1,"s":[],"gone":["a very long name indeed"]}',
-      '{"t":"code","code":"<img src=x>","life":1}',
+      '{"t":"code","code":"<img src=x>"}',
       '{"t":"signal","d":{"type":"answer","sdp":"nonsense"}}',
     ]) {
       expect(readServerMessage(raw, 'host'), raw).toBeNull();
@@ -393,7 +414,8 @@ test.describe('a phone and a desktop', () => {
   test('pair by code, fly, lose each other and meet again', async ({ page, browser, baseURL }) => {
     await page.goto('/fly');
     const address = await liveAddress(page);
-    await openDesk(page, address, { t: 'host', key: '' });
+    const key = createKey();
+    await openDesk(page, address, { t: 'host', key, code: '' });
     await expect.poll(async () => (await heard(page))[0]?.code).toMatch(/^[2-9A-Z]{6}$/);
     const code = (await heard(page))[0].code as string;
 
@@ -413,7 +435,6 @@ test.describe('a phone and a desktop', () => {
     await expect(phone.getByRole('heading', { name: 'Connected' })).toBeVisible();
     // The code goes no further than this page
     expect(new URL(phone.url()).hash).toBe('');
-    const key = createKey();
     await say(page, { t: 'peer', m: { t: 'key', key } });
 
     await phone.getByRole('button', { name: 'Steer by touch instead' }).tap();
@@ -442,7 +463,7 @@ test.describe('a phone and a desktop', () => {
     // The desktop's connection goes; it comes back under the key
     await page.evaluate(() => (window as unknown as Desk).desk.socket.close());
     await expect(phone.getByRole('status')).toHaveText('Looking for your computer…');
-    await openDesk(page, address, { t: 'host', key });
+    await openDesk(page, address, { t: 'meet', key });
     await expect(phone.getByRole('status')).toHaveText('Connected', { timeout: 20_000 });
     await expect.poll(async () => (await sticks()).length).toBeGreaterThan(0);
 
