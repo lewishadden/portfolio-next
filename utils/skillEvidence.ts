@@ -45,7 +45,6 @@ const normalise = (name: string) => name.toLowerCase().replace(/[^a-z0-9+#]/g, '
 export const skillAliases: Record<string, string[]> = {
   HTML5: ['HTML'],
   SCSS: ['SCSS / CSS3'],
-  'Tailwind CSS': ['Tailwind'],
   'Angular 8+': ['Angular'],
   NodeJS: ['Node.js'],
   'Cosmos DB': ['Azure CosmosDB'],
