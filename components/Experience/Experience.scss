@@ -23,7 +23,7 @@
     }
 
     dt {
-      max-width: 9.5rem;
+      max-width: 11rem;
       font-size: var(--fs-caption);
       line-height: 1.35;
       color: var(--text-secondary);
@@ -242,6 +242,18 @@
     &--main {
       font-weight: var(--fw-medium);
       color: var(--text-primary);
+    }
+  }
+}
+
+/* Reading draws a scene's exposure down (World.scss). The copy here already has
+   the dark side of the sky, and the tower beside it is what it is about */
+@media not (prefers-contrast: more) {
+  html[data-station='experience'] {
+    --veil-reading: 0.1;
+
+    &[data-theme='light'] {
+      --veil-reading: 0.3;
     }
   }
 }

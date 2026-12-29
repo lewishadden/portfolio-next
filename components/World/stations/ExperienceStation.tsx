@@ -65,6 +65,7 @@ import {
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Object3D } from 'three';
 import type { NavLight } from '../parts';
+import type { TowerShot } from '../tower';
 import type { WorldTip } from '../worldStore';
 import type { WorldContent } from '../types';
 import type { WorldTheme } from '../utils';
@@ -122,8 +123,8 @@ function kitFor(company: number, level: number, levels: number, lite: boolean) {
   switch (company % liveries.length) {
     case 1:
       // Radiators, folded out behind
-      parts.push(at(radiator(1.55, 1.15, 3), -0.72, 0.95, -0.62, 2.45, 0.05));
-      parts.push(at(radiator(1.55, 1.15, 3), -0.72, -0.75, -0.62, 2.45, -0.03));
+      parts.push(at(radiator(1.2, 1.15, 3), -0.72, 0.95, -0.62, 2.45, 0.05));
+      parts.push(at(radiator(1.2, 1.15, 3), -0.72, -0.75, -0.62, 2.45, -0.03));
       break;
     case 2:
       if (level === levels) parts.push(at(aerials(), 0.25, 1.95, 0.55));
@@ -249,7 +250,7 @@ function moveArm(shoulder: Group, elbow: Group, wrist: Group, t: number) {
   wrist.rotation.z = -1.02 - reach * 0.12;
 }
 
-/** Where the satellite keeps station: off the tower's shoulder, beyond it */
+/** Where the satellite keeps station: beyond the tower's shoulder, clear of the copy however far back the shot is */
 const escort = {
   wide: [-3.2, 4.4, -6.5] as const,
   narrow: [1.7, 2.4, -5] as const,
@@ -257,7 +258,7 @@ const escort = {
 
 function moveSatellite(
   satellite: Group,
-  target: number,
+  { y: target, distance }: TowerShot,
   wide: boolean,
   t: number,
   roll: number,
@@ -267,10 +268,11 @@ function moveSatellite(
   instant: boolean
 ) {
   const [x, y, z] = wide ? escort.wide : escort.narrow;
-  const height = target + y + Math.sin(t * 0.21) * 0.25;
+  const further = distance / 10.2;
+  const height = target + y * further + Math.sin(t * 0.21) * 0.25;
   if (instant) satellite.position.y = height;
   else easing.damp(satellite.position, 'y', height, 0.9, dt, 24);
-  satellite.position.x = x + Math.sin(t * 0.13) * 0.5;
+  satellite.position.x = x + (wide ? (further - 1) * 2.5 : 0) + Math.sin(t * 0.13) * 0.5;
   satellite.position.z = z + Math.cos(t * 0.13) * 0.5;
   // Its sensors stay on the tower and whoever is reading it; clicked, it rolls
   satellite.rotation.y = -0.5 + Math.sin(t * 0.17) * 0.22 + yaw * 0.3 * amount;
@@ -375,7 +377,7 @@ export function ExperienceStation({
     if (satelliteRef.current)
       moveSatellite(
         satelliteRef.current,
-        towerShot().y,
+        towerShot(),
         isWideViewport(size.width, size.height),
         t,
         trickProgress(r, rollTime),

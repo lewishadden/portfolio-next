@@ -66,7 +66,7 @@ function Stack({ role: { item } }: { role: EmployerRole }) {
   );
 }
 
-function Role({ role, heading: Heading }: { role: EmployerRole; heading: 'h3' }) {
+function Role({ role }: { role: EmployerRole }) {
   const { item, index, promotedFrom } = role;
   const [from, to] = roleEnds(item.years);
   return (
@@ -86,9 +86,9 @@ function Role({ role, heading: Heading }: { role: EmployerRole; heading: 'h3' })
         </span>
       </p>
       <div className="xp__what">
-        <Heading className="xp__role" id={`role-${index}`} tabIndex={-1}>
+        <h3 className="xp__role" id={`role-${index}`} tabIndex={-1}>
           {item.title}
-        </Heading>
+        </h3>
         {promotedFrom && (
           <p className="xp__promoted">
             <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" focusable="false">
@@ -165,7 +165,7 @@ function EmployerEntry({ employer }: { employer: Employer }) {
         </Reveal>
         <ol className="xp__posts">
           {roles.map((role) => (
-            <Role key={role.index} role={role} heading="h3" />
+            <Role key={role.index} role={role} />
           ))}
         </ol>
       </section>
