@@ -84,6 +84,8 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     }),
     experience: dark({
       plate: 'experience',
+      // The pillars behind the tower, their dark side behind the copy
+      yaw: 0.2,
       gas: '#6fae9c',
       base: '#030a09',
       key: '#fff0cf',
@@ -131,7 +133,7 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
   light: {
     home: dawn(),
     about: dawn({ yaw: 0.25 }),
-    experience: dawn({ yaw: -0.2 }),
+    experience: dawn(),
     projects: dawn({ yaw: 0.1 }),
     skills: dawn({ yaw: 0.35 }),
     // The horizon drops out from behind the globe, which hangs in clear sky like a daytime moon

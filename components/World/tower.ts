@@ -64,9 +64,10 @@ function focusAt(y: number, stops: number[]) {
 }
 
 /*
- * Every shot is taken from the front or a little round to the right (yaw 0
- * to 0.45): from there the tower stands in front of the bright half of the
- * sky, and the copy beside it in front of the dark, quiet part
+ * Shots keep close to square on (a little to the right, if anything): the
+ * tower then stands in front of the bright half of its sky and the copy in
+ * front of the dark, quiet part (skies.ts), and flights leave without a
+ * sharp turn
  */
 
 /** The top of the page: from above, down the tower's length */
@@ -74,21 +75,21 @@ const overview = (top: number): TowerShot => ({
   y: top - 2.2,
   distance: 15.5,
   pitch: 0.34,
-  yaw: 0.3,
+  yaw: 0.1,
 });
 /** Its foot, looking up: where the climb starts, and the page ends */
 const fromTheFoot = (foot: number): TowerShot => ({
   y: foot + 8,
   distance: 14,
   pitch: -0.58,
-  yaw: 0.42,
+  yaw: 0.24,
 });
 /** All the levels of the employer with the longest run of roles, seen from its top one */
 const ladder = (stops: number[]): TowerShot => {
   const last = stops.length - 1;
   let first = last;
   while (first > 0 && stops[first - 1] - stops[first] < floor + 0.1) first -= 1;
-  return { y: mix(stops[first], stops[last], 0.42), distance: 19.5, pitch: 0.38, yaw: 0.38 };
+  return { y: mix(stops[first], stops[last], 0.42), distance: 19.5, pitch: 0.38, yaw: 0.2 };
 };
 
 /** Reading a role: level with its module, swinging a little round the tower between them */
@@ -98,7 +99,7 @@ const reading = (focus: number, stops: number[]): TowerShot => {
     y: heightAt(at, stops),
     distance: 10.2,
     pitch: 0.09 - 0.05 * at,
-    yaw: 0.2 + 0.13 * Math.cos(at * 0.9),
+    yaw: 0.02 + 0.15 * Math.cos(at * 0.9),
   };
 };
 
@@ -117,7 +118,7 @@ function climbing(t: number, stops: number[]): TowerShot {
       (top.distance - cruising) * smooth(t, 0.8, 1),
     pitch: mix(foot.pitch, 0, smooth(t, 0, 0.45)) + top.pitch * smooth(t, 0.62, 1),
     // Swings round to face the tower on the way up, and out again
-    yaw: mix(foot.yaw, top.yaw, t) - 0.28 * Math.sin(t * Math.PI),
+    yaw: mix(foot.yaw, top.yaw, t) - 0.26 * Math.sin(t * Math.PI),
   };
 }
 

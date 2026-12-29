@@ -86,7 +86,7 @@ const liveries: Livery[] = [
   { model: 'module-data', stripe: '#1d4c8f' },
 ];
 /** Where successive modules' fronts look, radians round from the page: no two quite alike */
-const facings = [0.12, -0.75, 0.5, -0.35, 0.42, 0.3, 0.52, 0.36];
+const facings = [-0.08, -0.85, 0.3, -0.5, 0.24, 0.12, 0.34, 0.2];
 
 interface Role {
   title: string;
@@ -439,7 +439,7 @@ export function ExperienceStation({
         ))}
 
         {/* The latest has wings of its own */}
-        <group position={[0, berths[0].y + 1.15, 0]} rotation={[0, -0.62, 0]}>
+        <group position={[0, berths[0].y + 1.15, 0]} rotation={[0, -0.82, 0]}>
           <SolarArray
             position={[0.95, 0, 0]}
             rotation={[0.85, 0, 0]}
