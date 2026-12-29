@@ -108,7 +108,10 @@ function roleEvidence({ experience: { items } }: ResumeData): Evidence[] {
         text: `See what I did at ${company}`,
         more: ` as ${title}`,
       },
-      stop: { station: 'experience', focus: { on: 'role', index, count: items.length } },
+      stop: {
+        station: 'experience',
+        focus: { on: 'role', index, companies: items.map((item) => item.company) },
+      },
       match: {
         main: mainTech,
         also: technologies,

@@ -142,7 +142,7 @@ function EmployerEntry({ employer }: { employer: Employer }) {
   return (
     <li className="xp__employer">
       <section aria-labelledby={id}>
-        <Reveal y={24} blur={false} data-ladder={promotions > 0 ? '' : undefined}>
+        <Reveal y={24} data-ladder={promotions > 0 ? '' : undefined}>
           <header className="xp__employer-head">
             <h2 className="xp__name" id={id}>
               {company}
