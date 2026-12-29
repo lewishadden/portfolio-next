@@ -73,7 +73,7 @@ export const worldStore = {
   /**
    * The station a hovered or focused link leads to ('' for none): the radar
    * plots the route there (`previewPath`, x, y, z triples, planned by
-   * CameraRig), its beacon flares and the header half-locks onto the link
+   * CameraRig), its beacon flares and the header shows how far it is
    */
   preview: '',
   previewPath: new Float32Array(0),
@@ -91,6 +91,14 @@ export const worldStore = {
   sectionFocus: -1,
   sectionCount: 0,
   /**
+   * How far the page's closing view (the footer, one full screen on every
+   * page: `[data-world-section="closing"]`) has come into the frame: 0 until
+   * it appears, 1 once it fills it. It isn't one of the sections counted by
+   * `sectionFocus`, which are the page's own; a closing camera pose per
+   * station can read this instead
+   */
+  closing: 0,
+  /**
    * /skills: the skill a tile on the page is hovered or focused for ('' for
    * none) and the category whose tiles are being read ('' for none). Its
    * badge flares; that category's constellation lights up
@@ -104,8 +112,8 @@ export const worldStore = {
    */
   copy: { left: 0, right: 0, top: 0, bottom: 0 },
   /**
-   * How loudly the header HUD hums, 0..1 (HeaderHud writes it while it is
-   * on screen, louder as it swings; components/Sound plays it)
+   * How loudly the header's course line hums, 0..1: while its marker travels
+   * between pages with the camera (NavCourse writes it; components/Sound plays it)
    */
   hudHum: 0,
   /** Station the explorer is close enough to dock with, '' when none */
@@ -289,11 +297,11 @@ export function emitCue(cue: Cue) {
   cueListeners.forEach((listener) => listener(cue));
 }
 
-/* ----------------- Hovering things in 3D: cursor ring + tooltip ----------------- */
+/* ----------------- Hovering things in 3D: pointer + tooltip ----------------- */
 
 let hovers = 0;
 
-/** Call with true on pointer over, false on out: drives the cursor ring */
+/** Call with true on pointer over, false on out: sets the pointer (page.scss) */
 export function setWorldHover(on: boolean, kind: 'point' | 'grab' = 'point') {
   hovers = Math.max(0, hovers + (on ? 1 : -1));
   const root = document.documentElement;

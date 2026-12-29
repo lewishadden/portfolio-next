@@ -1,3 +1,33 @@
+@use 'sass:list';
+@use 'sass:math';
+
+/* Scattered stars as gradient images for a repeating background. The same ones
+   every build: `$seed` steps through a fixed sequence */
+@function star-tile($count, $size, $radius, $seed) {
+  $images: ();
+  $at: $seed;
+
+  @for $i from 1 through $count {
+    $at: ($at * 16807) % 2147483647;
+    $x: math.round(math.div($at, 2147483647) * $size);
+    $at: ($at * 16807) % 2147483647;
+    $y: math.round(math.div($at, 2147483647) * $size);
+    $at: ($at * 16807) % 2147483647;
+    $light: 0.25 + 0.6 * math.div($at, 2147483647);
+    $images: list.append(
+      $images,
+      radial-gradient(
+        circle at #{$x}px #{$y}px,
+        rgba(255, 255, 255, $light) 0,
+        transparent #{$radius}
+      ),
+      $separator: comma
+    );
+  }
+
+  @return $images;
+}
+
 .world {
   position: fixed;
   inset: 0;
@@ -5,73 +35,140 @@
   pointer-events: none;
   overflow: hidden;
 
+  /* Behind the page until the 3D world is up: a still starfield (at dawn, the
+     same pale sky). Without the 3D world it is the station's painted sky */
   &__backdrop {
     position: absolute;
     inset: 0;
-    background: var(--backdrop);
+    background: var(--shade);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: star-tile(26, 620, 1.1px, 7), star-tile(12, 910, 1.7px, 99);
+      background-size:
+        620px 620px,
+        910px 910px;
+    }
+
+    [data-theme='light'] & {
+      background: linear-gradient(#cdd6e4, #dfe1e6 38%, #eadfd8 68%, #f0dcc8);
+
+      &::before {
+        content: none;
+      }
+    }
+
+    html[data-world='off'] &,
+    html:not([data-station]) & {
+      background: var(--shade) var(--sky-plate) center / cover;
+
+      &::before {
+        content: none;
+      }
+    }
   }
 
   &__canvas {
     position: absolute !important;
     inset: 0;
     opacity: 0;
-    transition: opacity 1.4s var(--ease-out);
+    transition: opacity 1.8s ease;
   }
 
   &--ready &__canvas {
     opacity: 1;
   }
 
-  /* Soft edge wash keeps copy legible over the brightest parts of the scene */
+  /* What keeps copy legible over the scene, and no more than that. The plates
+     are painted with a dark (at dawn, pale) quiet left third, so at the top of
+     a page it only settles the column the copy sits in. Reading on down the
+     page it draws the whole exposure down a little (`--reading`, 0..1), and
+     hands the scene back for the closing view (both set by usePageReading).
+     Measured on screenshots: tests/e2e/legibility.spec.ts */
   &__veil {
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(
+    transition: opacity 0.8s var(--ease-out);
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &::before {
+      background: linear-gradient(
         90deg,
-        color-mix(in oklab, var(--bg-primary) 55%, transparent) 0%,
-        transparent 55%
-      ),
-      linear-gradient(
-        0deg,
-        color-mix(in oklab, var(--bg-primary) 40%, transparent),
-        transparent 30%
+        var(--shade) 0%,
+        color-mix(in srgb, var(--shade) 78%, transparent) 26%,
+        color-mix(in srgb, var(--shade) 30%, transparent) 46%,
+        transparent 64%
       );
+      opacity: var(--veil-copy);
+    }
+
+    &::after {
+      background: var(--shade);
+      opacity: calc(var(--reading, 0) * var(--veil-reading));
+    }
   }
 }
 
-@media (max-width: 899px) {
-  .world__veil {
+:root {
+  --veil-copy: 0.5;
+  --veil-reading: 0.55;
+}
+
+/* The ride down the helix is for looking at the screens */
+html[data-station='projects'] {
+  --veil-reading: 0;
+}
+
+/* Narrow screens: the station sits above the copy, which runs full width */
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .world__veil::before {
     background: linear-gradient(
       180deg,
-      transparent 0%,
-      transparent 30%,
-      color-mix(in oklab, var(--bg-primary) 55%, transparent) 55%,
-      color-mix(in oklab, var(--bg-primary) 70%, transparent) 100%
+      transparent 28%,
+      color-mix(in srgb, var(--shade) 80%, transparent) 50%,
+      var(--shade) 100%
     );
   }
 }
 
-/* Sector map shown while the camera flies (and during tours / explore mode) */
+/* ----- Sector map (NavRadar): an instrument, drawn in hairlines on the
+   scene itself. On screen while the camera flies between pages, before the
+   next page's copy arrives, and while touring or roaming ----- */
 .nav-radar {
   position: fixed;
-  bottom: 24px;
-  left: 24px;
+  right: var(--gutter);
+  bottom: 28px;
   z-index: 45;
-  display: grid;
-  gap: 6px;
-  padding: 10px 10px 8px;
   pointer-events: none;
-  border-radius: var(--radius-md);
   opacity: 0;
-  transform: translateY(8px) scale(0.97);
+  visibility: hidden;
   transition:
-    opacity 0.45s var(--ease-out),
-    transform 0.45s var(--ease-out);
+    opacity 0.3s ease,
+    visibility 0s linear 0.3s;
 
   &--on {
     opacity: 1;
-    transform: none;
+    visibility: visible;
+    transition: opacity 0.6s ease;
+  }
+
+  &__map {
+    display: block;
+  }
+
+  /* No page on screen: the left corner, clear of the exit button */
+  [data-world-mode='tour'] &,
+  [data-world-mode='explore'] & {
+    right: auto;
+    left: var(--gutter);
   }
 
   /* Free roam on touch: the move stick has its corner. Tablets lift the map
@@ -84,44 +181,21 @@
 
   @media (pointer: coarse) and (max-width: 699px), (pointer: coarse) and (max-height: 599px) {
     [data-world-mode='explore'] & {
-      visibility: hidden;
+      display: none;
     }
   }
 
-  &__title {
-    font-family: var(--font-mono);
-    font-size: 9px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--accent-secondary);
-  }
-
-  &__map {
-    display: block;
-  }
-
-  /* Opened by a previewed course: under the header on the right, where the
-     station is rather than the page's copy */
-  &--aside {
-    top: calc(var(--header-h, 72px) + 16px);
-    right: 24px;
-    bottom: auto;
-    left: auto;
+  /* The tour's card has the foot of a narrow screen */
+  @media (max-width: 1140px) {
+    [data-world-mode='tour'] & {
+      top: 16px;
+      bottom: auto;
+    }
   }
 
   @media (max-width: 760px) {
-    bottom: 16px;
-    left: 16px;
-    transform-origin: bottom left;
-    scale: 0.8;
-
-    &--aside {
-      top: calc(var(--header-h, 64px) + 12px);
-      right: 16px;
-      bottom: auto;
-      left: auto;
-      transform-origin: top right;
-    }
+    right: calc(50% - 130px);
+    bottom: 12svh;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -156,9 +230,7 @@ html.world-dragging {
   }
 
   span {
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.08em;
+    font-size: var(--fs-xs);
     color: var(--accent-secondary);
   }
 }
@@ -191,10 +263,6 @@ html[data-world-mode='explore'] {
   }
 }
 
-.world__veil {
-  transition: opacity 0.8s var(--ease-out);
-}
-
 /* ----- Guided tour caption card ----- */
 .tour {
   position: fixed;
@@ -215,10 +283,7 @@ html[data-world-mode='explore'] {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--accent-secondary);
   }
 
@@ -227,12 +292,12 @@ html[data-world-mode='explore'] {
     height: 7px;
     border-radius: 50%;
     background: var(--accent-secondary);
-    box-shadow: 0 0 10px var(--accent-secondary);
   }
 
   &__title {
     font-family: var(--font-display);
-    font-size: clamp(1.3rem, 3vw, 1.75rem);
+    font-size: clamp(1.25rem, 3vw, 1.625rem);
+    font-weight: var(--fw-display);
     letter-spacing: -0.03em;
     color: var(--text-primary);
 
@@ -258,7 +323,7 @@ html[data-world-mode='explore'] {
   &__fill {
     position: absolute;
     inset: 0;
-    background: var(--gradient-brand);
+    background: var(--accent-station);
     transform: scaleX(0);
     transform-origin: left;
 
@@ -287,10 +352,7 @@ html[data-world-mode='explore'] {
 
   &__exit {
     margin-left: auto;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--text-secondary);
 
     &:hover {
@@ -335,16 +397,12 @@ html[data-world-mode='explore'] {
 
 /* ----- Explore mode HUD ----- */
 .explore-hud {
-  --signal: #fbbf24;
+  --signal: var(--accent-station-text);
 
   position: fixed;
   inset: 0;
   z-index: 80;
   pointer-events: none;
-
-  [data-theme='light'] & {
-    --signal: #b45309;
-  }
 
   /* The top bar with the signal detector under it, however tall the bar
      wraps on a narrow screen */
@@ -377,10 +435,7 @@ html[data-world-mode='explore'] {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--accent-secondary);
   }
 
@@ -389,7 +444,6 @@ html[data-world-mode='explore'] {
     height: 7px;
     border-radius: 50%;
     background: var(--status-ok);
-    box-shadow: 0 0 10px var(--status-ok);
   }
 
   &__keys {
@@ -445,10 +499,7 @@ html[data-world-mode='explore'] {
     top: calc(50% + 10vmin);
     left: 50%;
     padding: 2px 8px;
-    font-family: var(--font-geist-mono), monospace;
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--accent-tertiary);
     border: 1px solid color-mix(in oklab, var(--accent-tertiary) 60%, transparent);
     border-radius: 4px;
@@ -493,7 +544,6 @@ html[data-world-mode='explore'] {
       height: 30px;
       border-style: solid;
       border-color: color-mix(in oklab, var(--accent-secondary) 55%, transparent);
-      box-shadow: 0 0 14px -2px var(--glow-cyan);
     }
   }
 
@@ -502,13 +552,10 @@ html[data-world-mode='explore'] {
     top: calc(50% + 34px);
     left: 50%;
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     white-space: nowrap;
     color: var(--text-secondary);
-    text-shadow: 0 1px 8px var(--bg-primary);
+    text-shadow: 0 0 0.5em var(--shade);
     transform: translateX(-50%);
     opacity: 0.85;
   }
@@ -539,7 +586,6 @@ html[data-world-mode='explore'] {
     height: 8px;
     border-radius: 50%;
     background: var(--accent-tertiary);
-    box-shadow: 0 0 12px var(--accent-tertiary);
     animation: autopilot-blink 1.2s ease-in-out infinite;
   }
 
@@ -552,14 +598,11 @@ html[data-world-mode='explore'] {
     padding: 0.2rem 0.55rem;
     border: 1px solid color-mix(in oklab, var(--signal) 45%, transparent);
     border-radius: var(--radius-pill);
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.08em;
+    font-size: var(--fs-xs);
     color: var(--signal);
 
     &--all {
       background: color-mix(in oklab, var(--signal) 14%, transparent);
-      box-shadow: 0 0 14px -4px var(--signal);
     }
   }
 
@@ -567,12 +610,9 @@ html[data-world-mode='explore'] {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--signal);
-    text-shadow: 0 1px 8px var(--bg-primary);
+    text-shadow: 0 0 0.5em var(--shade);
     animation: hud-rise 0.3s var(--ease-out) both;
   }
 
@@ -596,7 +636,6 @@ html[data-world-mode='explore'] {
 
       &.is-on {
         background: var(--signal);
-        box-shadow: 0 0 8px var(--signal);
       }
     }
   }
@@ -612,7 +651,6 @@ html[data-world-mode='explore'] {
     border-color: color-mix(in oklab, var(--signal) 45%, transparent);
     border-radius: var(--radius-lg);
     background: var(--surface-strong);
-    box-shadow: 0 0 40px -12px var(--signal);
     transform: translateY(-50%);
     pointer-events: auto;
     animation: signal-in 0.5s var(--ease-out) both;
@@ -623,10 +661,7 @@ html[data-world-mode='explore'] {
     align-items: center;
     gap: 0.4rem;
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--signal);
   }
 
@@ -681,10 +716,7 @@ html[data-world-mode='explore'] {
     top: 50%;
     width: 18vmin;
     height: 34vmin;
-    border: 2px solid var(--accent-secondary);
-    box-shadow:
-      0 0 24px -6px var(--glow-cyan),
-      inset 0 0 18px -8px var(--glow-cyan);
+    border: 1px solid var(--accent-station);
 
     &--left {
       left: 50%;
@@ -707,7 +739,6 @@ html[data-world-mode='explore'] {
     left: 0;
     height: 2px;
     background: linear-gradient(90deg, transparent, var(--accent-secondary), transparent);
-    box-shadow: 0 0 24px 4px var(--glow-cyan);
     animation: dock-sweep 1.3s 0.25s var(--ease-in-out) both;
   }
 
@@ -715,17 +746,13 @@ html[data-world-mode='explore'] {
     display: grid;
     justify-items: center;
     gap: 0.35rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--text-secondary);
 
     b {
       font-family: var(--font-display);
       font-size: 1.3rem;
       letter-spacing: -0.01em;
-      text-transform: none;
       color: var(--text-primary);
     }
   }
@@ -739,7 +766,7 @@ html[data-world-mode='explore'] {
     span {
       display: block;
       height: 100%;
-      background: var(--gradient-brand);
+      background: var(--accent-station);
       transform-origin: left;
       animation: dock-fill 1.6s linear both;
     }
@@ -816,10 +843,7 @@ html[data-world-mode='explore'] {
       content: attr(data-label);
       position: absolute;
       top: calc(100% + 0.45rem);
-      font-family: var(--font-mono);
-      font-size: var(--fs-tiny);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      font-size: var(--fs-xs);
       color: var(--text-secondary);
       transition: opacity 0.2s ease;
     }
@@ -839,20 +863,19 @@ html[data-world-mode='explore'] {
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    background: var(--gradient-brand);
-    box-shadow: 0 0 22px -4px var(--glow-cyan);
+    background: var(--accent-station);
     transform: translate(var(--kx), var(--ky));
     transition:
       transform 0.2s var(--ease-out),
-      box-shadow 0.2s ease;
+      background-color 0.2s ease;
 
     [data-active] > & {
-      transition: box-shadow 0.2s ease;
+      transition: background-color 0.2s ease;
     }
 
     /* Pushed on past the rim: boost */
     [data-boost] > & {
-      box-shadow: 0 0 34px 4px var(--glow-cyan);
+      background: var(--text-primary);
     }
   }
 
@@ -868,8 +891,7 @@ html[data-world-mode='explore'] {
     transform: translate(-50%, -50%);
     transition:
       opacity 0.2s ease,
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
+      border-color 0.2s ease;
     pointer-events: none;
   }
 
@@ -884,12 +906,9 @@ html[data-world-mode='explore'] {
       position: absolute;
       top: 50%;
       left: calc(100% + 0.45rem);
-      font-family: var(--font-mono);
-      font-size: var(--fs-tiny);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      font-size: var(--fs-xs);
       color: var(--accent-secondary);
-      text-shadow: 0 1px 8px var(--bg-primary);
+      text-shadow: 0 0 0.5em var(--shade);
       transform: translateY(-50%);
     }
   }
@@ -911,9 +930,6 @@ html[data-world-mode='explore'] {
   [data-boost] > &__stick-boost {
     border-style: solid;
     border-color: var(--accent-secondary);
-    box-shadow:
-      0 0 24px -2px var(--glow-cyan),
-      inset 0 0 18px -6px var(--glow-cyan);
   }
 
   /* Boosting: a rocket jet fires under the middle of the view (BoostJet),
@@ -941,7 +957,6 @@ html[data-world-mode='explore'] {
   &__rocket {
     position: relative;
     z-index: 1;
-    filter: drop-shadow(0 0 6px var(--glow-violet));
   }
 
   &__rocket-window {
@@ -961,7 +976,6 @@ html[data-world-mode='explore'] {
       color-mix(in oklab, var(--gradient-start) 70%, transparent) 78%,
       transparent 100%
     );
-    box-shadow: 0 0 16px 2px var(--glow-cyan);
     transform-origin: top center;
     scale: 1 calc(0.65 + var(--thrust) * 0.85);
     animation: jet-flicker 0.11s ease-in-out infinite alternate;
@@ -971,12 +985,9 @@ html[data-world-mode='explore'] {
     position: absolute;
     top: 7px;
     left: calc(100% + 0.5rem);
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: var(--fs-xs);
     color: var(--accent-secondary);
-    text-shadow: 0 1px 8px var(--bg-primary);
+    text-shadow: 0 0 0.5em var(--shade);
   }
 
   /* Rise and sink, stacked over the look stick's corner (centred on its
@@ -1049,11 +1060,7 @@ html[data-world-mode='explore'] {
     left: -9px;
     width: 18px;
     height: 18px;
-    border: 1.5px solid var(--tone);
-    border-radius: 3px;
-    box-shadow:
-      0 0 12px -2px var(--tone),
-      inset 0 0 8px -3px var(--tone);
+    border: 1px solid var(--tone);
     transform: rotate(45deg);
     transition:
       transform 0.25s var(--ease-out),
@@ -1067,9 +1074,8 @@ html[data-world-mode='explore'] {
     display: none;
     width: 14px;
     height: 14px;
-    border-top: 2px solid var(--tone);
-    border-right: 2px solid var(--tone);
-    filter: drop-shadow(0 0 6px var(--tone));
+    border-top: 1px solid var(--tone);
+    border-right: 1px solid var(--tone);
     transform: rotate(var(--turn)) translateX(16px) rotate(45deg);
   }
 
@@ -1082,13 +1088,10 @@ html[data-world-mode='explore'] {
     padding: 0.3rem 0.55rem;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm, 8px);
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.08em;
+    font-size: var(--fs-xs);
     line-height: 1.2;
     text-align: left;
     white-space: nowrap;
-    text-transform: uppercase;
     background: color-mix(in oklab, var(--surface-strong) 80%, transparent);
     backdrop-filter: blur(6px);
   }
@@ -1238,17 +1241,7 @@ html[data-world-mode='explore'] {
 
 @keyframes waypoint-pulse {
   50% {
-    box-shadow:
-      0 0 22px 2px var(--tone),
-      inset 0 0 10px -2px var(--tone);
-  }
-}
-
-/* A locked pointer is hidden: so is the cursor ring that trails it */
-html[data-pointer-lock] {
-  .cursor__ring,
-  .cursor__dot {
-    opacity: 0;
+    opacity: 0.35;
   }
 }
 

@@ -11,7 +11,6 @@ import { ThemeScript } from '@/components/ThemeScript/ThemeScript';
 import { Header } from '@/components/Header/Header';
 import { Footer } from '@/components/Footer/Footer';
 import { World } from '@/components/World/World';
-import { Cursor } from '@/components/Cursor/Cursor';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { StatsOverlay } from '@/components/StatsOverlay/StatsOverlay';
 import { RoamButton } from '@/components/RoamButton/RoamButton';
@@ -179,16 +178,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </a>
           <World content={worldContent} />
           <ScrollProgress />
-          <Header
-            header={content.header}
-            navItems={content.global.navItems}
-            available={content.global.openToWork}
-          />
+          <Header header={content.header} navItems={content.global.navItems} />
           <main id="main-content">
             <PageTransition>{children}</PageTransition>
           </main>
-          <Footer footer={content.footer} navItems={content.global.navItems} />
-          <Cursor />
+          <Footer
+            footer={content.footer}
+            navItems={content.global.navItems}
+            email={email}
+            builtYear={new Date().getFullYear()}
+          />
           <CommandPalette data={paletteData} />
           <StatsOverlay />
           <RoamButton />

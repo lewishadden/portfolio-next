@@ -1,58 +1,36 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Icon } from '@iconify/react';
 
 import { commandPalette } from 'components/CommandPalette/CommandPalette';
 import { ThemeToggle } from 'components/ThemeToggle/ThemeToggle';
 import { WorldToggle } from 'components/WorldToggle/WorldToggle';
 import { SoundToggle } from 'components/Sound/SoundToggle';
 import { HeaderMark } from 'components/BrandMark/HeaderMark';
-import { ScrambleText } from 'components/Motion/ScrambleText';
 import { MobileMenu } from 'components/MobileMenu/MobileMenu';
-import { HeaderHud } from 'components/HeaderHud/HeaderHud';
+import { RoamButton } from 'components/RoamButton/RoamButton';
+import { Glyph } from '@/icons/Glyph';
 
-import { useTheme } from '@/contexts/ThemeContext';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useWorldPreference } from '@/hooks/useWorldPreference';
+import { NavCourse } from './NavCourse';
 
 import { Header as HeaderProps, NavItem } from '@/types';
 
 import './Header.scss';
 
-export const Header = ({
-  header,
-  navItems,
-  available = false,
-}: {
-  header: HeaderProps;
-  navItems: NavItem[];
-  available?: boolean;
-}) => {
+/**
+ * The bar across the top of every page: the mark, the pages on their course
+ * line (NavCourse), the site's controls in one quiet group and a way to say
+ * hello. It sits straight on the scene with no surface of its own; a soft
+ * shade comes up behind it once copy scrolls under it. On narrow screens it
+ * is the mark and the menu, which has everything else.
+ */
+export const Header = ({ header, navItems }: { header: HeaderProps; navItems: NavItem[] }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [indicator, setIndicator] = useState({ x: 0, w: 0, show: false });
-  const headerRef = useRef<HTMLElement | null>(null);
-  const linksRef = useRef<HTMLDivElement | null>(null);
   const closeMenu = useCallback(() => setMobileOpen(false), []);
-  // With 3D effects on, the bar is a cockpit HUD (HeaderHud); its flat look
-  // stays until the hologram is drawing, and comes back if WebGL fails
-  const { enabled, supported } = useWorldPreference();
-  const { theme } = useTheme();
-  const reduced = useReducedMotion();
-  const [hudFailed, setHudFailed] = useState(false);
-  const [hudLive, setHudLive] = useState(false);
-  const hud = enabled && supported && !hudFailed;
-  const onHudLive = useCallback((live: boolean) => {
-    setHudLive(live);
-    if (!live) setHudFailed(true);
-  }, []);
-
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -60,69 +38,6 @@ export const Header = ({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  // The header stays put as the page scrolls, but on a loose spring: it
-  // trails a little after the page (up as you scroll down, down as you
-  // scroll up) and settles back once the page stops
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el || reduced) return;
-    let frame = 0;
-    let last = performance.now();
-    let lastY = window.scrollY;
-    let velocity = 0;
-    let at = 0;
-    let speed = 0;
-    const loop = (now: number) => {
-      frame = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.1);
-      last = now;
-      if (dt <= 0) return;
-      const y = window.scrollY;
-      // A jump (a new page scrolled back to the top) isn't scrolling
-      if (Math.abs(y - lastY) < 1200) {
-        velocity += ((y - lastY) / dt - velocity) * (1 - Math.exp(-14 * dt));
-      }
-      lastY = y;
-      const target = Math.max(-22, Math.min(22, -velocity * 0.012));
-      speed += ((target - at) * 45 - speed * 8) * dt;
-      at += speed * dt;
-      if (Math.abs(target - at) < 0.01 && Math.abs(speed) < 0.02) {
-        at = target;
-        speed = 0;
-      }
-      const transform = Math.abs(at) < 0.01 ? '' : `translate3d(0, ${at.toFixed(2)}px, 0)`;
-      if (el.style.transform !== transform) el.style.transform = transform;
-    };
-    frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
-      el.style.transform = '';
-    };
-  }, [reduced]);
-
-  const measure = useCallback(() => {
-    const container = linksRef.current;
-    if (!container) return;
-    const el = container.querySelector<HTMLElement>('.header__link.is-active');
-    if (el) {
-      const r = el.getBoundingClientRect();
-      const p = container.getBoundingClientRect();
-      setIndicator({ x: r.left - p.left, w: r.width, show: true });
-    } else {
-      setIndicator((i) => ({ ...i, show: false }));
-    }
-  }, []);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(measure);
-    document.fonts?.ready.then(measure);
-    window.addEventListener('resize', measure);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', measure);
-    };
-  }, [pathname, measure]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -139,93 +54,52 @@ export const Header = ({
 
   return (
     <>
-      {/* The bar is see-through: once the page scrolls under it, this keeps it readable */}
-      <div className={`header-scrim${scrolled ? ' header-scrim--on' : ''}`} aria-hidden="true" />
-      <header
-        ref={headerRef}
-        className={`header${scrolled ? ' header--scrolled' : ''}${mobileOpen ? ' header--open' : ''}${hud && hudLive ? ' header--hud' : ''}`}
-      >
+      <div className={`header-shade${scrolled ? ' header-shade--on' : ''}`} aria-hidden="true" />
+      <header className={`header${mobileOpen ? ' header--open' : ''}`}>
         <nav className="header__bar" aria-label="Main navigation">
-          {hud && (
-            <HeaderHud
-              theme={theme === 'light' ? 'light' : 'dark'}
-              dense={scrolled || mobileOpen}
-              still={reduced}
-              onLive={onHudLive}
-            />
-          )}
           <Link href={header.home.href} className="header__logo" aria-label={header.home.ariaLabel}>
             <HeaderMark className="header__logo-mark" />
           </Link>
 
-          <div className="header__links" ref={linksRef}>
-            <span
-              className="header__indicator"
-              style={{
-                transform: `translateX(${indicator.x}px)`,
-                width: `${indicator.w}px`,
-                opacity: indicator.show ? 1 : 0,
-              }}
-              aria-hidden="true"
-            />
-            <ul className="header__list">
-              {navItems.map(({ href, label }) => {
-                const active = isActive(href);
-                return (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      className={`header__link${active ? ' is-active' : ''}`}
-                      aria-current={active ? 'page' : undefined}
-                    >
-                      <ScrambleText text={label} hover trigger="none" duration={420} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="header__pages">
+            <NavCourse items={navItems} pathname={pathname} />
           </div>
 
-          <div className="header__actions">
+          <div className="header__tools" role="group" aria-label="Site controls">
             <button
               type="button"
-              className="header__palette"
+              className="tool"
               onClick={commandPalette.open}
               aria-label="Open command palette"
               aria-keyshortcuts="Meta+K Control+K"
-              title="Command palette (⌘K / Ctrl+K)"
+              title="Search and commands (⌘K / Ctrl+K)"
             >
-              <Icon icon="ph:command-bold" width={17} height={17} aria-hidden="true" />
+              <Glyph name="search" />
             </button>
+            <RoamButton place="bar" />
             <WorldToggle />
             <SoundToggle />
             <ThemeToggle />
-            <Link href="/contact" className="header__cta">
-              {available && <span className="header__cta-dot" aria-hidden="true" />}
-              <span>Let&rsquo;s talk</span>
-              <Icon icon="ph:arrow-up-right-bold" width={14} height={14} aria-hidden="true" />
-            </Link>
-            <button
-              className="header__burger"
-              onClick={() => setMobileOpen((p) => !p)}
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-menu"
-              type="button"
-            >
-              <span />
-              <span />
-            </button>
           </div>
+
+          <Link href="/contact" className="header__cta">
+            Let&rsquo;s talk
+          </Link>
+
+          <button
+            className="header__burger"
+            onClick={() => setMobileOpen((p) => !p)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
+            type="button"
+          >
+            <span />
+            <span />
+          </button>
         </nav>
       </header>
-      <MobileMenu
-        open={mobileOpen}
-        navItems={navItems}
-        icon={header.mobile.icon}
-        hud={hud && hudLive}
-        onClose={closeMenu}
-      />
+      <MobileMenu open={mobileOpen} navItems={navItems} onClose={closeMenu} />
     </>
   );
 };

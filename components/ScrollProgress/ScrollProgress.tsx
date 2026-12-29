@@ -1,20 +1,21 @@
 'use client';
 
-import { Icon } from '@iconify/react';
+import { Glyph } from '@/icons/Glyph';
 
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 
 import './ScrollProgress.scss';
 
-const ringRadius = 22;
+const ringRadius = 21.5;
 const ringLength = 2 * Math.PI * ringRadius;
 
+/**
+ * How far down the page you are: a hairline along the top edge, and on wide
+ * screens a ring round the way back up, in the margin beside the copy. On
+ * narrower ones the way back up is in the footer.
+ */
 export const ScrollProgress = () => {
   const { progress, showBackToTop } = useScrollProgress();
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   return (
     <>
@@ -25,28 +26,23 @@ export const ScrollProgress = () => {
       <button
         type="button"
         className={`back-to-top${showBackToTop ? ' back-to-top--visible' : ''}`}
-        onClick={scrollToTop}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label={`Back to top (${Math.round(progress)}% scrolled)`}
         tabIndex={showBackToTop ? 0 : -1}
       >
-        <svg className="back-to-top__ring" viewBox="0 0 52 52" aria-hidden="true">
-          <defs>
-            <linearGradient id="back-to-top-gradient" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--gradient-start)" />
-              <stop offset="100%" stopColor="var(--gradient-end)" />
-            </linearGradient>
-          </defs>
-          <circle className="back-to-top__track" cx="26" cy="26" r={ringRadius} />
+        <svg className="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true">
           <circle
-            className="back-to-top__value"
-            cx="26"
-            cy="26"
+            cx="22"
+            cy="22"
             r={ringRadius}
             strokeDasharray={ringLength}
             strokeDashoffset={ringLength * (1 - progress / 100)}
           />
         </svg>
-        <Icon icon="ph:arrow-up-bold" width={18} height={18} aria-hidden="true" />
+        <Glyph name="up" />
+        <span className="back-to-top__label" aria-hidden="true">
+          Back to top
+        </span>
       </button>
     </>
   );

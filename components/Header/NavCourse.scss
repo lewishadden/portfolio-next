@@ -1,0 +1,161 @@
+/* The main navigation on its etched course line (NavCourse) */
+.course {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+
+  &__list {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    margin-left: -0.85rem;
+  }
+
+  &__item {
+    display: flex;
+  }
+
+  &__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 0.85rem;
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-medium);
+    color: var(--text-secondary);
+    transition: color var(--dur-fast) ease;
+
+    &:hover,
+    &[aria-current='page'] {
+      color: var(--text-primary);
+    }
+
+    &:focus-visible {
+      outline-offset: -8px;
+      box-shadow: none;
+    }
+  }
+
+  &__label {
+    position: relative;
+  }
+
+  /* Where you are: a short rule in the page's own colour, sitting on the line */
+  &__link[aria-current='page'] &__label::after,
+  &__marker {
+    content: '';
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--accent-station);
+  }
+
+  &[data-travelling] &__link[aria-current='page'] &__label::after {
+    opacity: 0;
+  }
+
+  &[data-locked] &__link[aria-current='page'] &__label::after {
+    animation: course-lock var(--lock-time) var(--ease-out);
+  }
+
+  /* The scale: a tick every 8px and a longer one every 40, fading at its ends */
+  &__scale {
+    --tick: color-mix(in srgb, var(--text-primary) 55%, transparent);
+
+    position: absolute;
+    top: calc(50% + 0.65rem + 7px);
+    right: -1.5rem;
+    left: -1.5rem;
+    height: 7px;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 40px) 0 0 / 100% 7px
+        no-repeat,
+      repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px) 0 0 / 100% 3px
+        no-repeat;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    opacity: 0;
+    clip-path: inset(0 50%);
+    transition:
+      opacity 0.5s ease,
+      clip-path 0.7s var(--ease-out);
+  }
+
+  &:hover &__scale,
+  &:has(:focus-visible) &__scale,
+  &[data-travelling] &__scale {
+    opacity: 0.6;
+    clip-path: inset(0);
+  }
+
+  /* How far each page is, once the world it is in is there to fly through */
+  &__range {
+    position: absolute;
+    top: calc(50% + 1.55rem);
+    left: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--accent-station-text);
+    opacity: 0;
+    transform: translateY(-3px);
+    transition:
+      opacity var(--dur-fast) ease,
+      transform var(--dur-med) var(--ease-out);
+    pointer-events: none;
+
+    html:not([data-world='on']) & {
+      display: none;
+    }
+  }
+
+  &__link:hover &__range,
+  &__link:focus-visible &__range {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Between two pages */
+  &__marker,
+  &__wake {
+    top: calc(50% + 0.65rem + 7px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__marker {
+    left: 0;
+    width: var(--width, 0);
+    transform: translateX(calc(var(--at, 0px) - 50%));
+  }
+
+  &__wake {
+    position: absolute;
+    left: min(var(--from, 0px), var(--at, 0px));
+    width: max(calc(var(--at, 0px) - var(--from, 0px)), calc(var(--from, 0px) - var(--at, 0px)));
+    height: 1px;
+    background: linear-gradient(
+      calc(var(--way, 1) * 90deg),
+      transparent,
+      color-mix(in srgb, var(--accent-station) 60%, transparent)
+    );
+  }
+
+  &[data-travelling] &__marker,
+  &[data-travelling] &__wake {
+    opacity: 1;
+  }
+}
+
+/* Locked on: the rule opens a little past the word and settles */
+@keyframes course-lock {
+  0% {
+    transform: scaleX(1.35);
+    background: var(--text-primary);
+  }
+}

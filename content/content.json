@@ -125,8 +125,8 @@
     "image": {
       "url": "/static/images/bio-pic.jpeg",
       "size": {
-        "width": 2252,
-        "height": 2526
+        "width": 4284,
+        "height": 5712
       }
     },
     "cv": {
@@ -1863,7 +1863,9 @@
       "pretext": "Have a project in mind?",
       "text": "Let’s build",
       "accent": "something",
-      "url": "/contact"
+      "url": "/contact",
+      "action": "Get in touch",
+      "emailAction": "Email me"
     }
   },
   "tour": {
