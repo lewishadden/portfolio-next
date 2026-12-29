@@ -80,7 +80,7 @@ const overview = (top: number): TowerShot =>
     : { y: top - 3.6, distance: 19.5, pitch: 0.38, yaw: 0.1 };
 /** Its foot, looking up: where the climb starts, and the page ends */
 const fromTheFoot = (foot: number): TowerShot => ({
-  y: foot + 8,
+  y: foot + 6.2,
   distance: 14,
   pitch: -0.58,
   yaw: 0.24,
@@ -107,13 +107,18 @@ const reading = (focus: number, stops: number[]): TowerShot => {
 /** How far off the climb passes the tower */
 const cruising = 11.4;
 
+/** The height the climb has reached: at the first module as it sets off, at the last before it draws back */
+const reached = (t: number, stops: number[]) =>
+  mix(stops[stops.length - 1], stops[0], clamp(t / 0.88, 0, 1));
+
 /** The replayed climb, `t` from 0 at the foot to 1 at the top, where it draws back to the whole */
 function climbing(t: number, stops: number[]): TowerShot {
   const foot = fromTheFoot(stops[stops.length - 1]);
   const top = overview(stops[0]);
   const back = smooth(t, 0.8, 1);
   return {
-    y: mix(mix(foot.y, stops[0], t), top.y, back),
+    // Looks up from the foot until the climb catches up, then goes with it
+    y: mix(mix(foot.y, reached(t, stops), smooth(t, 0, 0.3)), top.y, back),
     distance:
       cruising +
       (foot.distance - cruising) * (1 - smooth(t, 0, 0.2)) +
@@ -123,10 +128,6 @@ function climbing(t: number, stops: number[]): TowerShot {
     yaw: mix(foot.yaw, top.yaw, t) - 0.26 * Math.sin(t * Math.PI),
   };
 }
-
-/** The height the climb has reached: at the first module as it sets off, at the last before it draws back */
-const reached = (t: number, stops: number[]) =>
-  mix(stops[stops.length - 1], stops[0], clamp(t / 0.88, 0, 1));
 
 /** Which role the replayed climb is passing at `t` */
 export const climbRole = (t: number, stops: number[]) =>
