@@ -1,16 +1,15 @@
-import { ogContentType, ogSize, renderOgImage } from '@/app/_og/OgImage';
+import { ogContentType, ogSize, renderPageCard } from '@/app/_og/OgImage';
+import { fillCounts } from '@/utils/contentCounts';
 
-export const alt = 'Lewis Hadden’s tech stack and skills';
+export const alt = 'The technologies Lewis Hadden works with';
 export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function OpenGraphImage() {
-  return renderOgImage({
-    index: '04',
+  return renderPageCard({
+    station: 'skills',
     label: 'Skills',
-    title: 'Tech',
-    accent: 'stack',
-    description: 'The full stack used to ship modern web platforms, front end to cloud.',
-    chips: ['React', 'Next.js', 'TypeScript', 'Azure & AWS'],
+    title: fillCounts(['{skillCount} tools', 'of the trade']),
+    text: ['React, Next.js, TypeScript, Node.js,', 'Azure, AWS, testing and DevOps.'],
   });
 }
