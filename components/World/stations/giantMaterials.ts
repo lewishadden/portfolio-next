@@ -168,7 +168,9 @@ export function createBands() {
 /**
  * A graduated filter over the lens, for everything out here: where it starts
  * and ends across the frame (0..1) and how much light it takes there, so the
- * page's side of the frame stays dark (GasGiant.tsx sets it every frame)
+ * page's side of the frame stays dark (GasGiant.tsx sets it every frame).
+ * The text over it is only readable because of this: check its contrast
+ * against the drawn scene before letting more light through
  */
 export const lens = {
   uFilter: { value: new Vector3(0, 1, 0) },
@@ -178,8 +180,11 @@ export const lens = {
 export const lensGlsl = /* glsl */ `
   uniform vec3 uFilter;
   uniform vec2 uFrame;
-  float lens() {
-    return mix(1.0 - uFilter.z, 1.0, smoothstep(uFilter.x, uFilter.y, gl_FragCoord.x / uFrame.x));
+  // sharp 1: all of the way from start to end; more: that much sooner
+  float lens(float sharp) {
+    float from = uFilter.x;
+    float to = mix(from, uFilter.y, 1.0 / sharp);
+    return mix(1.0 - uFilter.z, 1.0, smoothstep(from, to, gl_FragCoord.x / uFrame.x));
   }
 `;
 
@@ -367,7 +372,7 @@ const giantFragment = /* glsl */ `
     // The edge of a sphere is a pixel wide
     alpha *= smoothstep(0.0, max(fwidth(mu) * 1.4, 1e-4), mu);
     // On the page's side it falls into shade: into the dark, or into the sky
-    float shade = lens();
+    float shade = lens(4.0);
     gl_FragColor = vec4(col * mix(shade, 1.0, uLight), alpha * uFade * mix(1.0, shade, uLight));
   }
 `;
@@ -474,7 +479,7 @@ const ringFragment = /* glsl */ `
     vec3 pale = tint * ring.g * mix(uSky * 0.6, vec3(0.92, 0.84, 0.8), day);
     col = mix(col, pale * alpha, uLight);
     // Premultiplied: thin dust can glow without hiding what is behind it
-    gl_FragColor = vec4(col, alpha) * uFade * lens();
+    gl_FragColor = vec4(col, alpha) * uFade * lens(1.0);
   }
 `;
 

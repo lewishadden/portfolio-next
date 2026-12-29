@@ -59,6 +59,16 @@ async function loadClouds(gl: WebGLRenderer, lite: boolean) {
   return map;
 }
 
+/**
+ * Where the list's right edge is on wide layouts, 0..1 across the frame.
+ * Keep in step with .page and .skills__body
+ */
+export function listEdge(width: number) {
+  const gutter = MathUtils.clamp(width * 0.04, 20, 40);
+  const left = Math.max(0, (width - 1240) / 2) + gutter;
+  return (left + Math.min(752, width * 0.58)) / width;
+}
+
 /** How far into the list the page has scrolled, 0 beside the heading and 1 once it is up */
 export const readingShare = () =>
   worldMode.get().mode === 'page' ? MathUtils.smoothstep(worldStore.screens, 0.12, 0.7) : 0;
@@ -119,11 +129,17 @@ const centre = new Vector3();
  * The page's side of the frame on wide layouts: the giant's rings darken
  * into it, a little beside the heading and nearly all the way once the list is up
  */
-function setLens(gl: WebGLRenderer, wide: boolean) {
+function setLens(gl: WebGLRenderer, wide: boolean, width: number) {
   gl.getDrawingBufferSize(lens.uFrame.value);
   const reading = readingShare();
-  if (wide)
-    lens.uFilter.value.set(0.08 + 0.36 * reading, 0.44 + 0.28 * reading, 0.45 + 0.52 * reading);
+  const edge = listEdge(width);
+  if (wide) {
+    lens.uFilter.value.set(
+      MathUtils.lerp(0.08, edge - 0.01, reading),
+      MathUtils.lerp(0.44, edge + 0.2, reading),
+      MathUtils.lerp(0.45, 0.97, reading)
+    );
+  }
   // Stacked layouts run the list over it: all of it dims
   else lens.uFilter.value.set(2, 3, 0.82 * reading);
 }
@@ -227,7 +243,7 @@ export function GasGiant({
   useFrame(({ camera, clock }) => {
     if (!groupRef.current) return;
     follow(groupRef.current, materials, camera, active, still ? 0 : clock.elapsedTime);
-    setLens(gl, isWideViewport(size.width, size.height));
+    setLens(gl, isWideViewport(size.width, size.height), size.width);
   });
 
   return (

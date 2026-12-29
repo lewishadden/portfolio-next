@@ -18,7 +18,7 @@
   .page-head {
     min-height: 0;
     padding-top: clamp(0rem, 20svh - 9.5rem, 6rem);
-    margin-bottom: clamp(9rem, 27svh, 20rem);
+    margin-bottom: clamp(12rem, 38svh, 28rem);
   }
 
   .page-sub {
@@ -74,6 +74,7 @@
   /* ---------- Categories ---------- */
   &__body {
     position: relative;
+    /* The giant's lens filter ends at this column's edge: listEdge() in GasGiant.tsx */
     max-width: min(47rem, 58vw);
 
     /* Dusk over the page's side of the sky, so stars don't sit in the text */

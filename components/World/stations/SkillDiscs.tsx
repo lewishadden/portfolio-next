@@ -31,7 +31,7 @@ import { sunDirection } from '../sky';
 import { useLite, useWide } from '../stationHooks';
 import { queueUpload, useWarmupTask } from '../warmup';
 import { focusOnPage, setWorldHover, worldStore, worldTip } from '../worldStore';
-import { readingShare } from './GasGiant';
+import { listEdge, readingShare } from './GasGiant';
 import { lanes, lens, lensGlsl } from './giantMaterials';
 
 import type { IconifyJSON } from '@iconify/react';
@@ -270,7 +270,7 @@ function createDiscMaterial(rows: number) {
         float hair = max(0.007, fwidth(across) * 0.75);
         float scribe = face * (1.0 - smoothstep(0.0, hair * 2.0, abs(across - 0.785)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.6, 0.58), max(rim, scribe * 0.5));
-        vec3 paint = logo.a > 0.001 ? logo.rgb / logo.a : vec3(0.0);
+        vec3 paint = logo.a > 0.001 ? min(logo.rgb / logo.a, 1.0) : vec3(0.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, paint, logo.a);
         diffuseColor.a *= vShow;`
       )
@@ -323,7 +323,7 @@ const createWire = () =>
       uniform vec3 uColor;
       uniform float uOpacity;
       void main() {
-        gl_FragColor = vec4(uColor, uOpacity * lens());
+        gl_FragColor = vec4(uColor, uOpacity * lens(1.0));
       }
     `,
     transparent: true,
@@ -361,11 +361,12 @@ const turnedBack = new Quaternion();
  * while it is behind the page's heading block (worldStore.copy), and gone
  * behind the list on wide layouts
  */
-function clearOfCopy(ndc: Vector3, wide: boolean) {
+function clearOfCopy(ndc: Vector3, wide: boolean, width: number) {
   // Stacked: the heading's block takes in the stage they fly in, and the list comes over it
   if (!wide) return 1 - 0.9 * readingShare();
   // Down the page, its whole column is copy
-  const column = MathUtils.lerp(1, MathUtils.smoothstep(ndc.x, 0.2, 0.27), readingShare());
+  const past = (ndc.x + 1) / 2 - listEdge(width);
+  const column = MathUtils.lerp(1, MathUtils.smoothstep(past, 0.025, 0.055), readingShare());
   const copy = worldStore.copy;
   if (copy.right <= copy.left) return column;
   const margin = 0.05;
@@ -409,6 +410,8 @@ interface Step {
   categories: string[];
   radius: number;
   wide: boolean;
+  /** The canvas's, in CSS pixels */
+  width: number;
   still: boolean;
   t: number;
   dt: number;
@@ -505,7 +508,7 @@ function stepSwarm(step: Step) {
     mesh.setMatrixAt(i, matrix);
 
     group.localToWorld(world.copy(spot)).project(camera);
-    show.setX(i, ease(show.getX(i), Math.max(clearOfCopy(world, step.wide), out), 8));
+    show.setX(i, ease(show.getX(i), Math.max(clearOfCopy(world, step.wide, step.width), out), 8));
     const quiet = readingLane >= 0 && readingLane !== disc.lane && !forward && out < 0.1;
     lit.setX(i, ease(lit.getX(i), forward ? 1.35 : quiet ? 0.42 : 1, 6));
   });
@@ -596,7 +599,7 @@ export function SkillDiscs({
     [swarm]
   );
 
-  useFrame(({ camera, clock }, delta) => {
+  useFrame(({ camera, clock, size }, delta) => {
     const mesh = meshRef.current;
     const giant = giantRef.current;
     if (!mesh || !giant || !giant.group.visible) return;
@@ -612,6 +615,7 @@ export function SkillDiscs({
       categories,
       radius: wide ? 0.047 : 0.07,
       wide,
+      width: size.width,
       still,
       t: still ? 0 : clock.elapsedTime,
       dt: Math.min(delta, 0.05),
