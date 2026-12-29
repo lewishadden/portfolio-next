@@ -2,7 +2,8 @@
    One technology, however it is written: content.json lists "NodeJS"
    under skills and "Node.js" under a role, and a job advert may ask for
    "node". Only ever the same thing by another name, never something
-   merely related to it.
+   merely related to it. (utils/skillEvidence.ts matches content.json with
+   itself; this one also has to read what somebody else wrote.)
    ------------------------------------------------------------------ */
 
 /** The name to show, then the ways content.json and job adverts write it */
@@ -68,11 +69,3 @@ export const techNames = (listed: string) => shownAs.get(normalise(listed)) ?? [
 
 /** Every way a technology is written, by the name it is shown as */
 export const formsOf = (name: string) => [name, ...(otherNames[name] ?? [])];
-
-/** Whether a list of technologies has this one in it */
-export function mentions(listed: string[], name: string) {
-  const wanted = techNames(name);
-  return listed.some((item) =>
-    techNames(item).some((known) => wanted.some((want) => normalise(known) === normalise(want)))
-  );
-}

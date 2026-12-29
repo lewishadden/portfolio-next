@@ -18,7 +18,7 @@ import {
 } from '@/hooks/useWorldPreference';
 import { projectSlugFromPath } from '@/utils/projectPaths';
 
-import { readyBoot, reportBoot, useBooted } from './boot';
+import { readyBoot, reportBoot, useBooted, whenBooted } from './boot';
 import { rememberLoaded } from './bootMemory';
 import { ExploreHud } from './ExploreHud';
 import { LaunchNotice } from './LaunchNotice';
@@ -33,8 +33,10 @@ import {
 import { RoleTour } from './RoleTour';
 import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
+import { XrayOverlay } from './XrayOverlay';
+import { decodeView, expectArrival, viewParam } from './photo';
 import { liteQuery, prefetchStationModel, stationForPath } from './routes';
-import { useWorldMode, worldMode } from './worldMode';
+import { launchWorldMode, useWorldMode, worldMode } from './worldMode';
 import { dropFlight, setDocking, worldNavigateEvent, worldStore } from './worldStore';
 
 import type { ReactNode } from 'react';
@@ -85,7 +87,7 @@ class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolea
       WorldCanvas = loadCanvas();
       suspendWorld();
     }
-    // Nothing more to wait for: the loading screen lifts onto the 2D page
+    // Nothing more to wait for: the page has its 2D renders
     readyBoot();
   }
 
@@ -142,6 +144,26 @@ export function World({ content }: { content: WorldContent }) {
   const reducedMotion = useReducedMotion();
   const lite = useMediaQuery(liteQuery);
   const { enabled, supported } = useWorldPreference();
+
+  // A shared photo's link: free roam, at the view it was taken from. Not for
+  // a visitor who has switched the world off: they get the page
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const view = decodeView(params.get(viewParam) ?? '');
+    if (!view) return;
+    return whenBooted(() => {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      let off = false;
+      try {
+        off = localStorage.getItem('world') === 'off';
+      } catch {
+        // Storage blocked: the world is on
+      }
+      if (off) return;
+      expectArrival(view);
+      launchWorldMode('explore', () => undefined);
+    });
+  }, []);
   const active = enabled && supported;
   const [idle, setIdle] = useState(false);
   const [ready, setReady] = useState(false);
@@ -185,22 +207,21 @@ export function World({ content }: { content: WorldContent }) {
   }, [active]);
 
   // Touring or exploring hides the page (html[data-world-mode]) and takes it
-  // out of the tab order and the accessibility tree until you come back; so
-  // does the loading screen until it lifts
+  // out of the tab order and the accessibility tree until you come back
   useEffect(() => {
     const away = active && mode !== 'page';
     document.documentElement.dataset.worldMode = away ? mode : 'page';
     for (const el of document.querySelectorAll('#main-content, .header, .footer')) {
-      el.toggleAttribute('inert', away || !booted);
+      el.toggleAttribute('inert', away);
     }
-  }, [active, mode, booted]);
+  }, [active, mode]);
 
-  // Loaded: a visit soon after skips the loading screen (it's all cached)
+  // Loaded: a visit soon after skips the progress mark (it's all cached)
   useEffect(() => {
     if (ready) rememberLoaded();
   }, [ready]);
 
-  // The loading screen's first steps: the page is up, then the 3D chunk is on its way
+  // The progress mark's first steps: the page is up, then the 3D chunk is on its way
   useEffect(() => {
     reportBoot(idle ? 0.1 : 0.04, idle ? 1 : 0);
   }, [idle]);
@@ -258,6 +279,9 @@ export function World({ content }: { content: WorldContent }) {
 
   // Switching the world off unmounts the canvas, which frees the GPU context
   const showCanvas = active && idle;
+  // Drawing, with everything the first view needs in it (BootScreen decides
+  // when): it fades up behind the page, which has been there all along
+  const showing = showCanvas && ready && booted;
 
   // The browser dropped the WebGL context: the canvas hides (the still sky
   // behind it shows) and a new one takes over as soon as the context is back
@@ -295,7 +319,7 @@ export function World({ content }: { content: WorldContent }) {
   return (
     <>
       <div
-        className={`world${showCanvas && ready ? ' world--ready' : ''}${lost ? ' world--lost' : ''}`}
+        className={`world${showing ? ' world--ready' : ''}${lost ? ' world--lost' : ''}`}
         aria-hidden="true"
       >
         <div className="world__backdrop" />
@@ -317,11 +341,12 @@ export function World({ content }: { content: WorldContent }) {
         <div className="world__veil" />
       </div>
       <LaunchNotice />
-      {showCanvas && ready && <NavRadar />}
-      {showCanvas && ready && <WorldTooltip />}
-      {showCanvas && ready && <TourOverlay captions={content.tour} />}
-      {showCanvas && ready && <RoleTour />}
-      {showCanvas && ready && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
+      {showing && <NavRadar />}
+      {showing && <WorldTooltip />}
+      {showing && <XrayOverlay station={stationForPath(pathname)} />}
+      {showing && <TourOverlay captions={content.tour} />}
+      {showing && <RoleTour />}
+      {showing && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
     </>
   );
 }

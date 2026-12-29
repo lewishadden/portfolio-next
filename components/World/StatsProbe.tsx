@@ -6,6 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { statsOverlay } from 'components/StatsOverlay/statsStore';
 
 import { worldStore } from './worldStore';
+import { xray } from './xray';
 
 import type { WebGLRenderer } from 'three';
 import type { StationKey } from './stations';
@@ -30,7 +31,7 @@ export function StatsProbe({ station }: { station: StationKey }) {
   }, [gl]);
 
   useFrame(({ size, viewport }) => {
-    if (statsOverlay.get()) {
+    if (statsOverlay.get() || xray.get()) {
       const { render, memory, programs } = gl.info;
       const stats = worldStore.stats;
       stats.calls = render.calls;

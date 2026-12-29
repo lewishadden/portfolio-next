@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icon } from '@iconify/react';
 
+import { useTheme } from '@/contexts/ThemeContext';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 import { onTourArrival } from './tourFocus';
@@ -121,6 +122,7 @@ function Tour({ stops, at }: { stops: readonly TourStop[]; at: number }) {
   const router = useRouter();
   const pathname = usePathname();
   const still = useReducedMotion();
+  const { theme } = useTheme();
   const [paused, setPaused] = useState(still);
   const togglePause = useCallback(() => setPaused((on) => !on), []);
   const [leavingFor, setLeavingFor] = useState('');
@@ -138,7 +140,7 @@ function Tour({ stops, at }: { stops: readonly TourStop[]; at: number }) {
     if (leavingFor && leavingFor === pathname) worldMode.exit();
   }, [leavingFor, pathname]);
 
-  const { label, title, text, link } = stops[at];
+  const { station, label, title, text, link } = stops[at];
   const last = at === stops.length - 1;
   const visit = (e: MouseEvent) => {
     if (link.file || !plainClick(e)) return;
@@ -151,6 +153,9 @@ function Tour({ stops, at }: { stops: readonly TourStop[]; at: number }) {
     <div
       ref={panel}
       className="role-tour"
+      // Each stop in its own station's colours, as its page would be
+      data-theme={theme}
+      data-station={station}
       role="region"
       aria-label="Tour for your role"
       aria-describedby="role-tour-caption"

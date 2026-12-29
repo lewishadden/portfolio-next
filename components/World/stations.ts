@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 
 import type { StationKey } from './routes';
 import { liveScreen } from './liveScreen';
+import { isWideViewport } from './viewport';
 import { worldStore } from './worldStore';
 
 export { heroUrl, stationForPath, stationKeys, stationModels, stationPositions } from './routes';
@@ -50,9 +51,7 @@ export function settleFocus(focus: number) {
   return whole + x * x * x * (x * (x * 6 - 15) + 10);
 }
 
-/** Wide layouts push the station's hero object to the right of the copy */
-export const isWideViewport = (width: number, height: number) =>
-  width >= 900 && width / height > 1.1;
+export { isWideViewport };
 
 /** Vertical field of view of the settled camera, in degrees (flights widen it) */
 export const baseFov = 42;
@@ -82,8 +81,8 @@ const shots: Record<StationKey, Shot> = {
   projects: { height: 0.15, distance: 4.3, halfWidth: 1.45, halfHeight: 0.9, offsetY: 0 },
   // Planet and its ring (the skill orbits wrap around off-screen)
   skills: { height: 0.4, distance: 12.5, halfWidth: 3.9, halfHeight: 2.1, offsetY: 0 },
-  // Globe with the rocket parked above its right shoulder
-  contact: { height: 0.4, distance: 12.5, halfWidth: 2.35, halfHeight: 2.65, offsetY: 0.75 },
+  // The Earth, with the comms array and the courier in front of it
+  contact: { height: 0.4, distance: 12.5, halfWidth: 2.75, halfHeight: 3.05, offsetY: 0.85 },
   lost: { height: 0, distance: 10, halfWidth: 2.2, halfHeight: 1.9, offsetY: 0 },
 };
 
@@ -184,13 +183,13 @@ interface Companion {
 
 /**
  * The home page's film: where its three screens stand (station-local) and
- * which way they face. Out to the left, behind the hub, then round to its
- * right, so moving between acts flies past the station with room to spare
+ * which way they face. Each is further to the left than the last, so the one
+ * being left slides out to the right, clear of the copy
  */
 export const filmScreens: { at: [number, number, number]; yaw: number }[] = [
   { at: [-15, 1, -3], yaw: 0.16 },
   { at: [-10, 6, -36], yaw: -0.1 },
-  { at: [26, 2.5, -38], yaw: -0.22 },
+  { at: [-45, 2.5, -31], yaw: 0.1 },
 ];
 /** Times the size of the projects yard's screens */
 export const filmScale = 2.35;
@@ -214,7 +213,8 @@ const companions: Partial<Record<StationKey, Companion[]>> = {
   ],
   // Its story runs down the right-hand column, so the station waits for the recommendations
   about: [{ swing: 0.5, back: 1.9, rise: 1.6, look: [0, 0.3, 0], room: 2.4 }],
-  contact: [{ swing: 0.38, back: 1.65, rise: 1.6, look: [0.8, 0.6, -1], room: 1.4 }],
+  // The Earth keeps its size beside the form, and turns a little as the page moves on
+  contact: [{ swing: 0.08, back: 1.07, rise: 0.4, look: [0.5, 0.35, -0.6], room: 0.25 }],
 };
 
 /** How far the page has moved the camera into each companion pose, 0..1 */
@@ -293,15 +293,19 @@ export function stationCamera(
       break;
     }
     case 'skills': {
-      const angle = progress * 0.9;
-      look.set(0, -screens * 3.2 * zoom, 0);
+      // Down past the outpost, sinking through the plane of the giant's rings,
+      // and round a little so the giant slides clear of the page's copy
+      const angle = 0.25 * (1 - Math.exp(-screens * 1.6));
+      look.set(0, -screens * 2.1 * zoom, 0);
       pos.set(Math.sin(angle) * distance, eyeY, Math.cos(angle) * distance);
       break;
     }
     case 'contact': {
       // A message sending (and the launch after it) holds the globe in view
       const held = worldStore.transmitting || performance.now() < worldStore.showcaseUntil;
-      look.set(0, -(held ? 0 : screens) * 3.4 * zoom, 0);
+      // Stacked, the Earth leaves with the page: it would be behind the copy otherwise
+      const pace = isWideViewport(width, height) ? 3.4 : 2 * distance * tanHalfFov;
+      look.set(0, -(held ? 0 : screens) * pace * zoom, 0);
       pos.set(0, eyeY, distance);
       break;
     }

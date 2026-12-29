@@ -5,6 +5,8 @@ import { Icon } from '@iconify/react';
 
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
+import { photo, usePhoto } from './photo';
+import { PhotoMode } from './PhotoMode';
 import { canLockPointer, usePointerLocked } from './pointerLock';
 import { stationForPath, stationNames, stationPaths } from './routes';
 import { SignalCard, SignalCount, SignalDetector } from './SignalsHud';
@@ -364,11 +366,6 @@ export function ExploreHud({
     exitRef.current?.focus({ preventScroll: true });
   }, [exploring]);
 
-  // The cursor ring hides while the pointer is locked (World.scss)
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-pointer-lock', locked);
-  }, [locked]);
-
   useEffect(() => {
     // Not while the autopilot is flying somewhere else, or already docking
     if (!exploring || !dock || course || docking) return;
@@ -382,7 +379,23 @@ export function ExploreHud({
     return () => window.removeEventListener('keydown', onKey);
   }, [exploring, dock, course, docking, onDockRequest]);
 
+  const framing = usePhoto().open;
+  useEffect(() => {
+    if (!exploring) {
+      photo.close();
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyP' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement) return;
+      photo.set({ open: !photo.get().open });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [exploring]);
+
   if (!exploring) return null;
+  if (framing && !docking) return <PhotoMode />;
   if (docking) {
     return (
       <div className="explore-hud" role="region" aria-label="Explore mode">
@@ -449,6 +462,13 @@ export function ExploreHud({
               </>
             )}
           </span>
+          <button
+            type="button"
+            className="explore-hud__exit"
+            onClick={() => photo.set({ open: true })}
+          >
+            Photo {!touch && <kbd>P</kbd>}
+          </button>
           <button
             ref={exitRef}
             type="button"

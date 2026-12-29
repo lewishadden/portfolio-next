@@ -8,8 +8,8 @@
  * so the site never fetches a decoder from a CDN.
  *
  * Usage:  node scripts/optimize-models.mjs <raw-dir> [out-dir]
- *   raw-dir must contain astronaut.glb, helmet.glb, satellite.glb and
- *   rocket.glb (the names components/World/routes.ts loads). The station
+ *   raw-dir must contain astronaut.glb, helmet.glb and satellite.glb
+ *   (the names components/World/routes.ts loads). The station
  *   hulls have their own pipeline: scripts/optimize-stations.mjs.
  */
 import { execFileSync } from 'child_process';

@@ -8,6 +8,7 @@ import Magnet from 'components/Magnet/Magnet';
 import { PageHead } from 'components/PageHead/PageHead';
 import { Reveal } from 'components/Motion/Reveal';
 import { worldStore } from 'components/World/worldStore';
+import { HowItWorks, portfolioSlug } from '../HowItWorks/HowItWorks';
 import { ProjectBody, pad, useSlides } from '../ProjectBody/ProjectBody';
 
 import { usePointerGlow } from '@/hooks/usePointerGlow';
@@ -133,6 +134,8 @@ export function ProjectPage({
       <Reveal className="project-page__panel glass" y={40}>
         <ProjectBody project={project} number={number} slides={slides} headingLevel={2} />
       </Reveal>
+
+      {project.slug === portfolioSlug && <HowItWorks />}
 
       <nav className="project-pager" aria-label="More projects">
         <Reveal className="project-pager__cell" y={32}>

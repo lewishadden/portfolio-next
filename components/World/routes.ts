@@ -70,11 +70,10 @@ export function stationForPath(pathname: string): StationKey {
 /** GLB each station loads (optimised with scripts/optimize-models.mjs) */
 export const stationModels: Partial<Record<StationKey, string>> = {
   experience: '/static/models/satellite.glb',
-  contact: '/static/models/rocket.glb',
 };
 
 /** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
-export type Hero = 'astronaut' | 'gate' | 'asteroid';
+export type Hero = 'astronaut' | 'gate' | 'asteroid' | 'ship';
 export const heroUrl = (hero: Hero, lite: boolean) =>
   `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
 
@@ -82,8 +81,16 @@ export const heroUrl = (hero: Hero, lite: boolean) =>
 const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
   home: ['astronaut', 'gate'],
   about: ['astronaut'],
+  contact: ['ship'],
   lost: ['astronaut'],
 };
+
+/**
+ * The contact station's maps of the Earth (scripts/optimize-earth.mjs): land
+ * and sea in colour, city lights with the land mask, and the clouds
+ */
+export const earthMaps = (lite: boolean) =>
+  ['day', 'data', 'clouds'].map((name) => `/static/earth/${lite ? 'sd' : 'hd'}/${name}.avif`);
 
 /** Matches World's `lite` flag: phones and touch devices get the lighter hulls */
 export const liteQuery = '(max-width: 760px), (pointer: coarse)';
@@ -117,4 +124,5 @@ export function prefetchStationModel(pathname: string) {
   if (model) prefetch(model);
   for (const hero of stationHeroes[key] ?? []) prefetch(heroUrl(hero, lite));
   prefetch(hullUrl(key, lite));
+  if (key === 'contact') earthMaps(lite).forEach(prefetch);
 }

@@ -19,6 +19,7 @@ import { Landmarks } from './Landmarks';
 import { Lighting } from './Lighting';
 import { MotionProbe } from './MotionProbe';
 import { Nebula, nearestStation } from './Nebula';
+import { PhotoProbe } from './PhotoProbe';
 import { Pings } from './Pings';
 import { PowerDriver } from './power';
 import { BrightStars, Starfield } from './Starfield';
@@ -45,6 +46,8 @@ import {
 } from './warmup';
 import { tourStation, useWorldMode } from './worldMode';
 import { worldStore } from './worldStore';
+
+import { XrayProbe } from './XrayProbe';
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { QualityTier } from './quality';
@@ -382,6 +385,7 @@ export default function WorldCanvas({
                 theme={theme}
                 skills={content.skills}
                 categories={content.categories}
+                active={station === 'skills'}
               />
             </Precompiled>
           )}
@@ -405,6 +409,8 @@ export default function WorldCanvas({
           <Beacons theme={theme} current={station} />
           <Pings theme={theme} />
           <StatsProbe station={station} />
+          <XrayProbe station={station} />
+          <PhotoProbe />
           <Effects theme={theme} tier={tier} />
           {/* Last, so every sibling has mounted and queued its own warm-up first */}
           <WarmupGate onWarm={onWarm} />

@@ -1,201 +1,59 @@
-@use 'sass:list';
-@use 'sass:math';
-
 /* =============================================================
-   Loading screen: the header's orbit mark, blown up, over stars
-   flying past, with the load drawn as a flight path. It only
-   shows while html[data-boot] is set (ThemeScript, before first
-   paint). Lifting, the stars streak past and the screen dissolves
-   into the camera's warp in. Every loop is transform or opacity, so
-   it stays smooth while the main thread compiles shaders.
+   The 3D world getting ready: a hairline where the station is about
+   to appear, while html[data-boot] is set (ThemeScript, before first
+   paint). Right of the copy on wide screens; on narrow ones in the
+   space kept for the station above it. It sits in the page's first
+   screen and scrolls away with it.
    ============================================================= */
-
-/** A tile of scattered stars, as gradient images for a repeating background */
-@function star-tile($count, $tile) {
-  $images: ();
-
-  @for $i from 1 through $count {
-    $x: math.random($tile);
-    $y: math.random($tile);
-    $r: 1.1px;
-
-    @if math.random(10) > 7 {
-      $r: 1.9px;
-    }
-
-    $images: list.append(
-      $images,
-      radial-gradient(#{$r} #{$r} at #{$x}px #{$y}px, var(--star) 35%, transparent),
-      $separator: comma
-    );
-  }
-
-  @return $images;
-}
-
 .boot {
   --progress: 0;
-  --star: color-mix(in oklab, var(--text-primary) 85%, transparent);
 
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
   display: none;
-  place-items: center;
-  overflow: hidden;
-  color: var(--text-primary);
-  background:
-    radial-gradient(
-      ellipse 70% 55% at 50% 52%,
-      color-mix(in oklab, var(--accent-primary) 14%, transparent),
-      transparent 70%
-    ),
-    var(--bg-primary);
+  height: 100svh;
+  pointer-events: none;
 
   html[data-boot] & {
-    display: grid;
+    display: block;
   }
 
-  &__sky {
-    position: absolute;
-    inset: 0;
-  }
-
-  /* Three layers of stars flying out past the viewer, a third of a loop
-     apart, so the flow never stops */
-  &__stars {
-    position: absolute;
-    inset: -45%;
-    background-size: 260px 260px;
-    opacity: 0;
-    animation: boot-approach 9s linear infinite;
-
-    &--far {
-      background-image: star-tile(16, 260);
-    }
-
-    &--mid {
-      background-image: star-tile(16, 260);
-      animation-delay: -3s;
-    }
-
-    &--near {
-      background-image: star-tile(16, 260);
-      animation-delay: -6s;
-    }
-  }
-
-  /* Hyperspace streaks, only seen as the screen lifts */
-  &__streaks {
-    position: absolute;
-    inset: -40%;
-    opacity: 0;
-    background:
-      repeating-conic-gradient(
-        from 3deg,
-        transparent 0deg 4.1deg,
-        color-mix(in oklab, var(--accent-secondary) 55%, transparent) 4.1deg 4.25deg
-      ),
-      repeating-conic-gradient(
-        from 1deg,
-        transparent 0deg 6.7deg,
-        color-mix(in oklab, var(--star) 70%, transparent) 6.7deg 6.8deg
-      );
-    mask-image: radial-gradient(circle, transparent 12%, #000 34%, transparent 72%);
-  }
-
-  &__content {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    width: min(340px, 100% - 48px);
-  }
-
-  /* The header's mark, large, its moon circling */
   &__mark {
-    width: min(220px, 56vw);
-    height: auto;
-    filter: drop-shadow(0 0 28px var(--glow-violet));
-    animation: boot-breathe 3.2s ease-in-out infinite alternate;
+    position: absolute;
+    top: 48%;
+    left: calc(50vw + (100vw - var(--column-inset) - 50vw) / 2);
+    width: 15rem;
+    margin-left: -7.5rem;
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+
+    /* A world that is already cached is up before this would have been read */
+    animation: boot-in 0.8s ease 0.5s both;
   }
 
-  &__name {
-    margin: 2.25rem 0 1.75rem;
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: var(--fw-bold, 700);
-    letter-spacing: -0.01em;
-  }
-
-  /* The load as a flight path: dashed course, travelled trail, a glowing
-     craft at its head and the destination ring at the far end */
   &__track {
     position: relative;
-    width: 100%;
-    height: 10px;
+    height: 1px;
+    background: var(--border-strong);
 
-    &::before {
+    &::after {
       content: '';
       position: absolute;
-      top: 50%;
-      right: 6px;
-      left: 0;
-      height: 1px;
-      background: repeating-linear-gradient(
-        90deg,
-        color-mix(in oklab, var(--text-primary) 28%, transparent) 0 6px,
-        transparent 6px 11px
-      );
+      inset: 0;
+      background: var(--accent-station);
+      transform: scaleX(var(--progress));
+      transform-origin: left center;
     }
-  }
-
-  &__trail {
-    position: absolute;
-    top: 50%;
-    right: 6px;
-    left: 0;
-    height: 2px;
-    margin-top: -1px;
-    border-radius: 2px;
-    background: var(--gradient-brand);
-    box-shadow: 0 0 10px var(--glow-cyan);
-    transform: scaleX(var(--progress));
-    transform-origin: left center;
-  }
-
-  &__head {
-    position: absolute;
-    top: 50%;
-    left: calc((100% - 6px) * var(--progress));
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow:
-      0 0 0 2px color-mix(in oklab, var(--accent-secondary) 60%, transparent),
-      0 0 16px 2px var(--accent-secondary);
-  }
-
-  &__goal {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    width: 12px;
-    height: 12px;
-    margin-top: -6px;
-    border: 1px solid color-mix(in oklab, var(--accent-primary) 70%, transparent);
-    border-radius: 50%;
   }
 
   &__status {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    width: 100%;
-    margin: 0.9rem 0 0;
-    font-size: var(--fs-caption, 0.8125rem);
-    color: var(--text-secondary);
+    margin-top: 0.75rem;
   }
 
   &__percent {
@@ -204,206 +62,46 @@
     color: var(--text-primary);
   }
 
-  /* Optional: sound on, started by this click in time for the warp in */
   &__sound {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 1.6rem;
-    padding: 0.45rem 0.6rem 0.45rem 0.85rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-pill);
-    font-size: var(--fs-caption, 0.8125rem);
-    color: var(--text-secondary);
-    background: color-mix(in oklab, var(--bg-primary) 60%, transparent);
-    animation: boot-rise-in 0.6s var(--ease-out) both;
-    transition:
-      color var(--dur-fast) ease,
-      border-color var(--dur-fast) ease;
+    min-height: 2.75rem;
+    padding: 0;
+    color: var(--text-primary);
+    pointer-events: auto;
+    animation: boot-in 0.6s ease both;
 
-    &:hover,
-    &:focus-visible {
-      color: var(--text-primary);
-      border-color: var(--accent-secondary);
-    }
-
-    &--on {
-      color: var(--text-primary);
-      border-color: color-mix(in oklab, var(--accent-secondary) 60%, transparent);
+    &:hover {
+      color: var(--accent-station-text);
     }
   }
 
-  &__sound-state {
-    min-width: 2.1rem;
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--radius-pill);
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny, 0.6875rem);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--text-secondary);
-    background: color-mix(in oklab, var(--text-primary) 8%, transparent);
-  }
-
-  &__sound--on &__sound-state {
-    color: var(--accent-contrast);
-    background: var(--gradient-brand);
-  }
-
-  /* In the server HTML from the start, so it works even if the app never
-     starts (ThemeScript); it appears once the wait is worth skipping */
-  &__skip {
-    position: absolute;
-    bottom: clamp(24px, 6vh, 48px);
-    left: 50%;
-    padding: 0.55rem 1.1rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    font-size: var(--fs-caption, 0.8125rem);
-    color: var(--text-secondary);
-    background: transparent;
-    transform: translateX(-50%);
-    animation: boot-fade-in 0.6s var(--ease-out) 3.5s both;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--text-primary);
-      border-color: var(--accent-secondary);
-    }
-  }
-
-  /* ---------- Lifting: streak past, then dissolve into the warp ---------- */
-  html[data-boot='leaving'] & {
-    pointer-events: none;
-    animation: boot-lift 1s cubic-bezier(0.5, 0, 0.75, 0) both;
-
-    .boot__sky {
-      animation: boot-rush 0.95s cubic-bezier(0.55, 0, 0.85, 0.35) both;
-    }
-
-    .boot__streaks {
-      animation: boot-streak 0.95s cubic-bezier(0.4, 0, 0.8, 0.4) both;
-    }
-
-    .boot__content {
-      animation: boot-recede 0.55s var(--ease-out) both;
-    }
-  }
-}
-
-/* The page waits underneath: no scrolling, and its entrance animations hold */
-html[data-boot='loading'] {
-  overflow: hidden;
-
-  #main-content * {
-    animation-play-state: paused !important;
-  }
-}
-
-@keyframes boot-approach {
-  0% {
-    opacity: 0;
-    transform: scale(0.55);
-  }
-
-  30%,
-  72% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(1.65);
-  }
-}
-
-@keyframes boot-breathe {
-  to {
-    transform: scale(1.04);
-    filter: brightness(1.12);
-  }
-}
-
-/* Hidden until it starts: out of reach of the pointer and the keyboard */
-@keyframes boot-fade-in {
-  from {
+  html[data-boot='leaving'] &,
+  &[data-late] {
     visibility: hidden;
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transition:
+      opacity 0.8s ease,
+      visibility 0s linear 0.8s;
   }
 
-  to {
-    visibility: visible;
+  @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+    &__mark {
+      top: calc(var(--header-h) + 13svh);
+      left: 50%;
+      margin-left: -7.5rem;
+    }
+
+    /* A page with no space kept for its station has none for this */
+    html:not(:has(.hero__stage, .page-head__stage)) & {
+      display: none;
+    }
   }
 }
 
-@keyframes boot-rise-in {
+@keyframes boot-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-@keyframes boot-lift {
-  0%,
-  35% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes boot-rush {
-  to {
-    transform: scale(3.2);
-    opacity: 0;
-  }
-}
-
-@keyframes boot-streak {
-  0% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-
-  40% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-
-@keyframes boot-recede {
-  to {
-    opacity: 0;
-    transform: scale(0.82);
-    filter: blur(6px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .boot__mark {
-    animation: none !important;
-  }
-
-  .boot__stars {
-    opacity: 1;
-    animation: none !important;
-  }
-
-  html[data-boot='leaving'] .boot {
-    animation: boot-lift 0.5s ease both;
-
-    .boot__sky,
-    .boot__streaks,
-    .boot__content {
-      animation: none;
-    }
   }
 }

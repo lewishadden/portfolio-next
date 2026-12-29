@@ -1,0 +1,162 @@
+.photo {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  pointer-events: none;
+  color: #fff;
+
+  &__filter {
+    position: absolute;
+  }
+
+  /* A viewfinder: corners only */
+  &__frame {
+    --corner: 34px;
+    --line: 1.5px;
+
+    position: absolute;
+    inset: clamp(20px, 5vmin, 56px) clamp(20px, 5vmin, 56px) 132px;
+    opacity: 0.75;
+    background:
+      linear-gradient(#fff 0 0) top left / var(--corner) var(--line),
+      linear-gradient(#fff 0 0) top left / var(--line) var(--corner),
+      linear-gradient(#fff 0 0) top right / var(--corner) var(--line),
+      linear-gradient(#fff 0 0) top right / var(--line) var(--corner),
+      linear-gradient(#fff 0 0) bottom left / var(--corner) var(--line),
+      linear-gradient(#fff 0 0) bottom left / var(--line) var(--corner),
+      linear-gradient(#fff 0 0) bottom right / var(--corner) var(--line),
+      linear-gradient(#fff 0 0) bottom right / var(--line) var(--corner);
+    background-repeat: no-repeat;
+  }
+
+  &__bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem 1.8rem;
+    padding: 1.1rem var(--gutter) calc(1.1rem + env(safe-area-inset-bottom));
+    background: rgb(6 8 12 / 82%);
+    font-size: var(--fs-body-sm);
+    pointer-events: auto;
+  }
+
+  &__field {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 44px;
+
+    input {
+      width: 8.5rem;
+      accent-color: #fff;
+    }
+  }
+
+  &__looks {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    label {
+      position: relative;
+      cursor: pointer;
+    }
+
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    span {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 0.8rem;
+      color: rgb(255 255 255 / 72%);
+      border-bottom: 2px solid transparent;
+    }
+
+    input:checked + span {
+      color: #fff;
+      border-color: #fff;
+    }
+
+    input:focus-visible + span {
+      outline: 2px solid #fff;
+      outline-offset: -4px;
+    }
+  }
+
+  &__shutter {
+    min-height: 48px;
+    padding: 0 1.5rem;
+    border: 0;
+    border-radius: 24px;
+    background: #fff;
+    color: #0b0d12;
+    font: inherit;
+    font-weight: var(--fw-semibold, 600);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  &__text {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 45%);
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+  }
+
+  &__shutter:focus-visible,
+  &__text:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  &__note {
+    position: absolute;
+    right: 0;
+    bottom: 96px;
+    left: 0;
+    text-align: center;
+    font-size: var(--fs-body-sm);
+    text-shadow: 0 1px 8px rgb(0 0 0 / 80%);
+  }
+
+  @media (max-width: 760px) {
+    &__frame {
+      bottom: 270px;
+    }
+
+    &__note {
+      bottom: 240px;
+    }
+
+    &__field input {
+      width: 6.5rem;
+    }
+  }
+}
+
+/* Nothing in the frame but the picture */
+html[data-world-photo] :is(.nav-radar, .roam-fab, .world-tip) {
+  visibility: hidden;
+}

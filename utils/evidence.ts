@@ -2,10 +2,10 @@ import { firstYear, formatRange } from 'components/Experience/timeline';
 
 import { projectPath } from './projectPaths';
 import { evidenceCode } from './roleToken';
-import { mentions } from './techNames';
+import { skillEvidence } from './skillEvidence';
 
 import type { TourStop } from 'components/World/worldMode';
-import type { Recommendation, ResumeData } from '@/types';
+import type { Recommendation, ResumeData, SkillIcon } from '@/types';
 
 /* ------------------------------------------------------------------
    The evidence a job application's page can show (/for/<company>): the
@@ -119,26 +119,12 @@ function roleEvidence({ experience: { items } }: ResumeData): Evidence[] {
   });
 }
 
-/** Where a skill has been used, going by the technologies each role and project lists */
-function usedIn(name: string, { experience, projects }: ResumeData) {
-  const companies = experience.items
-    .filter(({ mainTech, technologies }) => mentions([...mainTech, ...technologies], name))
-    .map(({ company }) => company);
-  const work = projects.items
-    .filter(({ technologies }) =>
-      mentions(
-        technologies.map((tech) => tech.name),
-        name
-      )
-    )
-    .map(({ title }) => title.trim())
-    // Cookie Control is a project and a skill: it says nothing to have used it in itself
-    .filter((title) => title !== name);
-  return { companies: [...new Set(companies)], work };
-}
-
-function skillFact(name: string, category: string, content: ResumeData) {
-  const { companies, work } = usedIn(name, content);
+/** The same evidence the skills page gives for it, in a sentence */
+function skillFact(skill: SkillIcon, category: string, content: ResumeData) {
+  const { roles, projects } = skillEvidence(content, skill);
+  const companies = [...new Set(roles.map(({ company }) => company))];
+  // Cookie Control is a project and a skill: it says nothing to have used it in itself
+  const work = projects.map(({ title }) => title).filter((title) => title !== skill.name);
   const on =
     work.length > 2 ? `${work.length} of the projects on this site` : work.length && list(work);
   if (companies.length && on) return `Used at ${list(companies)}, and in ${on}.`;
@@ -149,7 +135,8 @@ function skillFact(name: string, category: string, content: ResumeData) {
 
 function skillsEvidence(content: ResumeData): Evidence[] {
   const { icons, categories } = content.skills;
-  return icons.map(({ name, category }) => {
+  return icons.map((skill) => {
+    const { name, category } = skill;
     const title = categories.find(({ categoryKey }) => categoryKey === category)?.title ?? '';
     return {
       id: `skill:${name}`,
@@ -157,7 +144,7 @@ function skillsEvidence(content: ResumeData): Evidence[] {
       label: 'Skill',
       title: name,
       name,
-      fact: skillFact(name, title, content),
+      fact: skillFact(skill, title, content),
       detail: title,
       link: {
         href: `/skills#skill-${encodeURIComponent(name)}`,

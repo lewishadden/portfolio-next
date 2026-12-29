@@ -9,6 +9,10 @@
   z-index: 80;
   display: flex;
   align-items: flex-end;
+  color: var(--text-primary);
+  text-shadow:
+    0 0 0.3em color-mix(in srgb, var(--shade) 60%, transparent),
+    0 0 1.5em color-mix(in srgb, var(--shade) 70%, transparent);
   outline: none;
   pointer-events: none;
 
@@ -20,15 +24,11 @@
     background:
       linear-gradient(
         90deg,
-        color-mix(in oklab, var(--bg-primary) 82%, transparent),
-        color-mix(in oklab, var(--bg-primary) 58%, transparent) 30%,
+        color-mix(in srgb, var(--shade) 82%, transparent),
+        color-mix(in srgb, var(--shade) 58%, transparent) 30%,
         transparent 58%
       ),
-      linear-gradient(
-        0deg,
-        color-mix(in oklab, var(--bg-primary) 60%, transparent),
-        transparent 40%
-      );
+      linear-gradient(0deg, color-mix(in srgb, var(--shade) 60%, transparent), transparent 40%);
     animation: role-tour-in 0.9s var(--ease-out) both;
   }
 
@@ -171,8 +171,8 @@
     &::before {
       background: linear-gradient(
         0deg,
-        color-mix(in oklab, var(--bg-primary) 92%, transparent),
-        color-mix(in oklab, var(--bg-primary) 78%, transparent) 42%,
+        color-mix(in srgb, var(--shade) 92%, transparent),
+        color-mix(in srgb, var(--shade) 78%, transparent) 42%,
         transparent 66%
       );
     }
@@ -189,8 +189,10 @@
 
 /* The sector map would sit on the caption: it has the opposite corner */
 html[data-world-mode='tour']:has(.role-tour) .nav-radar {
-  right: 24px;
+  right: var(--gutter);
+  bottom: 28px;
   left: auto;
+  top: auto;
 
   @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
     visibility: hidden;

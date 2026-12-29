@@ -1,0 +1,72 @@
+/**
+ * A round control in the empty margin to the right of the content column:
+ * free roam, and back to top above it. The column never reaches there on
+ * screens this wide; below that they go in the header, the menu and the
+ * footer instead, so nothing ever floats over copy.
+ *
+ * `$row` stacks them upwards. They step aside while the closing view, which
+ * has an action of its own, is on screen (html[data-closing], Footer).
+ */
+@mixin margin-control($row) {
+  position: fixed;
+  right: max(1.25rem, calc((var(--column-inset) - var(--gutter)) / 2 - 1.375rem));
+  bottom: calc(2.5rem + #{$row} * 3.75rem);
+  z-index: 41;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--shade) 45%, transparent);
+  transition:
+    opacity var(--dur-med) ease,
+    visibility 0s,
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--text-primary);
+    background: color-mix(in srgb, var(--shade) 78%, transparent);
+  }
+
+  @media (min-width: 1320px) {
+    display: inline-flex;
+  }
+
+  html[data-closing] & {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--dur-med) ease,
+      visibility 0s linear var(--dur-med);
+  }
+}
+
+/* Its name, underneath: beside it would reach into the column */
+@mixin margin-label {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  font-size: var(--fs-tiny);
+  font-weight: var(--fw-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 0 0.3em var(--shade),
+    0 0 1em var(--shade);
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-med) var(--ease-out);
+  pointer-events: none;
+
+  :is(:hover, :focus-visible) > & {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

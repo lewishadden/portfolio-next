@@ -5,10 +5,10 @@ import { m, useAnimationControls } from 'framer-motion';
 import { useLenis } from 'lenis/react';
 import { usePathname } from 'next/navigation';
 
-import { whenBooted } from '@/components/World/boot';
 import { readPageScroll } from '@/components/World/pageInputs';
 import { stationForPath } from '@/components/World/routes';
-import { onFlight } from '@/components/World/worldStore';
+import { onFlight, worldStore } from '@/components/World/worldStore';
+import { useServed } from '@/hooks/useHydrated';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRouteKey } from '@/hooks/useRouteKey';
 import { releaseSnapshot, watchNavigation, worldIsLive } from './pageSnapshot';
@@ -21,14 +21,54 @@ import './PageTransition.scss';
 /** Longest the copy waits for the camera before showing anyway */
 const maxHold = 6500;
 
+type Controls = ReturnType<typeof useAnimationControls>;
+
+/** One route's page. The one that came in the server's HTML is already being read, so it just stays */
+function PageEntrance({
+  controls,
+  still,
+  children,
+}: {
+  controls: Controls;
+  still: boolean;
+  children: React.ReactNode;
+}) {
+  const served = useServed();
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <m.div
+      ref={ref}
+      // The title opens as it arrives, as a film's does (page.scss)
+      onAnimationStart={() => {
+        if (!served) ref.current?.setAttribute('data-arriving', '');
+      }}
+      initial={served ? false : 'hidden'}
+      animate={controls}
+      variants={{
+        hidden: { opacity: 0, y: still ? 0 : 20 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transitionEnd: { transform: 'none' },
+          transition: { duration: 0.9, delay: 0.1, ease: [0.16, 1, 0.3, 1] },
+        },
+      }}
+      style={{ overflow: 'clip' }}
+    >
+      {children}
+    </m.div>
+  );
+}
+
 /**
- * Route changes: a light sweep crosses the viewport and the new page
- * de-blurs in. With the 3D world on, the copy waits for the camera: it
- * arrives as the flight makes its final approach, rather than appearing
- * over empty space, and the page you left goes with the camera (a still
- * copy rushing past or swinging away, see pageSnapshot). The first page
- * load enters as the loading screen lifts. A link opens its page at the top;
- * Back and Forward return to where the page was left (see scrollMemory).
+ * Route changes: the new page rises in. With the 3D world on, the copy waits
+ * for the camera: it arrives as the flight makes its final approach, rather
+ * than appearing over empty space, and the page you left goes with the camera
+ * (a still copy rushing past or swinging away, see pageSnapshot). The first
+ * page of a visit has no entrance: it is there from the first frame. A link
+ * opens its page at the top; Back and Forward return to where the page was
+ * left (see scrollMemory). The page also wears its station's colours from here
+ * (html[data-station]).
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   // Keyed by route, not URL: the project modal's shallow URL change must not remount the grid
@@ -80,10 +120,13 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const next = stationForPath(pathname);
     station.current = next;
     flight.current = previous !== null && previous !== next && !reduceMotion && worldIsLive();
+    worldStore.copyHeld = flight.current;
     releaseSnapshot(next, flight.current);
-    // ThemeScript's failsafe showed the page that loaded before the app did; the next runs as usual
+    const root = document.documentElement;
+    root.dataset.station = next;
     if (route.current !== null && route.current !== routeKey) {
-      delete document.documentElement.dataset.failsafe;
+      // ThemeScript's failsafe showed the page that loaded before the app did; the next runs as usual
+      delete root.dataset.failsafe;
     }
     route.current = routeKey;
   }, [routeKey, pathname, reduceMotion]);
@@ -91,13 +134,14 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const next = station.current;
     if (!flight.current) {
-      // A full page load enters as the loading screen lifts
-      return whenBooted(() => controls.start('visible'));
+      controls.start('visible');
+      return;
     }
     let shown = false;
     const show = () => {
       if (shown) return;
       shown = true;
+      worldStore.copyHeld = false;
       controls.start('visible');
     };
     const stop = onFlight((event, to) => {
@@ -111,35 +155,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   }, [routeKey, pathname, reduceMotion, controls]);
 
   return (
-    <>
-      {!reduceMotion && (
-        <m.div
-          key={`sweep-${routeKey}`}
-          className="page-sweep"
-          aria-hidden="true"
-          initial={{ scaleX: 0, opacity: 1 }}
-          animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }}
-          transition={{ duration: 1.1, times: [0, 0.55, 1], ease: [0.65, 0, 0.35, 1] }}
-        />
-      )}
-      <m.div
-        key={routeKey}
-        initial="hidden"
-        animate={controls}
-        variants={{
-          hidden: { opacity: 0, y: reduceMotion ? 0 : 28, filter: 'blur(14px)' },
-          visible: {
-            opacity: 1,
-            y: 0,
-            filter: 'blur(0px)',
-            transitionEnd: { filter: 'none' },
-            transition: { duration: 0.9, delay: 0.18, ease: [0.16, 1, 0.3, 1] },
-          },
-        }}
-        style={{ overflow: 'clip' }}
-      >
-        {children}
-      </m.div>
-    </>
+    <PageEntrance key={routeKey} controls={controls} still={reduceMotion}>
+      {children}
+    </PageEntrance>
   );
 }

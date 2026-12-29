@@ -1,461 +1,457 @@
 /* =============================================================
-   Skills — tilted ticker bands, then a bento of glass category
-   cards filled with proficiency tiles.
+   Skills — what each tool has to show for itself. Type, hairlines
+   and space rather than cards: the size of an entry is how much
+   evidence is behind it. The copy keeps to the left on wide
+   screens, with the giant and its rings on the right.
    ============================================================= */
 .skills {
-  /* ---------- Header readout ---------- */
-  &__stats {
+  --skills-accent: var(--accent-station, #f2a9b4);
+  --skills-line: color-mix(in oklab, var(--text-primary) 14%, transparent);
+
+  [data-theme='light'] & {
+    --skills-accent: var(--accent-station, #9a2c48);
+    --skills-line: color-mix(in oklab, var(--text-primary) 20%, transparent);
+  }
+
+  /* The first screen is the giant's: the list starts below it (a margin, as
+     the head's own box is what the discs in the world keep clear of) */
+  .page-head {
+    min-height: 0;
+    padding-top: clamp(0rem, 20svh - 9.5rem, 6rem);
+    margin-bottom: clamp(12rem, 38svh, 28rem);
+  }
+
+  .page-sub {
+    max-width: 30rem;
+  }
+
+  /* Without the 3D world: a still of the giant, off the right of the page */
+  [data-world='off'] & .station-fallback {
+    top: calc(var(--header-h) + 9rem);
+    right: calc(50% - 60vw);
+    width: min(62vw, 70rem);
+    filter: none;
+    animation: none;
+  }
+
+  /* ---------- Jump links ---------- */
+  &__jump ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.25rem 0 0;
+    gap: 0.35rem 1.5rem;
+    margin: 0.35rem 0 0;
     padding: 0;
     list-style: none;
   }
 
-  &__stat {
+  &__jump-link {
     display: inline-flex;
     align-items: baseline;
-    gap: 0.45rem;
-    padding: 0.45rem 0.9rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-
-    b {
-      font-family: var(--font-display);
-      font-size: var(--fs-caption);
-      font-weight: var(--fw-semibold);
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-    }
-  }
-
-  /* ---------- Ticker bands (full bleed, tilted together) ----------
-     Both bands share one angle so the gap between them is constant at
-     every width. Opposite tilts converge at one edge — the 106vw bands
-     drift ~53vw * tan(angle) up or down at their ends — and overlap on
-     wide screens. Padding scales with vw so tilted ends never clip. */
-  &__bands {
-    --band-tilt: -1.6deg;
-
-    position: relative;
-    width: 100vw;
-    margin: 0 calc(50% - 50vw) clamp(3rem, 8vh, 5rem);
-    padding-block: max(1.75rem, 2.2vw);
-    overflow: hidden;
-  }
-
-  &__band {
-    position: relative;
-    width: 106vw;
-    margin-left: -3vw;
-    border-block: 1px solid var(--border-color);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-
-    .marquee {
-      padding: 0.95rem 0;
-    }
-
-    &--a {
-      z-index: 1;
-      background: var(--surface-strong);
-      box-shadow: 0 20px 40px -24px var(--glow-violet);
-      transform: rotate(var(--band-tilt));
-    }
-
-    &--b {
-      margin-top: 0.9rem;
-      background: linear-gradient(
-        90deg,
-        color-mix(in oklab, var(--accent-primary) 16%, var(--surface)),
-        color-mix(in oklab, var(--accent-secondary) 16%, var(--surface))
-      );
-      transform: rotate(var(--band-tilt));
-
-      .marquee {
-        padding: 0.7rem 0;
-      }
-
-      .marquee__item {
-        padding: 0 1.1rem;
-        font-family: var(--font-mono);
-        font-size: var(--fs-xs);
-        font-weight: var(--fw-medium);
-        letter-spacing: var(--tr-label);
-        text-transform: uppercase;
-        color: var(--text-secondary);
-        -webkit-text-stroke: 0;
-      }
-
-      .marquee__sep {
-        font-family: var(--font-mono);
-        color: var(--accent-secondary);
-        text-shadow: none;
-      }
-    }
-  }
-
-  /* ---------- Bento grid ---------- */
-  &__grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: clamp(1rem, 2vw, 1.5rem);
-  }
-
-  &__cell {
-    grid-column: span 12;
-    min-width: 0;
-
-    @for $cols from 4 through 8 {
-      &--span-#{$cols} {
-        grid-column: span $cols;
-      }
-    }
-  }
-
-  &__card {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    height: 100%;
-    padding: clamp(1.1rem, 2.4vw, 1.75rem);
-    transition:
-      transform 0.5s var(--ease-out),
-      border-color var(--dur-med) ease;
+    gap: 0.4rem;
+    padding: 0.5rem 0;
+    font-size: var(--fs-body-sm);
+    font-weight: var(--fw-medium);
+    color: var(--text-primary);
+    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.35rem) / 0 1px no-repeat;
+    transition: background-size var(--dur-med) var(--ease-out);
 
     &:hover {
-      border-color: var(--border-strong);
+      background-size: 100% 1px;
     }
 
-    &:hover .skills__card-icon {
-      transform: rotate(-8deg) scale(1.08);
-      box-shadow: 0 0 30px -4px var(--glow-cyan);
+    @media (pointer: coarse) {
+      min-height: 44px;
+      align-items: center;
     }
   }
 
-  &__card-head {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1rem;
+  &__jump-count {
+    font-family: var(--font-mono);
+    font-size: var(--fs-tiny);
+    color: var(--skills-accent);
   }
 
-  &__card-icon {
-    display: grid;
-    place-items: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
-    color: var(--accent-secondary);
-    background:
-      linear-gradient(var(--surface-strong), var(--surface-strong)) padding-box,
-      var(--gradient-brand) border-box;
-    transition:
-      transform 0.5s var(--ease-spring),
-      box-shadow 0.5s var(--ease-out);
+  /* ---------- Categories ---------- */
+  &__body {
+    position: relative;
+    /* The giant's lens filter ends at this column's edge: listEdge() in GasGiant.tsx */
+    max-width: min(47rem, 58vw);
+
+    /* Dusk over the page's side of the sky, so stars don't sit in the text */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: -14rem;
+      left: calc(-1 * max(var(--gutter), 50vw - var(--max-width) / 2 + var(--gutter)));
+      z-index: -1;
+      width: calc(100% + 34vw);
+      background: linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--bg-primary) 74%, transparent) 45%,
+        transparent
+      );
+      mask-image: linear-gradient(transparent, #000 14rem calc(100% - 14rem), transparent);
+      pointer-events: none;
+    }
   }
 
-  &__card-titles {
-    display: grid;
-    gap: 0.45rem;
-    min-width: 0;
+  &__category {
+    padding-top: clamp(4rem, 12vh, 7.5rem);
   }
 
-  &__card-title {
-    font-family: var(--font-display);
-    font-size: var(--fs-h3);
-    font-weight: var(--fw-semibold);
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-  }
-
-  &__card-meta {
+  &__head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1.5rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--skills-line);
+  }
+
+  &__title {
+    font-family: var(--font-display);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-semibold);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    outline-offset: 0.5rem;
+
+    /* Only ever focused by the jump links: the page has just moved there */
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   &__count {
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-
-    b {
-      font-weight: var(--fw-bold);
-      color: var(--text-primary);
-    }
+    font-size: var(--fs-caption);
+    color: var(--text-secondary);
   }
 
-  /* The gauge shows the average on wider cards; the text takes over on phones */
-  &__avg {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  /* ---------- Average gauge ---------- */
-  &__gauge {
-    position: relative;
+  &__logo {
     display: grid;
     place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
 
     svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-      fill: none;
-      stroke-width: 3;
+      overflow: visible;
+    }
+
+    /* Logos drawn for white paper lose their black parts on dark */
+    [data-theme='dark'] & {
+      [fill='#252f3e'],
+      [fill='#1b1e2e'],
+      [fill='#1B1E2E'],
+      [fill='#252F3E'] {
+        fill: var(--text-primary);
+      }
     }
   }
 
-  &__gauge-track {
-    stroke: var(--border-color);
+  /* A black roundel needs an edge */
+  [data-theme='dark'] &__logo--black svg {
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--text-primary) 30%, transparent);
   }
 
-  &__gauge-arc {
-    stroke-linecap: round;
-    filter: drop-shadow(0 0 4px var(--glow-cyan));
+  [data-theme='dark'] &__logo--bare svg {
+    fill: var(--text-primary);
   }
 
-  &__gauge-stop {
-    &--start {
-      stop-color: var(--gradient-start);
-    }
-
-    &--end {
-      stop-color: var(--gradient-end);
-    }
-  }
-
-  &__gauge-value {
-    font-family: var(--font-display);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-bold);
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-  }
-
-  /* ---------- Skill tiles ---------- */
-  &__tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-    align-content: start;
-    gap: 0.6rem;
+  /* ---------- Full rows: the skills with the most behind them ---------- */
+  &__leads,
+  &__tail,
+  &__also-list,
+  &__links {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  &__tile-cell {
-    min-width: 0;
+  &__lead {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.1rem;
+    padding: 1.9rem 0 1.75rem;
+    border-bottom: 1px solid var(--skills-line);
+    scroll-margin-top: 8rem;
   }
 
-  &__tile {
-    position: relative;
-    display: grid;
-    grid-template:
-      'icon level' auto
-      'name name' 1fr
-      'meter meter' auto / auto minmax(0, 1fr);
-    gap: 0.65rem 0.5rem;
-    height: 100%;
-    padding: 0.8rem 0.8rem 0.85rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background: color-mix(in oklab, var(--bg-tertiary) 45%, transparent);
-    isolation: isolate;
-    overflow: hidden;
-    transition:
-      transform 0.45s var(--ease-out),
-      border-color var(--dur-med) ease,
-      background var(--dur-med) ease,
-      box-shadow 0.45s var(--ease-out);
+  &__lead-name {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.7vw, 2.125rem);
+    font-weight: var(--fw-semibold);
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
 
-    /* Soft glow that blooms behind the icon on hover */
+  &__facts {
+    display: flex;
+    gap: 1.4rem;
+  }
+
+  &__fact {
+    display: grid;
+    justify-items: end;
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+    color: var(--text-secondary);
+
+    b {
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      font-weight: var(--fw-semibold);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+  }
+
+  /* When it was in use: roles as lines, projects as marks */
+  &__strip {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.35rem 0 1.1rem;
+  }
+
+  &__strip-year {
+    font-family: var(--font-mono);
+    font-size: var(--fs-tiny);
+    color: var(--text-secondary);
+  }
+
+  &__strip-track {
+    position: relative;
+    flex: 1;
+    height: 0.75rem;
+
     &::before {
       content: '';
       position: absolute;
-      top: -30%;
-      left: -20%;
-      z-index: -1;
-      width: 90%;
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(circle, var(--glow-violet), transparent 65%);
-      opacity: 0;
-      transition: opacity var(--dur-med) ease;
+      inset: calc(50% - 0.5px) 0 auto;
+      height: 1px;
+      background: var(--skills-line);
     }
+  }
+
+  &__strip-role {
+    position: absolute;
+    top: calc(50% - 1px);
+    height: 2px;
+    border-radius: 1px;
+    background: color-mix(in oklab, var(--text-primary) 72%, transparent);
+  }
+
+  &__strip-projects {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    gap: 3px;
+    transform: translate(-50%, -50%);
+
+    i {
+      width: 3px;
+      height: 0.75rem;
+      border-radius: 1px;
+      background: var(--skills-accent);
+    }
+  }
+
+  /* ---------- What used it ---------- */
+  &__evidence {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  &__used {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    font-size: var(--fs-caption);
+    line-height: 1.5;
+  }
+
+  &__used-label {
+    padding: 0.2rem 0;
+    color: var(--text-secondary);
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.1rem;
+  }
+
+  &__link {
+    display: inline-block;
+    padding: 0.2rem 0;
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 28%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+    transition:
+      color var(--dur-fast) ease,
+      text-decoration-color var(--dur-fast) ease;
 
     &:hover {
-      transform: translateY(-4px);
-      border-color: color-mix(in oklab, var(--accent-primary) 50%, transparent);
-      background: var(--surface-hover);
-      box-shadow:
-        0 16px 30px -18px var(--glow-violet),
-        0 0 0 1px color-mix(in oklab, var(--accent-primary) 18%, transparent);
+      color: var(--skills-accent);
+      text-decoration-color: currentColor;
+    }
 
-      &::before {
-        opacity: 1;
-      }
+    @media (pointer: coarse) {
+      padding: 0.65rem 0;
+    }
+  }
 
-      .skills__tile-icon {
-        transform: scale(1.14) rotate(-8deg);
-      }
+  &__times {
+    color: var(--text-secondary);
+  }
 
-      .skills__tile-level {
-        color: var(--accent-secondary);
-      }
+  /* ---------- Compact entries: a project or role or a few ---------- */
+  &__tail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
 
-      .skills__meter-fill {
-        filter: brightness(1.25);
+  &__entry {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding: 1.1rem 0 1rem;
+    border-bottom: 1px solid var(--skills-line);
+
+    .skills__evidence {
+      grid-column: 2 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1rem;
+      margin-top: 0.15rem;
+    }
+
+    .skills__used {
+      display: contents;
+    }
+
+    .skills__links {
+      gap: 0 1rem;
+    }
+
+    .skills__link {
+      font-size: var(--fs-xs);
+      color: var(--text-secondary);
+
+      &:hover {
+        color: var(--skills-accent);
       }
     }
   }
 
-  &__tile-icon {
-    grid-area: icon;
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius-sm);
-    color: var(--text-primary);
-    background: color-mix(in oklab, var(--text-primary) 6%, transparent);
-    transition: transform 0.5s var(--ease-spring);
+  &__entry-name {
+    font-size: var(--fs-body);
+    font-weight: var(--fw-semibold);
+    line-height: 1.3;
   }
 
-  &__tile-level {
-    grid-area: level;
-    justify-self: end;
-    align-self: start;
+  &__entry-years {
     font-family: var(--font-mono);
     font-size: var(--fs-tiny);
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    transition: color var(--dur-fast) ease;
-
-    small {
-      font-size: 0.85em;
-      opacity: 0.7;
-    }
+    color: var(--text-secondary);
   }
 
-  &__tile-name {
-    grid-area: name;
-    align-self: end;
+  /* ---------- No project or role to point to ---------- */
+  &__also {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: baseline;
+    padding-top: 1.35rem;
     font-size: var(--fs-caption);
-    font-weight: var(--fw-medium);
-    line-height: 1.25;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
+    color: var(--text-secondary);
   }
 
-  &__meter {
-    grid-area: meter;
-    display: block;
-    height: 3px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in oklab, var(--text-primary) 10%, transparent);
-    overflow: hidden;
+  &__also-label {
+    font-size: inherit;
+    font-weight: var(--fw-regular);
   }
 
-  &__meter-fill {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--gradient-brand);
-    box-shadow: 0 0 10px var(--glow-cyan);
-    transform-origin: left center;
-    transition: filter var(--dur-fast) ease;
-  }
-}
+  &__also-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
 
-@media (max-width: 1000px) {
-  .skills__cell[class*='--span-'] {
-    grid-column: span 12;
-  }
-}
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
 
-@media (max-width: 520px) {
-  .skills__card-head {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .skills__card-icon {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  .skills__gauge {
-    display: none;
-  }
-
-  .skills__avg {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
-
-  .skills__tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  /* Compact tiles: icon on the left, name over the meter */
-  .skills__tile {
-    grid-template:
-      'icon name name' 1fr
-      'icon meter level' auto / auto minmax(0, 1fr) auto;
-    gap: 0.35rem 0.6rem;
-    align-items: center;
-    padding: 0.65rem 0.7rem;
-  }
-
-  .skills__tile-icon {
-    width: 2.25rem;
-    height: 2.25rem;
-
-    svg {
-      width: 22px;
-      height: 22px;
+    .skills__logo {
+      opacity: 0.8;
     }
   }
 
-  .skills__tile-name {
-    font-size: var(--fs-xs);
+  &__nav {
+    justify-content: flex-start;
   }
+}
 
-  .skills__tile-level {
-    align-self: center;
-    font-size: 0.625rem;
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .skills {
+    .page-head {
+      padding-top: 0;
+      margin-bottom: 1rem;
+    }
+
+    [data-world='off'] & .station-fallback {
+      top: calc(var(--header-h) + 1rem);
+      right: auto;
+      left: 50%;
+      width: 112vw;
+      margin-left: -56vw;
+    }
+
+    &__body {
+      max-width: none;
+    }
+
+    &__nav {
+      justify-content: center;
+    }
   }
+}
 
-  .skills__bands {
-    --band-tilt: -2.4deg;
+@media (max-width: 640px) {
+  .skills {
+    &__lead {
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 0.85rem;
+      padding: 1.6rem 0 1.4rem;
+    }
+
+    &__facts {
+      grid-column: 1 / -1;
+      gap: 1.75rem;
+      margin-top: 1.1rem;
+    }
+
+    &__fact {
+      justify-items: start;
+    }
+
+    &__tail {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__also {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+    }
   }
 }

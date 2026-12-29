@@ -27,9 +27,9 @@ const lookupAttribute = /^(id|name|form|autofocus|data-world.*)$/;
 
 /** Flying ahead: the copy rushes past the camera, drifting down as it climbs away */
 const rush: Keyframe[] = [
-  { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0px)' },
-  { opacity: 0.85, offset: 0.4 },
-  { opacity: 0, transform: 'translate3d(0, 3vh, 0) scale(1.15)', filter: 'blur(12px)' },
+  { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+  { opacity: 0.8, offset: 0.35 },
+  { opacity: 0, transform: 'translate3d(0, 2vh, 0) scale(1.08)' },
 ];
 const rushTiming: KeyframeAnimationOptions = {
   duration: 700,
@@ -42,16 +42,11 @@ const rushTiming: KeyframeAnimationOptions = {
  * (it swings left, the copy goes right), turning away in perspective
  */
 const swing = (side: number): Keyframe[] => [
-  {
-    opacity: 1,
-    transform: 'perspective(1400px) translate3d(0, 0, 0) rotateY(0deg)',
-    filter: 'blur(0px)',
-  },
+  { opacity: 1, transform: 'perspective(1400px) translate3d(0, 0, 0) rotateY(0deg)' },
   { opacity: 0.8, offset: 0.45 },
   {
     opacity: 0,
     transform: `perspective(1400px) translate3d(${side * 45}vw, 0, 0) rotateY(${side * -20}deg)`,
-    filter: 'blur(10px)',
   },
 ];
 const swingTiming: KeyframeAnimationOptions = {
@@ -195,6 +190,8 @@ export function snapshotPage(href?: string) {
 
   const root = document.createElement('div');
   root.className = 'page-ghost';
+  // It leaves in its own station's colours, not the next one's
+  if (shown) root.dataset.station = shown;
   root.setAttribute('aria-hidden', 'true');
   root.inert = true;
   const copies = parts.map(({ el, rect }) => {

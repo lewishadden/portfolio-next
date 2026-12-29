@@ -1,0 +1,143 @@
+.xray {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  color: var(--text-primary);
+
+  --xray-paper: #08213f;
+
+  [data-theme='light'] & {
+    --xray-paper: #f2efe6;
+  }
+
+  &__notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each note hangs off its point by a drawn leader line */
+  &__note {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transition: opacity 0.4s ease 0.5s;
+
+    &[data-shown='true'] {
+      opacity: 1;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 7px;
+      height: 7px;
+      border: 1px solid currentcolor;
+      border-radius: 50%;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 56px;
+      height: 1px;
+      background: currentcolor;
+      opacity: 0.7;
+    }
+
+    /* On its own patch of paper, so the drawing never runs through the words */
+    div {
+      position: absolute;
+      top: -1.1rem;
+      width: 15.5rem;
+      padding: 0.5rem 0.8rem 0.65rem;
+      background: var(--xray-paper);
+    }
+
+    b,
+    span {
+      display: block;
+    }
+
+    b {
+      font-size: var(--fs-body-sm);
+    }
+
+    span {
+      margin-top: 0.15rem;
+      font-size: var(--fs-xs);
+      line-height: 1.45;
+      text-wrap: pretty;
+    }
+
+    &--right {
+      &::after {
+        left: 6px;
+      }
+
+      div {
+        left: 62px;
+      }
+    }
+
+    &--left {
+      &::after {
+        right: 6px;
+      }
+
+      div {
+        right: 62px;
+        text-align: right;
+      }
+    }
+  }
+
+  &__block {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 1.4rem;
+    padding: 0 0 0 1rem;
+    background: var(--xray-paper);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__close {
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 1px solid currentcolor;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    kbd {
+      margin-left: 0.6rem;
+      font: inherit;
+      opacity: 0.7;
+    }
+  }
+
+  @media (max-width: 899px) {
+    &__block {
+      right: 16px;
+      left: 16px;
+      justify-content: space-between;
+    }
+  }
+}
+
+/* While it is up the roam button gives way to the title block */
+html[data-world-xray='on'] .roam-fab {
+  visibility: hidden;
+}
