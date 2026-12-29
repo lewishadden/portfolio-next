@@ -1,567 +1,487 @@
 /* =============================================================
-   Experience — a lit rail down the left, one glass card per role.
-   The right of the viewport stays open for the 3D beam.
+   Experience: one entry per employer, newest first. Big names, dates
+   set as figures, hairlines; straight on the sky. The right of the
+   view belongs to the tower (ExperienceStation), a module per role.
    ============================================================= */
 .xp {
-  --node: 3.25rem;
-  --node-top: 1.1rem;
-  --lane: clamp(1rem, 2.4vw, 1.75rem);
+  --tone: var(--accent-station, var(--status-ok));
+  --tone-text: var(--accent-station-text, var(--status-ok));
+  --dates: 9rem;
 
-  /* Cards slide in from the right; never let that widen the page */
-  overflow-x: clip;
-
-  /* ---------- Header readout ---------- */
-  &__stats {
+  /* ---------- Under the title ---------- */
+  &__totals {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
+    gap: 1.25rem clamp(1.75rem, 3.4vw, 3rem);
+    margin: 0.75rem 0 0;
 
-  &__stat {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    padding: 0.45rem 0.9rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    > div {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+      gap: 0.35rem;
+    }
 
-    b {
-      font-family: var(--font-display);
+    dt {
+      max-width: 9.5rem;
       font-size: var(--fs-caption);
-      font-weight: var(--fw-semibold);
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+
+    dd {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.25rem, 4vw, 3.25rem);
+      font-weight: var(--fw-display, var(--fw-bold));
+      line-height: 1;
+      letter-spacing: -0.05em;
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  /* ---------- Timeline ---------- */
-  &__timeline {
-    position: relative;
-    max-width: min(46rem, 100%);
+  &__replay {
+    justify-self: start;
+    margin-top: 0.5rem;
   }
 
-  &__rail {
-    position: absolute;
-    top: calc(var(--node-top) + var(--node) / 2);
-    bottom: 1.5rem;
-    left: calc(var(--node) / 2);
-    width: 2px;
-    margin-left: -1px;
-    border-radius: 2px;
-    background: linear-gradient(
-      180deg,
-      var(--border-strong),
-      var(--border-color) 85%,
-      color-mix(in oklab, var(--status-ok) 40%, transparent)
-    );
-  }
-
-  &__rail-fill {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    transform-origin: 50% 0;
-    background: linear-gradient(
-      180deg,
-      var(--gradient-start),
-      var(--gradient-mid) 55%,
-      var(--gradient-end)
-    );
-    box-shadow:
-      0 0 10px var(--glow-violet),
-      0 0 22px var(--glow-cyan);
-  }
-
-  /* Glowing head that rides the edge of the fill */
-  &__rail-comet {
-    position: absolute;
-    left: 50%;
-    width: 10px;
-    height: 10px;
-    margin: -5px 0 0 -5px;
-    border-radius: 50%;
-    background: var(--accent-secondary);
-    box-shadow:
-      0 0 0 4px color-mix(in oklab, var(--accent-secondary) 22%, transparent),
-      0 0 22px 6px var(--glow-cyan);
-
-    &::before {
-      content: '';
-      position: absolute;
-      bottom: 50%;
-      left: 50%;
-      width: 2px;
-      height: 90px;
-      margin-left: -1px;
-      background: linear-gradient(180deg, transparent, var(--accent-secondary));
-      filter: blur(1px);
-    }
-  }
-
+  /* ---------- Employers ---------- */
   &__list {
     display: grid;
-    gap: clamp(1.75rem, 5vh, 3rem);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: clamp(7rem, 26svh, 14rem);
+    max-width: min(43rem, 54vw);
   }
 
-  &__item {
-    position: relative;
-    display: grid;
-    grid-template-columns: var(--node) minmax(0, 1fr);
-    column-gap: var(--lane);
-    align-items: start;
-  }
-
-  /* ---------- Node on the rail ---------- */
-  &__node {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: var(--node);
-    height: var(--node);
-    margin-top: var(--node-top);
-
-    /* Connector reaching out to the card */
-    &::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: calc(100% + 4px);
-      width: calc(var(--lane) - 4px);
-      height: 1px;
-      background: linear-gradient(90deg, var(--accent-secondary), transparent);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.7s var(--ease-out) 0.15s;
-    }
-  }
-
-  &__node-orbit {
-    position: absolute;
-    inset: 0;
-    border: 1px dashed var(--border-strong);
-    border-radius: 50%;
-    animation: xp-orbit 8s linear infinite paused;
-    transition: border-color var(--dur-slow) ease;
-  }
-
-  &__node-sat {
-    position: absolute;
-    top: -3px;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    border-radius: 50%;
-    background: var(--accent-secondary);
-    box-shadow: 0 0 10px var(--accent-secondary);
-    opacity: 0;
-    transition: opacity var(--dur-slow) ease;
-  }
-
-  &__node-core {
-    display: grid;
-    place-items: center;
-    width: calc(var(--node) - 12px);
-    height: calc(var(--node) - 12px);
-    border: 1px solid var(--border-strong);
-    border-radius: 50%;
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    font-weight: var(--fw-bold);
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    background: var(--surface-strong);
-    transition:
-      color var(--dur-slow) ease,
-      background var(--dur-slow) ease,
-      border-color var(--dur-slow) ease,
-      box-shadow var(--dur-slow) var(--ease-out),
-      transform var(--dur-slow) var(--ease-spring);
-  }
-
-  &__item--lit {
-    .xp__node::after {
-      transform: scaleX(1);
-    }
-
-    .xp__node-orbit {
-      border-color: color-mix(in oklab, var(--accent-secondary) 65%, transparent);
-      animation-play-state: running;
-    }
-
-    .xp__node-sat {
-      opacity: 1;
-    }
-
-    .xp__node-core {
-      color: var(--accent-contrast);
-      border-color: transparent;
-      background: var(--gradient-brand);
-      box-shadow:
-        0 0 0 4px color-mix(in oklab, var(--accent-primary) 16%, transparent),
-        0 0 26px 2px var(--glow-violet);
-      transform: scale(1.06);
-    }
-  }
-
-  /* ---------- Card ---------- */
-  &__card-wrap {
-    min-width: 0;
-  }
-
-  &__card {
+  &__employer-head {
     display: grid;
     gap: 0.9rem;
-    padding: clamp(1.25rem, 3vw, 2rem);
-    transition:
-      transform 0.5s var(--ease-out),
-      border-color var(--dur-med) ease,
-      box-shadow var(--dur-med) ease;
-
-    &:hover {
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-card), var(--shadow-glow);
-    }
-
-    &:hover .xp__patch {
-      transform: rotate(0deg) scale(1.04);
-    }
   }
 
-  /* Mission patch (MissionPatch): numbered, counting down to the first role,
-     sewn on a little crooked and straightened on hover */
-  &__patch {
-    --patch: var(--accent-primary);
-
-    position: absolute;
-    top: 0.75rem;
-    right: 0.9rem;
-    width: clamp(4.5rem, 7vw, 5.75rem);
-    height: auto;
-    overflow: visible;
-    pointer-events: none;
-    transform: rotate(-9deg);
-    transition: transform var(--dur-slow) var(--ease-spring);
-
-    &--1 {
-      --patch: var(--accent-secondary);
-    }
-
-    &--2 {
-      --patch: var(--accent-tertiary);
-    }
-
-    &--3 {
-      --patch: #f59e0b;
-    }
-
-    &--4 {
-      --patch: var(--status-ok);
-    }
-  }
-
-  &__patch-rim {
-    fill: color-mix(in oklab, var(--patch) 14%, var(--bg-secondary, var(--bg-primary)));
-    stroke: var(--patch);
-    stroke-width: 3;
-  }
-
-  &__patch-stitch {
-    fill: none;
-    stroke: color-mix(in oklab, var(--patch) 70%, transparent);
-    stroke-dasharray: 2.4 2.2;
-    stroke-width: 1;
-  }
-
-  &__patch-field {
-    fill: color-mix(in oklab, var(--bg-primary) 75%, var(--patch));
-    stroke: color-mix(in oklab, var(--patch) 50%, transparent);
-    stroke-width: 1;
-  }
-
-  &__patch-planet {
-    fill: color-mix(in oklab, var(--patch) 55%, var(--bg-primary));
-  }
-
-  &__patch-orbit {
-    fill: none;
-    stroke: var(--text-primary);
-    stroke-opacity: 0.6;
-    stroke-width: 1;
-  }
-
-  &__patch-sat,
-  &__patch-star {
-    fill: var(--text-primary);
-  }
-
-  &__patch-initials {
+  &__name {
+    margin-left: -0.05em;
     font-family: var(--font-display);
-    font-size: 13px;
-    font-weight: var(--fw-bold);
-    letter-spacing: -0.02em;
-    fill: var(--text-primary);
-  }
-
-  &__patch-ring {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.14em;
-    fill: var(--text-primary);
-  }
-
-  &__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.9rem;
-    padding-right: 6.5rem;
-  }
-
-  &__date {
-    color: var(--text-primary);
-    border-color: color-mix(in oklab, var(--accent-secondary) 40%, transparent);
-    background: color-mix(in oklab, var(--accent-secondary) 10%, transparent);
-
-    svg {
-      color: var(--accent-secondary);
-    }
-  }
-
-  &__duration {
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  &__role {
-    padding-right: 5rem;
-    font-family: var(--font-display);
-    font-size: clamp(1.25rem, 2.3vw, 1.625rem);
-    font-weight: var(--fw-semibold);
-    line-height: 1.2;
-    letter-spacing: -0.03em;
+    font-size: clamp(2.5rem, 5.4vw, 5rem);
+    font-weight: var(--fw-display, var(--fw-bold));
+    line-height: 0.98;
+    letter-spacing: -0.05em;
     text-wrap: balance;
   }
 
-  &__company {
-    display: inline-flex;
+  &__span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Promotions: a flight of steps, first role to last ---------- */
+  &__ladder {
+    --rise: 3.1rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: end;
+    margin-top: 2.25rem;
+  }
+
+  &__rung {
+    height: calc(7.5rem + var(--level) * var(--rise));
+
+    /* Tread, and the riser up from the step before */
+    border-top: 2px solid var(--tone);
+    border-left: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+    background: linear-gradient(
+      color-mix(in srgb, var(--tone) calc(5% + var(--level) * 4%), transparent),
+      transparent 88%
+    );
+
+    a {
+      display: grid;
+      align-content: start;
+      gap: 0.35rem;
+      height: 100%;
+      padding: 0.8rem 0.75rem 0;
+    }
+
+    &:last-child .xp__rung-title {
+      color: var(--text-primary);
+    }
+
+    a:hover .xp__rung-title {
+      color: var(--text-primary);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.25em;
+    }
+  }
+
+  &__rung-title {
+    font-size: var(--fs-body-sm);
+    font-weight: var(--fw-medium);
+    line-height: 1.3;
+    color: var(--text-secondary);
+    text-wrap: balance;
+  }
+
+  &__rung-date {
+    font-size: var(--fs-caption);
+    color: var(--tone-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Roles ---------- */
+  &__posts {
+    margin-top: 2.25rem;
+  }
+
+  &__post {
+    display: grid;
+    grid-template-columns: var(--dates) minmax(0, 1fr);
+    gap: 1rem clamp(1.25rem, 2.4vw, 2.25rem);
+    padding: 1.75rem 0 clamp(3rem, 9svh, 5rem);
+    border-top: 1px solid var(--border-strong);
+    scroll-margin-top: calc(var(--header-h) + 2rem);
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  &__when {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    font-size: var(--fs-caption);
+    line-height: 1.4;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__from {
+    display: grid;
+    color: var(--text-primary);
+  }
+
+  &__month {
+    font-size: var(--fs-body-sm);
+    color: var(--tone-text);
+  }
+
+  &__year {
+    margin-left: -0.04em;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 2.7vw, 2.35rem);
+    font-weight: var(--fw-display, var(--fw-bold));
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+  }
+
+  &__to {
+    display: grid;
+  }
+
+  &__length {
+    white-space: nowrap;
+  }
+
+  &__role {
+    font-size: clamp(1.3rem, 1.9vw, 1.6rem);
+    font-weight: var(--fw-semibold);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+
+    /* Focused only to say where a stopped replay has put the page */
+    &:focus-visible {
+      outline-width: 1px;
+      outline-offset: 0.4rem;
+    }
+  }
+
+  &__promoted {
+    display: flex;
     align-items: center;
     gap: 0.45rem;
-    margin-top: -0.4rem;
-    font-weight: var(--fw-semibold);
-    color: var(--accent-secondary);
+    margin-top: 0.45rem;
+    font-size: var(--fs-body-sm);
+    color: var(--tone-text);
 
     svg {
-      opacity: 0.85;
+      flex-shrink: 0;
     }
   }
 
   &__desc {
-    max-width: 62ch;
-    font-size: var(--fs-body-sm);
-    line-height: 1.7;
+    margin-top: 0.9rem;
     color: var(--text-secondary);
+    line-height: 1.65;
     text-wrap: pretty;
   }
 
-  &__stack,
-  &__also-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   &__stack {
-    margin-top: 0.2rem;
-  }
-
-  &__chip {
-    color: var(--text-primary);
-    border-color: color-mix(in oklab, var(--accent-primary) 38%, transparent);
-    background: color-mix(in oklab, var(--accent-primary) 11%, transparent);
-    transition:
-      border-color var(--dur-fast) ease,
-      box-shadow var(--dur-med) var(--ease-out),
-      background var(--dur-fast) ease;
-
-    &:hover {
-      border-color: var(--accent-primary);
-      background: color-mix(in oklab, var(--accent-primary) 18%, transparent);
-      box-shadow: 0 0 18px -4px var(--glow-violet);
-    }
-
-    &--minor {
-      padding: 0.2rem 0.6rem;
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      border-color: var(--border-color);
-      border-style: dashed;
-      background: transparent;
-
-      &:hover {
-        color: var(--text-secondary);
-        border-color: var(--border-strong);
-        background: transparent;
-        box-shadow: none;
-      }
-    }
-  }
-
-  &__also {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding-top: 0.9rem;
-    border-top: 1px dashed var(--border-color);
-  }
-
-  &__also-label {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 0.3rem;
-    padding-top: 0.25rem;
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    letter-spacing: var(--tr-label);
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  /* ---------- End of the line ---------- */
-  &__end {
     display: grid;
-    grid-template-columns: var(--node) minmax(0, 1fr);
-    column-gap: var(--lane);
-    align-items: center;
-    min-height: 3rem;
-    margin-top: clamp(1.75rem, 5vh, 3rem);
+    gap: 0.35rem;
+    margin-top: 1.1rem;
+    font-size: var(--fs-caption);
+    line-height: 1.6;
   }
 
-  &__end-node {
-    position: relative;
-    justify-self: center;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--status-ok);
-    box-shadow: 0 0 14px 2px var(--status-ok);
-
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border: 1px solid var(--status-ok);
-      border-radius: 50%;
-      animation: xp-ping 2.6s var(--ease-out) infinite;
-    }
-
-    &::after {
-      animation-delay: 1.3s;
-    }
-  }
-
-  &__end-text {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+  &__tech {
     color: var(--text-secondary);
 
-    b {
-      font-weight: var(--fw-bold);
-      color: var(--status-ok);
+    li {
+      display: inline;
+
+      &:not(:last-child)::after {
+        content: ', ';
+      }
+    }
+
+    &--main {
+      font-weight: var(--fw-medium);
+      color: var(--text-primary);
     }
   }
 }
 
-@keyframes xp-orbit {
-  to {
-    transform: rotate(360deg);
-  }
+/* The replay needs the 3D scene up and drawing */
+html:not(:has(.world--ready)) .xp__replay {
+  visibility: hidden;
 }
 
-@keyframes xp-ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
+/* Narrow: the tower stands above the title, then beside the reading */
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .xp {
+    &__list {
+      gap: 38svh;
+      max-width: 40rem;
+    }
 
-  100% {
-    transform: scale(3.4);
-    opacity: 0;
-  }
-}
+    /* The tower is behind the copy here rather than beside it: each entry
+       brings its own shade, and the scene shows again between them */
+    &__employer {
+      position: relative;
 
-/* Keep the timeline (and its next-page links) in the left ~60% so the 3D
-   beam on the right stays clear */
-@media (min-width: 900px) and (min-aspect-ratio: 11 / 10) {
-  .xp__timeline {
-    max-width: min(46rem, 58vw);
-  }
-
-  .xp .page-nav {
-    justify-content: flex-start;
-    padding-left: calc(var(--node) + var(--lane));
+      &::before {
+        content: '';
+        position: absolute;
+        inset: -5rem calc(-1 * var(--gutter));
+        z-index: -1;
+        background: linear-gradient(
+          transparent,
+          var(--shade, var(--bg-primary)) 5rem,
+          var(--shade, var(--bg-primary)) calc(100% - 5rem),
+          transparent
+        );
+        opacity: 0.8;
+        pointer-events: none;
+      }
+    }
   }
 }
 
 @media (max-width: 640px) {
   .xp {
-    --node: 2.75rem;
-    --node-top: 0.95rem;
-    --lane: 0.85rem;
+    &__ladder {
+      --rise: 2.2rem;
+    }
+
+    &__rung {
+      height: calc(6.6rem + var(--level) * var(--rise));
+
+      a {
+        padding: 0.6rem 0.3rem 0 0.4rem;
+      }
+    }
+
+    &__rung-title {
+      font-size: 0.8125rem;
+      line-height: 1.25;
+      hyphens: manual;
+    }
+
+    &__rung-date {
+      font-size: 0.75rem;
+    }
+
+    &__post {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    &__when {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.25rem 1rem;
+    }
+
+    &__from {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+
+    &__to {
+      display: flex;
+      gap: 0.75rem;
+    }
+  }
+}
+
+/* =============================================================
+   Replay the climb: the page steps aside for the tower, and each
+   role's year and title come up as the camera passes its module
+   ============================================================= */
+html[data-climb] {
+  #main-content,
+  .footer {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+#main-content:has(.xp) {
+  transition: opacity 0.6s ease;
+}
+
+.climb {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  animation: climb-in 0.8s ease 0.25s both;
+
+  &__stage {
+    position: absolute;
+    top: 50%;
+    left: max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter)));
+    width: min(44rem, 52vw);
   }
 
-  .xp__node-core {
-    width: calc(var(--node) - 10px);
-    height: calc(var(--node) - 10px);
-    font-size: 0.5625rem;
+  /* Each comes up from below as its module does, and leaves the way the camera left it */
+  &__title {
+    position: absolute;
+    left: 0;
+    display: grid;
+    width: 100%;
+    opacity: 0;
+    transform: translateY(calc(-50% - 3.5rem));
+    transition:
+      opacity 0.35s ease,
+      transform 0.7s var(--ease-out);
+
+    &--past {
+      transform: translateY(calc(-50% + 3.5rem));
+    }
+
+    &--on {
+      opacity: 1;
+      transform: translateY(-50%);
+      transition:
+        opacity 0.5s ease 0.12s,
+        transform 0.9s var(--ease-out) 0.05s;
+    }
+
+    &--start {
+      font-size: var(--fs-body-lg);
+      color: var(--text-secondary);
+    }
   }
 
-  .xp__meta {
-    padding-right: 4.25rem;
+  &--still &__title {
+    transition: none;
+    transform: translateY(-50%);
   }
 
-  .xp__role {
-    padding-right: 3rem;
+  &__year {
+    margin-left: -0.05em;
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 14vw, 13rem);
+    font-weight: var(--fw-display, var(--fw-bold));
+    line-height: 0.95;
+    letter-spacing: -0.07em;
+    font-variant-numeric: tabular-nums;
   }
 
-  .xp__patch {
-    top: 0.6rem;
-    right: 0.6rem;
-    width: 3.75rem;
+  &__role {
+    margin-top: 1.1rem;
+    font-size: clamp(1.4rem, 2.6vw, 2.25rem);
+    font-weight: var(--fw-medium);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
-  .xp__also {
-    flex-direction: column;
-    gap: 0.5rem;
+  &__company {
+    margin-top: 0.4rem;
+    font-size: var(--fs-body-lg);
+    color: var(--accent-station-text, var(--text-secondary));
   }
 
-  .xp__also-label {
-    padding-top: 0;
+  /* How far up: a rule for each role, filling from the foot */
+  &__levels {
+    position: absolute;
+    top: 50%;
+    right: var(--gutter);
+    display: grid;
+    gap: 0.4rem;
+    transform: translateY(-50%);
+
+    li {
+      width: 1.4rem;
+      height: 2px;
+      background: var(--border-strong);
+      transition: background-color 0.4s ease;
+    }
+
+    .climb__level--done {
+      background: var(--accent-station, var(--text-primary));
+    }
+  }
+
+  &__hint {
+    position: absolute;
+    bottom: 2rem;
+    left: max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter)));
+    font-size: var(--fs-caption);
+    color: var(--text-secondary);
+  }
+}
+
+@keyframes climb-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Narrow: the tower has the screen, the titles its foot */
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .climb {
+    &__stage {
+      top: auto;
+      bottom: 11.5rem;
+      width: calc(100vw - 2 * var(--gutter));
+    }
+
+    &__title {
+      top: auto;
+      bottom: -5.5rem;
+      transform: translateY(-2rem);
+
+      &--past {
+        transform: translateY(2rem);
+      }
+
+      &--on {
+        transform: none;
+      }
+    }
+
+    &--still &__title {
+      transform: none;
+    }
   }
 }

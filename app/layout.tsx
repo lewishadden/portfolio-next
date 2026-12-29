@@ -82,7 +82,7 @@ const worldContent: WorldContent = {
   film: content.home.film.map((act) => act.slug),
   skills: content.skills.icons.map((s) => ({ name: s.name, icon: s.class, category: s.category })),
   categories: content.skills.categories.map((c) => c.categoryKey),
-  roles: content.experience.items.map(({ title, company }) => ({ title, company })),
+  roles: content.experience.items.map(({ title, company, years }) => ({ title, company, years })),
   tour: fillCounts(content.tour.stops),
   cv: { url: content.about.cta.primary.url, name: content.about.cv.download },
 };

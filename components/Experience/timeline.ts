@@ -28,8 +28,14 @@ const toMonthIndex = (value: string): number | null => {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** Normalises the separator to a spaced en dash: "Jan 2025 – Jun 2026" */
-export const formatRange = (years: string) => splitRange(years).join(' – ');
+/** Inclusive, as LinkedIn counts: { short: "1 yr 6 mos", long: "1 year 6 months" } */
+const describeMonths = (total: number) => {
+  const y = Math.floor(total / 12);
+  const mo = total % 12;
+  const short = [y && plural(y, 'yr'), mo && plural(mo, 'mo')].filter(Boolean).join(' ');
+  const long = [y && plural(y, 'year'), mo && plural(mo, 'month')].filter(Boolean).join(' ');
+  return { short, long };
+};
 
 /**
  * Inclusive length of a role, e.g. { short: "1 yr 6 mos", long: "1 year 6 months" }.
@@ -42,28 +48,79 @@ export const roleDuration = (years: string): { short: string; long: string } | n
   const end = toMonthIndex(to);
   if (start === null || end === null || end < start) return null;
 
-  const total = end - start + 1;
-  const y = Math.floor(total / 12);
-  const mo = total % 12;
-  const short = [y && plural(y, 'yr'), mo && plural(mo, 'mo')].filter(Boolean).join(' ');
-  const long = [y && plural(y, 'year'), mo && plural(mo, 'month')].filter(Boolean).join(' ');
-  return { short, long };
+  return describeMonths(end - start + 1);
 };
 
-/** Short monogram for the timeline node: an acronym-style first word, else initials */
-export const companyInitials = (company: string) => {
-  const words = company.split(/\s+/).filter(Boolean);
-  const first = words[0] ?? '';
-  if (/^[A-Z0-9&]{2,4}$/.test(first)) return first;
-  return words
-    .slice(0, 3)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase();
+/** A role's start or end in parts: "Jan 2025" → { month: "Jan", year: "2025", iso: "2025-01" } */
+export const roleEnds = (years: string) =>
+  splitRange(years).map((text) => {
+    const [month = '', year = ''] = text.split(/\s+/);
+    const at = monthNames.indexOf(month.slice(0, 3).toLowerCase()) + 1;
+    return { text, month, year, iso: at ? `${year}-${String(at).padStart(2, '0')}` : year };
+  });
+
+export interface EmployerRole {
+  item: ExperienceItem;
+  /** Position from the top of the whole timeline: the role's module on the 3D tower */
+  index: number;
+  /** The title it was a step up from: same employer, starting the month the last one ended */
+  promotedFrom?: string;
+}
+
+export interface Employer {
+  company: string;
+  /** Newest first */
+  roles: EmployerRole[];
+  /** Their whole time there, "Jan 2018 - Jul 2022" */
+  years: string;
+}
+
+/** Gathers the timeline (newest first) into one entry per employer */
+export const byEmployer = (items: ExperienceItem[]): Employer[] => {
+  const employers: Employer[] = [];
+  items.forEach((item, index) => {
+    const previous = items[index + 1];
+    const handedOver =
+      previous?.company === item.company &&
+      splitRange(previous.years)[1] === splitRange(item.years)[0];
+    const role: EmployerRole = {
+      item,
+      index,
+      promotedFrom: handedOver ? previous.title : undefined,
+    };
+    const current = employers.at(-1);
+    if (current?.company === item.company) current.roles.push(role);
+    else employers.push({ company: item.company, roles: [role], years: item.years });
+  });
+  return employers.map((employer) => {
+    const from = splitRange(employer.roles.at(-1)!.item.years)[0];
+    const to = splitRange(employer.roles[0].item.years)[1];
+    return { ...employer, years: `${from} - ${to}` };
+  });
 };
 
-/** Earliest four-digit year mentioned across every role */
-export const firstYear = (items: ExperienceItem[]) => {
-  const years = items.flatMap((item) => (item.years.match(/\d{4}/g) ?? []).map(Number));
-  return years.length ? Math.min(...years) : null;
+/**
+ * Whole years from the first role's first month to `until` (an ISO date),
+ * counted from the timeline itself
+ */
+export const yearsSinceStart = (items: ExperienceItem[], until: string) => {
+  const starts = items.map((item) => splitRange(item.years)[0]);
+  const [first] = starts
+    .map((text) => ({ text, at: toMonthIndex(text) }))
+    .filter((start): start is { text: string; at: number } => start.at !== null)
+    .sort((a, b) => a.at - b.at);
+  if (!first) return null;
+  const [year, month] = until.split('-').map(Number);
+  return { years: Math.floor((year * 12 + month - first.at) / 12), since: longMonth(first.text) };
+};
+
+/** "Jan 2018" → "January 2018" */
+export const longMonth = (text: string) => {
+  const at = toMonthIndex(text);
+  if (at === null) return text;
+  return new Date(Date.UTC(Math.floor(at / 12), at % 12)).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 };

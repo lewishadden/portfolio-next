@@ -31,10 +31,3 @@ test('every page says which station it is docked at', async ({ page }) => {
     await expect(page.locator('.station-readout').first()).toContainText(/Docked at the /);
   }
 });
-
-test('every role on the experience page wears its mission patch', async ({ page }) => {
-  await openHydrated(page, '/experience');
-  const roles = page.locator('.xp__list > li');
-  await expect(page.locator('.xp__patch')).toHaveCount(await roles.count());
-  await expect(page.locator('.xp__patch').first()).toContainText('MISSION');
-});

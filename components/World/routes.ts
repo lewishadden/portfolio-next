@@ -45,7 +45,7 @@ export const stationPaths: Record<StationKey, string> = {
 export const stationNames: Record<StationKey, { page: string; craft: string }> = {
   home: { page: 'Home', craft: 'Gateway hub' },
   about: { page: 'About', craft: 'Crew habitat' },
-  experience: { page: 'Experience', craft: 'Tether array' },
+  experience: { page: 'Experience', craft: 'Ascent tower' },
   projects: { page: 'Projects', craft: 'Fabrication yard' },
   skills: { page: 'Skills', craft: 'Research outpost' },
   contact: { page: 'Contact', craft: 'Comms array' },
@@ -65,12 +65,11 @@ export function stationForPath(pathname: string): StationKey {
 
 /** GLB each station loads (optimised with scripts/optimize-models.mjs) */
 export const stationModels: Partial<Record<StationKey, string>> = {
-  experience: '/static/models/satellite.glb',
   contact: '/static/models/rocket.glb',
 };
 
 /** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
-export type Hero = 'astronaut' | 'gate' | 'asteroid';
+export type Hero = 'astronaut' | 'gate' | 'asteroid' | 'satellite' | 'module-data' | 'module-power';
 export const heroUrl = (hero: Hero, lite: boolean) =>
   `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
 
@@ -78,6 +77,7 @@ export const heroUrl = (hero: Hero, lite: boolean) =>
 const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
   home: ['astronaut', 'gate'],
   about: ['astronaut'],
+  experience: ['module-power', 'module-data', 'satellite'],
   lost: ['astronaut'],
 };
 

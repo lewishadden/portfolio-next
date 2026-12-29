@@ -19,6 +19,7 @@ import { standBy } from './power';
 import { liveScreen } from './liveScreen';
 import { applyShake } from './shake';
 import { baseFov, stationCamera, stationKeys, stationPositions } from './stations';
+import { stepTower } from './tower';
 import { worldMode } from './worldMode';
 import { emitFlight, worldStore } from './worldStore';
 
@@ -136,6 +137,7 @@ export function CameraRig({
       easing.damp(rig, 'screens', screensTarget, 0.14, dt);
     }
 
+    stepTower(dt, reducedMotion || retarget || rig.flight !== null || station !== 'experience');
     stationCamera(station, rig.progress, rig.screens, size.width, size.height, target, look);
     origin.fromArray(stationPositions[station]);
     target.add(origin);
