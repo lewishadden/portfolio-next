@@ -77,7 +77,7 @@ let narrow = false;
 const overview = (top: number): TowerShot =>
   narrow
     ? { y: top - 2.2, distance: 15.5, pitch: 0.34, yaw: 0.1 }
-    : { y: top - 4.8, distance: 24, pitch: 0.4, yaw: 0.1 };
+    : { y: top - 3.6, distance: 19.5, pitch: 0.38, yaw: 0.1 };
 /** Its foot, looking up: where the climb starts, and the page ends */
 const fromTheFoot = (foot: number): TowerShot => ({
   y: foot + 8,

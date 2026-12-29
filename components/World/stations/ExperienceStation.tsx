@@ -123,8 +123,8 @@ function kitFor(company: number, level: number, levels: number, lite: boolean) {
   switch (company % liveries.length) {
     case 1:
       // Radiators, folded out behind
-      parts.push(at(radiator(1.55, 1.15, 3), -0.72, 0.95, -0.62, 2.45, 0.05));
-      parts.push(at(radiator(1.55, 1.15, 3), -0.72, -0.75, -0.62, 2.45, -0.03));
+      parts.push(at(radiator(1.2, 1.15, 3), -0.72, 0.95, -0.62, 2.45, 0.05));
+      parts.push(at(radiator(1.2, 1.15, 3), -0.72, -0.75, -0.62, 2.45, -0.03));
       break;
     case 2:
       if (level === levels) parts.push(at(aerials(), 0.25, 1.95, 0.55));
