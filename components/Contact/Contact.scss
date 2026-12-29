@@ -1,153 +1,40 @@
+/* The Earth's still, when 3D is off, has air of its own: no coloured glow round it */
+[data-world='off'] .contact .station-fallback {
+  filter: none;
+}
+
+/* One quiet column on the left; the Earth has the rest of the screen */
 .contact {
-  &__grid {
+  /* ---------- In the page head: the address, set large ---------- */
+  &__lead {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: clamp(1.5rem, 4vw, 3.5rem);
-    align-items: start;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
   }
 
-  /* ---------- Side column ---------- */
-  &__side {
-    display: grid;
-    gap: 1.75rem;
-  }
-
-  &__intro {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  &__intro-title {
+  &__email {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
     font-family: var(--font-display);
-    font-size: var(--fs-h2);
-    font-weight: var(--fw-bold);
-    letter-spacing: var(--tr-display);
-    line-height: var(--lh-tight);
-  }
+    font-size: clamp(1.0625rem, 2.1vw, 1.5rem);
+    font-weight: var(--fw-semibold);
+    letter-spacing: -0.02em;
 
-  &__intro-text {
-    font-size: var(--fs-body-lg);
-    color: var(--text-secondary);
-  }
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      text-decoration: underline;
+      text-decoration-color: color-mix(in oklab, currentcolor 35%, transparent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.3em;
+      transition: text-decoration-color var(--dur-fast) ease;
 
-  &__sla {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    justify-self: start;
-    margin-top: 0.4rem;
-    padding: 0.4rem 0.9rem 0.4rem 0.7rem;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--status-ok-br);
-    background: var(--status-ok-bg);
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    color: var(--text-primary);
-  }
-
-  &__sla-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--status-ok);
-    box-shadow: 0 0 10px var(--status-ok);
-    animation: caret 1.6s ease-in-out infinite;
-  }
-
-  &__list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
-  &__card-cell {
-    min-width: 0;
-
-    /* Email is the primary channel — give it the full row */
-    &:first-child {
-      grid-column: 1 / -1;
+      &:hover {
+        text-decoration-color: currentcolor;
+      }
     }
-  }
-
-  &__card {
-    display: flex;
-    align-items: stretch;
-    height: 100%;
-    border-radius: var(--radius-md);
-    transition:
-      transform 0.4s var(--ease-out),
-      border-color var(--dur-med) ease;
-
-    &:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-strong);
-    }
-
-    &:hover .contact__card-icon {
-      transform: rotate(-8deg) scale(1.08);
-      box-shadow: 0 0 22px -4px var(--glow-cyan);
-    }
-
-    &:hover .contact__card-arrow {
-      opacity: 1;
-      transform: translate(2px, -2px);
-    }
-  }
-
-  &__card-link {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    flex: 1;
-    min-width: 0;
-    padding: 1rem;
-  }
-
-  &__card-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: var(--radius-sm);
-    color: var(--accent-secondary);
-    background: color-mix(in oklab, var(--accent-secondary) 12%, transparent);
-    border: 1px solid color-mix(in oklab, var(--accent-secondary) 30%, transparent);
-    transition:
-      transform 0.5s var(--ease-spring),
-      box-shadow 0.5s var(--ease-out);
-  }
-
-  &__card-text {
-    display: grid;
-    min-width: 0;
-  }
-
-  &__card-label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-
-  &__card-value {
-    overflow: hidden;
-    font-size: var(--fs-body-sm);
-    font-weight: var(--fw-medium);
-    color: var(--text-primary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__card-arrow {
-    flex-shrink: 0;
-    margin-left: auto;
-    color: var(--accent-secondary);
-    opacity: 0.4;
-    transition:
-      opacity var(--dur-fast) ease,
-      transform var(--dur-med) var(--ease-out);
   }
 
   &__copy {
@@ -155,7 +42,8 @@
     place-items: center;
     flex-shrink: 0;
     width: 2.75rem;
-    border-left: 1px solid var(--border-color);
+    height: 2.75rem;
+    border-radius: 50%;
     color: var(--text-secondary);
     transition:
       color var(--dur-fast) ease,
@@ -163,7 +51,7 @@
 
     &:hover {
       color: var(--text-primary);
-      background: color-mix(in oklab, var(--accent-primary) 12%, transparent);
+      background: color-mix(in oklab, var(--text-primary) 10%, transparent);
     }
 
     &--done {
@@ -171,150 +59,128 @@
     }
   }
 
-  /* ---------- Form panel ---------- */
-  &__panel {
-    padding: clamp(1.5rem, 3.5vw, 2.5rem);
-    border-radius: var(--radius-xl);
-    overflow: hidden;
-    isolation: isolate;
+  &__promise {
+    color: var(--text-secondary);
+  }
 
-    /* Rotating conic border */
+  /* ---------- The column ---------- */
+  &__body {
+    display: grid;
+    gap: clamp(3.5rem, 9vh, 5.5rem);
+    max-width: min(36rem, 52vw);
+  }
+
+  /* Deep shade behind the column, with no edge to it: stars between the lines are hard to read through */
+  &__message,
+  &__details {
+    position: relative;
+
     &::before {
       content: '';
       position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1px;
-      background: conic-gradient(
-        from var(--spin),
-        transparent 0 55%,
-        var(--gradient-end) 70%,
-        var(--gradient-start) 85%,
+      inset: -5rem -7rem;
+      z-index: -1;
+      background: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--bg-primary) 72%, transparent) 55%,
         transparent
       );
-      -webkit-mask:
-        linear-gradient(#000 0 0) content-box,
-        linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      animation: spin-border 5s linear infinite;
       pointer-events: none;
     }
   }
 
-  &__panel-glow {
-    position: absolute;
-    top: -40%;
-    right: -30%;
-    z-index: -1;
-    width: 80%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--glow-violet), transparent 65%);
-    filter: blur(30px);
-    pointer-events: none;
-  }
-
-  &__panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.75rem;
-  }
-
-  &__panel-title {
-    font-family: var(--font-display);
-    font-size: var(--fs-h3);
-    font-weight: var(--fw-semibold);
-    letter-spacing: -0.03em;
-  }
-
-  &__panel-status {
-    display: inline-flex;
-    flex-shrink: 0;
-    white-space: nowrap;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-
-    span {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-secondary);
-      box-shadow: 0 0 8px var(--accent-secondary);
-      animation: caret 1.2s steps(1) infinite;
-    }
-  }
-
-  /* ---------- Success state ---------- */
+  &__compose,
   &__success {
     display: grid;
-    justify-items: center;
-    gap: 0.9rem;
-    padding: 2rem 0;
-    text-align: center;
+    gap: 1.75rem;
   }
 
-  &__success-mark {
-    width: 88px;
-    height: 88px;
-    fill: none;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    filter: drop-shadow(0 0 14px var(--glow-cyan));
-
-    circle {
-      stroke: var(--accent-secondary);
-      stroke-dasharray: 227;
-      stroke-dashoffset: 227;
-      animation: draw 0.9s var(--ease-out) 0.1s forwards;
-    }
-
-    path {
-      stroke: var(--status-ok);
-      stroke-dasharray: 50;
-      stroke-dashoffset: 50;
-      animation: draw 0.5s var(--ease-out) 0.8s forwards;
-    }
-  }
-
-  &__success-eyebrow {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: var(--tr-label);
-    text-transform: uppercase;
-    color: var(--accent-secondary);
-  }
-
-  &__success-log {
-    margin-top: -0.35rem;
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-  }
-
-  &__success-title {
+  &__title {
     font-family: var(--font-display);
     font-size: var(--fs-h2);
     font-weight: var(--fw-bold);
     letter-spacing: var(--tr-display);
+    line-height: var(--lh-tight);
+  }
+
+  &__subtitle {
+    font-family: var(--font-display);
+    font-size: var(--fs-h4);
+    font-weight: var(--fw-semibold);
+    letter-spacing: -0.02em;
+  }
+
+  &__details {
+    display: grid;
+    gap: clamp(2.5rem, 6vh, 3.5rem);
+  }
+
+  /* ---------- Sent ---------- */
+  &__success {
+    /* About as tall as the form it replaces, so the page doesn't jump */
+    min-height: 24rem;
+    align-content: start;
+    justify-items: start;
+    gap: 0.9rem;
   }
 
   &__success-text {
-    max-width: 26rem;
-    margin-bottom: 0.75rem;
+    max-width: 30rem;
+    font-size: var(--fs-body-lg);
     color: var(--text-secondary);
   }
 
-  /* ---------- Toast ---------- */
+  &__success-log {
+    margin-bottom: 1rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- The other ways ---------- */
+  &__channels {
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--border-strong);
+
+    li {
+      border-bottom: 1px solid var(--border-strong);
+    }
+  }
+
+  &__channel {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 3.25rem;
+
+    svg {
+      color: var(--text-secondary);
+      transition: transform var(--dur-med) var(--ease-out);
+    }
+
+    &:hover svg {
+      color: var(--text-primary);
+      transform: translate(2px, -2px);
+    }
+
+    &:hover .contact__channel-value {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.3em;
+    }
+  }
+
+  &__channel-name {
+    color: var(--text-secondary);
+  }
+
+  &__channel-value {
+    overflow: hidden;
+    font-weight: var(--fw-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- When a message can't be sent ---------- */
   &__toast {
     position: fixed;
     left: 16px;
@@ -329,18 +195,10 @@
     padding: 1rem 1.1rem;
     border-radius: var(--radius-lg);
     background: var(--surface-strong);
-    border: 1px solid var(--border-strong);
+    border: 1px solid color-mix(in oklab, var(--status-err) 45%, transparent);
     box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-
-    &--success {
-      border-color: var(--status-ok-br);
-    }
-
-    &--error {
-      border-color: color-mix(in oklab, var(--status-err) 45%, transparent);
-    }
   }
 
   &__toast-icon {
@@ -348,13 +206,6 @@
     width: 22px;
     height: 22px;
     margin-top: 2px;
-  }
-
-  &__toast--success &__toast-icon {
-    color: var(--status-ok);
-  }
-
-  &__toast--error &__toast-icon {
     color: var(--status-err);
   }
 
@@ -384,27 +235,27 @@
       color: var(--text-primary);
       background: var(--surface-hover);
     }
+
+    @media (pointer: coarse) {
+      width: 44px;
+      height: 44px;
+      margin: -8px -8px 0 0;
+    }
   }
 }
 
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@media (max-width: 960px) {
-  .contact__grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 520px) {
-  .contact__list {
-    grid-template-columns: 1fr;
+/* Stacked: the column has the whole width */
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .contact__body {
+    max-width: 36rem;
   }
 
-  .contact__panel-status {
-    display: none;
+  /* Sent: the Earth, the courier leaving for it, and the confirmation under them */
+  .contact--sent .page-head {
+    margin-bottom: 1.5rem;
+
+    > :not(.page-head__stage) {
+      display: none;
+    }
   }
 }

@@ -8,7 +8,10 @@ import { useSound } from 'components/Sound/sound';
 import { statsOverlay } from 'components/StatsOverlay/statsStore';
 import { snapshotPage } from 'components/PageTransition/pageSnapshot';
 import { launchWorldMode } from 'components/World/worldMode';
+import { xray } from 'components/World/xray';
 import { emitCue, onFlight, requestLaunch } from 'components/World/worldStore';
+import { roleBuilderPath } from 'utils/rolePaths';
+import { Glyph } from '@/icons/Glyph';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useWorldPreference } from '@/hooks/useWorldPreference';
@@ -71,6 +74,7 @@ const terminalWords = [
   'explore',
   'stats',
   'theme',
+  'tailor',
 ];
 
 /** Case-insensitive match: substring beats in-order letters; 0 means no match */
@@ -261,6 +265,11 @@ export function CommandPalette({ data }: { data: PaletteData }) {
         case 'theme':
           switchTheme();
           return true;
+        // Left out of `help`: it is Lewis's way to the page that makes his job application links
+        case 'tailor':
+          close();
+          router.push(roleBuilderPath);
+          return false;
         default:
           print(`command not found: ${word}. Type help.`, 'warn');
           return true;
@@ -316,6 +325,19 @@ export function CommandPalette({ data }: { data: PaletteData }) {
         icon: 'ph:cube-bold',
         keywords: 'webgl world toggle',
         run: () => setEnabled(!enabled),
+      },
+      {
+        id: 'xray',
+        group: 'World',
+        label: 'X-ray the scene',
+        icon: 'ph:compass-tool-bold',
+        hint: '⌥⇧X',
+        keywords: 'blueprint wireframe how it works made drawing',
+        run: () => {
+          close();
+          if (!enabled) setEnabled(true);
+          xray.toggle();
+        },
       },
       {
         id: 'stats',
@@ -493,9 +515,7 @@ export function CommandPalette({ data }: { data: PaletteData }) {
         data-lenis-prevent
       >
         <div className="palette__prompt">
-          <span className="palette__ps1" aria-hidden="true">
-            lewis@orbit:~$
-          </span>
+          <Glyph name="search" className="palette__glyph" />
           <input
             ref={inputRef}
             className="palette__input"

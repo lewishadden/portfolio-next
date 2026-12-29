@@ -4,7 +4,7 @@ import { ProjectPage } from 'components/Projects/ProjectPage/ProjectPage';
 import { PageJsonLd } from 'components/Seo/PageJsonLd';
 
 import { getPageContent } from 'utils/serverUtils';
-import { pageMetadata, siteUrl } from 'utils/seo';
+import { absoluteUrl, pageMetadata, personId } from 'utils/seo';
 import { projectPath } from 'utils/projectPaths';
 
 import type { Metadata } from 'next';
@@ -20,13 +20,6 @@ async function getProjects(): Promise<Project[]> {
   return content.projects.items;
 }
 
-/** Search/social description: the first sentence or two, capped for snippets */
-function summarise(text: string, max = 158) {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, text.lastIndexOf(' ', max - 1));
-  return `${cut.replace(/[\s,.;:—–-]+$/, '')}…`;
-}
-
 export async function generateStaticParams() {
   return (await getProjects()).map(({ slug }) => ({ slug }));
 }
@@ -37,8 +30,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!project) return {};
   return pageMetadata({
     path: projectPath(slug),
-    title: `${project.title.trim()} | Projects`,
-    description: summarise(project.description),
+    title: project.seoTitle,
+    description: project.seoDescription,
   });
 }
 
@@ -58,14 +51,25 @@ export default async function ProjectSlugPage({ params }: { params: Params }) {
 
   const creativeWork = {
     '@type': 'CreativeWork',
-    '@id': `${siteUrl}${path}/#work`,
+    '@id': absoluteUrl(`${path}/#work`),
     name,
     description: project.description,
     dateCreated: project.startDate,
-    author: { '@id': `${siteUrl}/#person` },
+    creator: { '@id': personId },
+    mainEntityOfPage: absoluteUrl(path),
+    inLanguage: 'en-GB',
+    abstract: project.seoDescription,
     keywords: project.technologies.map((t) => t.name).join(', '),
     ...(project.url && { url: project.url }),
-    ...(project.images[0] && { image: `${siteUrl}${project.images[0].url}` }),
+    ...(project.images.length > 0 && {
+      image: project.images.map(({ url, alt, size: { width, height } }) => ({
+        '@type': 'ImageObject',
+        contentUrl: absoluteUrl(url),
+        caption: alt,
+        width,
+        height,
+      })),
+    }),
   };
 
   return (
@@ -73,7 +77,7 @@ export default async function ProjectSlugPage({ params }: { params: Params }) {
       <PageJsonLd
         path={path}
         name={name}
-        description={summarise(project.description)}
+        description={project.seoDescription}
         type="ItemPage"
         parents={[{ name: 'Projects', path: '/projects' }]}
         mainEntity={creativeWork}
@@ -81,7 +85,6 @@ export default async function ProjectSlugPage({ params }: { params: Params }) {
       <ProjectPage
         project={project}
         number={index + 1}
-        total={projects.length}
         previous={neighbour(-1)}
         next={neighbour(1)}
       />

@@ -4,114 +4,91 @@ import { useEffect, useRef } from 'react';
 
 import { navigableStations, stationNames, stationPositions } from './routes';
 import { worldMode } from './worldMode';
-import { onFlight, onPreview, worldStore } from './worldStore';
+import { onFlight, worldStore } from './worldStore';
 
 import type { StationKey } from './routes';
 
 /* ------------------------------------------------------------------
-   Sector map: the world in miniature, drawn in 3D and to scale while
-   the camera flies (and throughout tours and explore mode). One uniform
-   scale on every axis, so distances and heights are true; each station
-   stands on a stalk above a ground grid to show its height, the planned
-   route is the real flight curve, and the camera is an arrow pointing
-   the way it looks. The view sways a little so it reads as 3D. Hovering
-   or focusing a link to another station plots the course there first
-   (worldStore.preview), marching towards it, before anything is clicked.
+   Sector map: the world in miniature, drawn in 3D and to scale. A
+   compass ring lies on the plane under the stations, ticked every ten
+   degrees, with a notch where the camera is heading; each station
+   stands on a stalk above it, the course is the real flight curve (what
+   has been flown is solid, what is left is dotted), and the camera is an
+   open arrow pointing the way it looks. It sways a little so it reads as
+   3D.
+
+   It is on screen only while there is no copy for it to compete with:
+   while the camera flies between two pages, until the next page's copy
+   arrives, and throughout the tour and free roam.
    ------------------------------------------------------------------ */
 
-/** The course being previewed, when there is no flight: its station and path */
-function previewed() {
-  const { flight, preview, previewPath } = worldStore;
-  return !flight.active && preview && previewPath.length ? preview : '';
-}
-
-const width = 236;
-const height = 176;
-const pad = 20;
-/** How long the map lingers after a flight lands, and after a previewed course is let go */
-const linger = 1400;
-const previewLinger = 350;
+const width = 260;
+const height = 212;
+const pad = 26;
 /** Map view: turned so the line of stations runs corner to corner, looking down */
 const baseYaw = 0.62;
-const sway = 0.16;
-const tilt = 0.92;
-/** One world unit is drawn as a kilometre on the scale bar */
+const sway = 0.14;
+const tilt = 0.88;
+/** One world unit reads as a kilometre */
 const unit = 'km';
 
 const points = navigableStations.map((key) => stationPositions[key]);
 const centre = [0, 1, 2].map(
   (axis) => (Math.min(...points.map((p) => p[axis])) + Math.max(...points.map((p) => p[axis]))) / 2
 );
-const groundY = Math.min(...points.map((p) => p[1])) - 10;
-const gridStep = 40;
-const extent = {
-  minX: Math.min(...points.map((p) => p[0])) - 30,
-  maxX: Math.max(...points.map((p) => p[0])) + 30,
-  minZ: Math.min(...points.map((p) => p[2])) - 30,
-  maxZ: Math.max(...points.map((p) => p[2])) + 30,
-};
+const groundY = Math.min(...points.map((p) => p[1])) - 12;
+/** The compass ring takes in every station with a little to spare */
+const ringRadius =
+  Math.max(...points.map(([x, , z]) => Math.hypot(x - centre[0], z - centre[2]))) + 12;
+const scale = (width / 2 - pad) / ringRadius;
 
 interface View {
   cos: number;
   sin: number;
-  scale: number;
 }
+type Point = [x: number, y: number, z: number];
 
 /** Orthographic projection: [screen x, screen y, depth (bigger is nearer)] */
-function project(view: View, x: number, y: number, z: number): [number, number, number] {
+function project(view: View, [x, y, z]: Point): Point {
   const dx = x - centre[0];
   const dy = y - centre[1];
   const dz = z - centre[2];
   const rx = dx * view.cos - dz * view.sin;
   const rz = dx * view.sin + dz * view.cos;
-  const sy = rz * Math.sin(tilt) - dy * Math.cos(tilt);
   return [
-    width / 2 + rx * view.scale,
-    height / 2 + 6 + sy * view.scale,
+    width / 2 + rx * scale,
+    height / 2 - 12 + (rz * Math.sin(tilt) - dy * Math.cos(tilt)) * scale,
     rz * Math.cos(tilt) + dy * Math.sin(tilt),
   ];
 }
 
-/** One scale for every frame: fits the stations and grid at either end of the sway */
-const fitScale = (() => {
-  let span = { x: 0, y: 0 };
-  for (const yaw of [baseYaw - sway, baseYaw, baseYaw + sway]) {
-    const view = { cos: Math.cos(yaw), sin: Math.sin(yaw), scale: 1 };
-    const corners: [number, number, number][] = [];
-    for (const p of points) corners.push(p, [p[0], groundY, p[2]]);
-    const projected = corners.map(([x, y, z]) => project(view, x, y, z));
-    const xs = projected.map((p) => p[0] - width / 2);
-    const ys = projected.map((p) => p[1] - height / 2 - 6);
-    span = {
-      x: Math.max(span.x, ...xs.map(Math.abs)),
-      y: Math.max(span.y, ...ys.map(Math.abs)),
-    };
-  }
-  return Math.min((width / 2 - pad) / span.x, (height / 2 - pad) / span.y);
-})();
+const onRing = (angle: number, radius: number): Point => [
+  centre[0] + Math.sin(angle) * radius,
+  groundY,
+  centre[2] - Math.cos(angle) * radius,
+];
 
-/** A round number of units that draws 30-60px long */
-const scaleBar = [10, 20, 25, 50, 100].find((n) => n * fitScale >= 30) ?? 100;
-
-interface Colours {
+interface Ink {
+  line: string;
   text: string;
   muted: string;
-  violet: string;
-  cyan: string;
-  pink: string;
-  grid: string;
+  accent: string;
+  shade: string;
+  sans: string;
+  mono: string;
 }
 
-function readColours(): Colours {
+function readInk(): Ink {
   const style = getComputedStyle(document.documentElement);
   const get = (name: string) => style.getPropertyValue(name).trim();
   return {
+    line: get('--text-primary'),
     text: get('--text-primary'),
-    muted: get('--text-muted'),
-    violet: get('--accent-primary'),
-    cyan: get('--accent-secondary'),
-    pink: get('--accent-tertiary'),
-    grid: get('--border-strong'),
+    muted: get('--text-secondary'),
+    accent: get('--accent-station-text'),
+    shade: get('--shade'),
+    sans: get('--font-geist') || 'system-ui',
+    mono: get('--font-geist-mono') || 'ui-monospace',
   };
 }
 
@@ -126,17 +103,17 @@ const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** Beside the dot, trying right, left, then above and below, until it fits clear */
-function placeLabel(label: string, x: number, y: number, w: number, placed: Box[]) {
-  const h = 9;
+function placeLabel(x: number, y: number, w: number, placed: Box[]) {
+  const h = 11;
   const spots: Box[] = [
-    { x: x + 7, y: y - h / 2 - 1, w, h },
-    { x: x - 7 - w, y: y - h / 2 - 1, w, h },
+    { x: x + 7, y: y - h / 2, w, h },
+    { x: x - 7 - w, y: y - h / 2, w, h },
     { x: x + 6, y: y - h - 5, w, h },
-    { x: x + 6, y: y + 4, w, h },
+    { x: x + 6, y: y + 5, w, h },
     { x: x - 6 - w, y: y - h - 5, w, h },
-    { x: x - 6 - w, y: y + 4, w, h },
+    { x: x - 6 - w, y: y + 5, w, h },
   ];
-  const inside = (b: Box) => b.x >= 2 && b.x + b.w <= width - 2 && b.y >= 2;
+  const inside = (b: Box) => b.x >= 0 && b.x + b.w <= width && b.y >= 0;
   const box =
     spots.find((b) => inside(b) && !placed.some((p) => overlaps(p, b))) ??
     spots.find(inside) ??
@@ -145,180 +122,163 @@ function placeLabel(label: string, x: number, y: number, w: number, placed: Box[
   return box;
 }
 
-function paint(
-  ctx: CanvasRenderingContext2D,
-  colours: Colours,
-  font: string,
-  now: number,
-  still: boolean
-) {
+function paint(ctx: CanvasRenderingContext2D, ink: Ink, now: number, still: boolean) {
   ctx.clearRect(0, 0, width, height);
-  const yaw = still ? baseYaw : baseYaw + Math.sin(now / 4200) * sway;
-  const view: View = { cos: Math.cos(yaw), sin: Math.sin(yaw), scale: fitScale };
-  const flight = worldStore.flight;
-  const camera = worldStore.camera;
+  const yaw = still ? baseYaw : baseYaw + Math.sin(now / 5200) * sway;
+  const view: View = { cos: Math.cos(yaw), sin: Math.sin(yaw) };
+  const { flight, camera } = worldStore;
+  const target = (flight.active ? flight.to : worldStore.autopilot) as StationKey | '';
 
-  // Ground grid
+  const stroke = (from: Point, to: Point) => {
+    ctx.moveTo(from[0], from[1]);
+    ctx.lineTo(to[0], to[1]);
+  };
+
+  // The compass ring and its ticks
   ctx.lineWidth = 1;
-  ctx.strokeStyle = colours.grid;
-  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = ink.line;
+  ctx.globalAlpha = 0.42;
   ctx.beginPath();
-  for (let x = Math.ceil(extent.minX / gridStep) * gridStep; x <= extent.maxX; x += gridStep) {
-    const a = project(view, x, groundY, extent.minZ);
-    const b = project(view, x, groundY, extent.maxZ);
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-  }
-  for (let z = Math.ceil(extent.minZ / gridStep) * gridStep; z <= extent.maxZ; z += gridStep) {
-    const a = project(view, extent.minX, groundY, z);
-    const b = project(view, extent.maxX, groundY, z);
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
+  for (let i = 0; i <= 96; i++) {
+    const [x, y] = project(view, onRing((i / 96) * Math.PI * 2, ringRadius));
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
   }
   ctx.stroke();
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  for (let i = 0; i < 36; i++) {
+    const angle = (i / 36) * Math.PI * 2;
+    const long = i % 9 === 0;
+    stroke(
+      project(view, onRing(angle, ringRadius)),
+      project(view, onRing(angle, ringRadius - (long ? 11 : 5)))
+    );
+  }
+  ctx.stroke();
+  // Where the camera is heading, on the ring
   ctx.globalAlpha = 1;
+  ctx.strokeStyle = ink.accent;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  stroke(
+    project(view, onRing(camera.heading, ringRadius + 7)),
+    project(view, onRing(camera.heading, ringRadius - 7))
+  );
+  ctx.stroke();
+  ctx.lineWidth = 1;
 
-  // Planned route, with how far along it the camera is; or the course a
-  // hovered link would take, marching towards its station
-  const course = previewed();
-  const path = flight.active ? flight.path : course ? worldStore.previewPath : null;
-  if (path?.length) {
-    const route: [number, number][] = [];
-    for (let i = 0; i < path.length; i += 3) {
-      const [x, y] = project(view, path[i], path[i + 1], path[i + 2]);
-      route.push([x, y]);
-    }
+  // The course: solid as far as it has been flown, dotted on from there
+  if (flight.active && flight.path.length) {
+    const { path } = flight;
+    const course: Point[] = [];
+    for (let i = 0; i < path.length; i += 3)
+      course.push(project(view, [path[i], path[i + 1], path[i + 2]]));
+    const flown = Math.round(flight.progress * (course.length - 1));
+    const draw = (from: number, to: number) => {
+      ctx.beginPath();
+      for (let i = from; i <= to; i++) {
+        if (i === from) ctx.moveTo(course[i][0], course[i][1]);
+        else ctx.lineTo(course[i][0], course[i][1]);
+      }
+      ctx.stroke();
+    };
+    ctx.strokeStyle = ink.accent;
+    draw(0, flown);
     ctx.save();
-    ctx.setLineDash([3, 4]);
-    if (course) ctx.lineDashOffset = still ? 0 : -(now / 60) % 7;
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = course ? colours.pink : colours.cyan;
-    ctx.globalAlpha = course ? 0.9 : 0.8;
-    ctx.beginPath();
-    route.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.stroke();
+    ctx.globalAlpha = 0.75;
+    ctx.setLineDash([1, 3]);
+    draw(flown, course.length - 1);
     ctx.restore();
   }
 
-  // Stations, far to near, each on a stalk down to the grid
-  const target = flight.active ? flight.to : course;
+  // Stations, far to near, each on a stalk down to the plane
   const stations = navigableStations
     .map((key) => {
-      const [x, y, z] = stationPositions[key];
-      return { key, top: project(view, x, y, z), foot: project(view, x, groundY, z) };
+      const at = stationPositions[key];
+      return { key, top: project(view, at), foot: project(view, [at[0], groundY, at[2]]) };
     })
     .sort((a, b) => a.top[2] - b.top[2]);
-  ctx.font = `500 8.5px ${font}`;
+  ctx.font = `400 11px ${ink.sans}`;
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   const placed: Box[] = [];
   for (const { key, top, foot } of stations) {
     const isTarget = key === target;
-    ctx.strokeStyle = isTarget ? colours.pink : colours.violet;
-    ctx.globalAlpha = 0.45;
-    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = ink.line;
+    ctx.globalAlpha = 0.3;
     ctx.beginPath();
-    ctx.moveTo(foot[0], foot[1]);
-    ctx.lineTo(top[0], top[1]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.ellipse(foot[0], foot[1], 3, 1.4, 0, 0, Math.PI * 2);
+    stroke(foot, top);
     ctx.stroke();
     ctx.globalAlpha = 1;
-
-    if (isTarget) {
-      const pulse = (now / 900) % 1;
-      ctx.strokeStyle = colours.pink;
-      ctx.globalAlpha = 1 - pulse;
-      ctx.beginPath();
-      ctx.arc(top[0], top[1], 4 + pulse * 9, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    ctx.fillStyle = isTarget ? colours.pink : colours.violet;
-    ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = 6;
+    ctx.fillStyle = isTarget ? ink.accent : ink.line;
     ctx.beginPath();
-    ctx.arc(top[0], top[1], isTarget ? 3.6 : 2.8, 0, Math.PI * 2);
+    ctx.arc(top[0], top[1], isTarget ? 2.5 : 1.75, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = isTarget ? colours.text : colours.muted;
-    const label = stationNames[key as StationKey].page.toUpperCase();
-    const box = placeLabel(label, top[0], top[1], ctx.measureText(label).width, placed);
-    ctx.textAlign = 'left';
+    if (isTarget) {
+      ctx.strokeStyle = ink.accent;
+      ctx.beginPath();
+      ctx.arc(top[0], top[1], 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const label = stationNames[key].page;
+    const box = placeLabel(top[0], top[1], ctx.measureText(label).width, placed);
+    ctx.save();
+    ctx.shadowColor = ink.shade;
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = isTarget ? ink.text : ink.muted;
     ctx.fillText(label, box.x, box.y + box.h / 2);
+    ctx.restore();
   }
 
-  // The camera: an arrow at its position, pointing the way it looks
-  const eye = project(view, camera.x, camera.y, camera.z);
-  const ahead = project(
-    view,
+  // The camera: an open arrow at its position, pointing the way it looks
+  const eye = project(view, [camera.x, camera.y, camera.z]);
+  const ahead = project(view, [
     camera.x + camera.fx * 20,
     camera.y + camera.fy * 20,
-    camera.z + camera.fz * 20
-  );
-  const ex = Math.min(Math.max(eye[0], 7), width - 7);
-  const ey = Math.min(Math.max(eye[1], 7), height - 7);
-  const angle = Math.atan2(ahead[0] - eye[0], -(ahead[1] - eye[1]));
-  const below = project(view, camera.x, groundY, camera.z);
-  ctx.strokeStyle = colours.cyan;
-  ctx.globalAlpha = 0.35;
-  ctx.setLineDash([1, 2]);
-  ctx.beginPath();
-  ctx.moveTo(ex, ey);
-  ctx.lineTo(Math.min(Math.max(below[0], 7), width - 7), Math.min(below[1], height - 4));
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
+    camera.z + camera.fz * 20,
+  ]);
   ctx.save();
-  ctx.translate(ex, ey);
-  ctx.rotate(angle);
-  ctx.fillStyle = colours.cyan;
-  ctx.shadowColor = colours.cyan;
-  ctx.shadowBlur = 8;
+  ctx.translate(
+    Math.min(Math.max(eye[0], 8), width - 8),
+    Math.min(Math.max(eye[1], 8), height - 30)
+  );
+  ctx.rotate(Math.atan2(ahead[0] - eye[0], -(ahead[1] - eye[1])));
+  ctx.fillStyle = ink.shade;
+  ctx.strokeStyle = ink.line;
+  ctx.lineWidth = 1.25;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(0, -7);
-  ctx.lineTo(4.5, 5);
+  ctx.moveTo(0, -6.5);
+  ctx.lineTo(4, 5);
   ctx.lineTo(0, 2.5);
-  ctx.lineTo(-4.5, 5);
+  ctx.lineTo(-4, 5);
   ctx.closePath();
   ctx.fill();
+  ctx.stroke();
   ctx.restore();
 
-  // Scale bar
-  const barLength = scaleBar * fitScale;
-  const bx = width - 10 - barLength;
-  const by = height - 9;
-  ctx.strokeStyle = colours.muted;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(bx, by - 3);
-  ctx.lineTo(bx, by);
-  ctx.lineTo(bx + barLength, by);
-  ctx.lineTo(bx + barLength, by - 3);
-  ctx.stroke();
-  ctx.fillStyle = colours.muted;
+  // What is left to the destination
+  if (!target) return;
+  const [tx, ty, tz] = stationPositions[target];
+  const left = Math.round(Math.hypot(tx - camera.x, ty - camera.y, tz - camera.z));
+  const y = height - 9;
+  ctx.shadowColor = ink.shade;
+  ctx.shadowBlur = 5;
+  ctx.font = `500 13px ${ink.sans}`;
+  ctx.fillStyle = ink.text;
+  ctx.textAlign = 'left';
+  ctx.fillText(stationNames[target].craft, 0, y);
+  ctx.font = `400 13px ${ink.mono}`;
+  ctx.fillStyle = ink.accent;
   ctx.textAlign = 'right';
-  ctx.fillText(`${scaleBar} ${unit}`, bx - 5, by - 1);
-
-  // Distance left to the destination
-  if (target) {
-    const [tx, ty, tz] = stationPositions[target as StationKey];
-    const left = Math.hypot(tx - camera.x, ty - camera.y, tz - camera.z);
-    const label = `${course ? 'Course ' : ''}→ ${stationNames[target as StationKey].page.toUpperCase()}`;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = colours.text;
-    ctx.fillText(label, 8, by - 1);
-    ctx.fillStyle = colours.cyan;
-    ctx.fillText(`${Math.round(left)} ${unit}`, 14 + ctx.measureText(label).width, by - 1);
-  }
+  ctx.fillText(`${left} ${unit}`, width, y);
+  ctx.shadowBlur = 0;
 }
 
 /**
- * A small 3D map of the world that appears while the camera is in flight
- * (and throughout tours and explore mode): every station at its true
- * position, the planned route, the destination and the camera itself.
+ * A small 3D map of the world, for the times the camera is on the move and
+ * the page is not there to read (see above)
  */
 export function NavRadar() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -335,33 +295,24 @@ export function NavRadar() {
     ctx.scale(ratio, ratio);
 
     let frame = 0;
-    let lastActive = -Infinity;
-    let lastPreview = -Infinity;
-    let colours = readColours();
+    let ink = readInk();
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const font =
-      getComputedStyle(document.documentElement).getPropertyValue('--font-geist-mono').trim() ||
-      'ui-monospace, monospace';
+    let fading = 0;
 
     const tick = (now: number) => {
-      const active = worldStore.flight.active || worldMode.get().mode !== 'page';
-      if (active) lastActive = now;
-      if (previewed()) lastPreview = now;
-      const show = now - lastActive < linger || now - lastPreview < previewLinger;
-      // A preview opens it up under the header, clear of the page's copy, and
-      // it stays there if the course is then flown
-      if (!root.classList.contains('nav-radar--on'))
-        root.classList.toggle('nav-radar--aside', !active && now - lastPreview < previewLinger);
+      const show = worldStore.copyHeld || worldMode.get().mode !== 'page';
       root.classList.toggle('nav-radar--on', show);
-      if (!show) {
+      // Keep drawing while it fades
+      if (show) fading = now + 400;
+      if (now > fading) {
         frame = 0;
         return;
       }
-      paint(ctx, colours, font, now, still);
+      paint(ctx, ink, now, still);
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
-      colours = readColours();
+      ink = readInk();
       if (!frame) frame = requestAnimationFrame(tick);
     };
 
@@ -369,20 +320,16 @@ export function NavRadar() {
       if (event === 'start') start();
     });
     const stopMode = worldMode.subscribe(start);
-    // The preview's path is planned on the camera's next frame: look then
-    const stopPreview = onPreview(() => requestAnimationFrame(() => requestAnimationFrame(start)));
     start();
     return () => {
       stopFlight();
       stopMode();
-      stopPreview();
       cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
-    <div ref={rootRef} className="nav-radar glass" aria-hidden="true">
-      <span className="nav-radar__title">Nav · sector map · to scale</span>
+    <div ref={rootRef} className="nav-radar" aria-hidden="true">
       <canvas ref={canvasRef} className="nav-radar__map" style={{ width, height }} />
     </div>
   );

@@ -1,45 +1,35 @@
 import { Vector3 } from 'three';
 
-/**
- * Fixed features of the sky, shared by everything lit by or drawn in it:
- * the sun (key light, shadows, sky glow, flare, the planet's terminator),
- * the Milky Way's plane, and the landmark planet and moon.
- */
-
-/** Towards the sun: from the left, a little above, slightly behind the stations' cameras */
-export const sunDirection = new Vector3(-0.82, 0.34, 0.22).normalize();
-
-/** Normal of the Milky Way's plane (the band is where the sky is perpendicular to it) */
-export const galacticNormal = new Vector3(0.32, 0.78, -0.54).normalize();
-/** Towards the galactic centre (the bulge), in the plane: off to the left of the stations */
-export const galacticCentre = new Vector3(-1, 0, -0.6)
-  .addScaledVector(galacticNormal, -new Vector3(-1, 0, -0.6).dot(galacticNormal))
-  .normalize();
-/** The third axis of the galactic frame */
-export const galacticEast = new Vector3().crossVectors(galacticNormal, galacticCentre).normalize();
-
-/** A direction from galactic longitude (0 towards the centre) and latitude, radians */
-const galactic = (lon: number, lat: number) =>
-  new Vector3()
-    .addScaledVector(galacticCentre, Math.cos(lat) * Math.cos(lon))
-    .addScaledVector(galacticEast, Math.cos(lat) * Math.sin(lon))
-    .addScaledVector(galacticNormal, Math.sin(lat));
+import type { StationKey } from './routes';
+import type { WorldTheme } from './utils';
 
 /**
- * The nebula complexes: star-forming regions strung along the plane, as the
- * real ones are. Direction, angular radius (radians) and which gas dominates
- * (0 = hydrogen pink, 1 = oxygen teal; the shader drifts between them).
+ * Towards the sun, shared by everything it lights: from the left and a
+ * little above, square on to the stations' cameras, so everything is half
+ * lit, half in shadow. The skies painted for each station are in skies.ts.
  */
-export const nebulae: { direction: Vector3; radius: number; kind: number }[] = [
-  { direction: galactic(0.45, 0.07), radius: 0.46, kind: 0.25 },
-  // Above the plane, straight behind the stations: the pages' backdrop
-  { direction: galactic(-0.9, 0.42), radius: 0.42, kind: 0.75 },
-  { direction: galactic(-1.3, 0.28), radius: 0.22, kind: 0.1 },
-  { direction: galactic(2.6, 0.14), radius: 0.3, kind: 0.45 },
-  { direction: galactic(-2.3, -0.05), radius: 0.26, kind: 0.1 },
-  { direction: galactic(1.4, 0.24), radius: 0.2, kind: 0.65 },
-];
+export const sunDirection = new Vector3(-0.8, 0.42, -0.08).normalize();
+const restingSun = sunDirection.clone();
 
-/** The giant planet hanging below the stations, and its moon (world space, never fogged) */
-export const planet = { position: new Vector3(560, -470, -1050), radius: 150 };
-export const moon = { position: new Vector3(820, -90, -1250), radius: 30 };
+/**
+ * Stations with a sun of their own on the dark theme: over the contact
+ * station's Earth it stands where the real one does (stations/Earth.tsx
+ * writes it). `sunDirection` itself turns to it as the camera arrives, so
+ * the light, the shadows, the flare and the Earth's terminator all agree
+ */
+export const stationSun: Partial<Record<StationKey, Vector3>> = {};
+export const sunOver = (station: StationKey, theme: WorldTheme) =>
+  (theme === 'dark' && stationSun[station]) || restingSun;
+
+const turnAxis = new Vector3();
+
+/** Turns the sun towards the one over a station, `share` of the way (0..1) */
+export function turnSun(station: StationKey, theme: WorldTheme, share: number) {
+  const target = sunOver(station, theme);
+  const angle = sunDirection.angleTo(target);
+  if (angle < 1e-4) return;
+  turnAxis.crossVectors(sunDirection, target);
+  // Straight across the sky: any way round will do
+  if (turnAxis.lengthSq() < 1e-6) turnAxis.set(0, 1, 0);
+  sunDirection.applyAxisAngle(turnAxis.normalize(), angle * share).normalize();
+}

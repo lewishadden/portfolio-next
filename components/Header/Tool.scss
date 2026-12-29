@@ -1,0 +1,67 @@
+/* A control in the header (palette, 3D, sound, theme, free roam): a hairline
+   icon, quiet until pointed at. In the menu on narrow screens the same
+   controls are rows with their name and state written out (`--row`) */
+.tool {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition: color var(--dur-fast) ease;
+
+  &:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  /* Switched off: struck through */
+  &__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+
+    &::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 1.25px;
+      background: currentcolor;
+      transform: rotate(-45deg) scaleX(0);
+      transition: transform var(--dur-med) var(--ease-out);
+    }
+  }
+
+  &--off &__icon::after {
+    transform: rotate(-45deg) scaleX(1);
+  }
+
+  &--row {
+    display: flex;
+    gap: 0.85rem;
+    width: 100%;
+    height: auto;
+    min-height: 3rem;
+    padding: 0;
+    font-size: var(--fs-body);
+    text-align: left;
+    color: var(--text-primary);
+  }
+
+  &__state {
+    margin-left: auto;
+    color: var(--text-muted);
+  }
+
+  @media (pointer: coarse) {
+    &:not(.tool--row) {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+}

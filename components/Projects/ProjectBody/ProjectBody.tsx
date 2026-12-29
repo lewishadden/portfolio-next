@@ -6,6 +6,8 @@ import Image, { getImageProps } from 'next/image';
 import { AnimatePresence, m } from 'framer-motion';
 import { Icon } from '@iconify/react';
 
+import { LiveSite } from 'components/LiveSite/LiveSite';
+import { LiveSiteButton } from 'components/LiveSite/LiveSiteButton';
 import ProjectArt from '../ProjectArt/ProjectArt';
 import { techIconClass } from '../techIcon';
 
@@ -316,15 +318,6 @@ function Gallery({
           </m.figure>
         </AnimatePresence>
 
-        <span className="project-gallery__scan" aria-hidden="true" />
-        {['tl', 'tr', 'bl', 'br'].map((corner) => (
-          <span
-            key={corner}
-            className={`project-gallery__corner project-gallery__corner--${corner}`}
-            aria-hidden="true"
-          />
-        ))}
-
         {multiple && (
           <>
             <button
@@ -410,7 +403,9 @@ export function ProjectBody({
   slides: Slides;
   headingLevel?: 2 | 3;
 }) {
-  const { title, description, images, technologies, url, startDate, thumbnail } = project;
+  const { title, description, images, technologies, url, embed, startDate, thumbnail } = project;
+  const [live, setLive] = useState(false);
+  const closeLive = useCallback(() => setLive(false), []);
   const name = title.trim();
   const count = images.length;
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
@@ -444,9 +439,7 @@ export function ProjectBody({
 
       <div className="project-body__content">
         <div className="project-body__main">
-          <Heading className="project-body__label">
-            <span aria-hidden="true">{'// '}</span>Overview
-          </Heading>
+          <Heading className="project-body__label">Overview</Heading>
           <p className="project-body__desc">{description}</p>
         </div>
 
@@ -460,6 +453,13 @@ export function ProjectBody({
             ))}
           </dl>
 
+          {url && embed && (
+            <LiveSiteButton
+              name={name}
+              className="project-body__live"
+              onClick={() => setLive(true)}
+            />
+          )}
           {url && (
             <a
               href={url}
@@ -480,9 +480,7 @@ export function ProjectBody({
           )}
 
           <div className="project-body__stack">
-            <Heading className="project-body__label">
-              <span aria-hidden="true">{'// '}</span>Built with
-            </Heading>
+            <Heading className="project-body__label">Built with</Heading>
             <ul className="project-body__tech">
               {technologies.map((t, i) => (
                 <li
@@ -505,6 +503,8 @@ export function ProjectBody({
           </div>
         </aside>
       </div>
+
+      {live && <LiveSite name={name} url={url} index={number - 1} onClose={closeLive} />}
     </div>
   );
 }

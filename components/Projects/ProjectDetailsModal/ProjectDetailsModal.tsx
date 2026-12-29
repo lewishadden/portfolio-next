@@ -4,52 +4,19 @@ import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { m } from 'framer-motion';
 import { Icon } from '@iconify/react';
-import { useLenis } from 'lenis/react';
 
-import { ScrambleText } from 'components/Motion/ScrambleText';
-import { ProjectBody, pad, useSlides } from '../ProjectBody/ProjectBody';
+import { ProjectBody, useSlides } from '../ProjectBody/ProjectBody';
 
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 import type { KeyboardEvent } from 'react';
-import type Lenis from 'lenis';
 import type { Project } from '@/types';
 
 import './ProjectDetailsModal.scss';
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const easeIn = [0.65, 0, 0.35, 1] as const;
-
-/* Page scroll lock shared by every open dialog (one may still be exiting as another opens) */
-let scrollLocks = 0;
-let lockedY = 0;
-
-// overflow: hidden stops the visitor scrolling, but not programmatic scrolls
-// (find-in-page, assistive tech, scrollIntoView) — put the page straight back
-const holdScroll = () => {
-  if (window.scrollY !== lockedY) window.scrollTo({ top: lockedY, behavior: 'instant' });
-};
-
-function lockScroll(lenis: Lenis | undefined) {
-  scrollLocks += 1;
-  if (scrollLocks > 1) return;
-  lockedY = window.scrollY;
-  const root = document.documentElement;
-  root.style.overflow = 'hidden';
-  root.style.scrollbarGutter = 'stable';
-  lenis?.stop();
-  window.addEventListener('scroll', holdScroll);
-}
-
-function unlockScroll(lenis: Lenis | undefined) {
-  scrollLocks = Math.max(0, scrollLocks - 1);
-  if (scrollLocks > 0) return;
-  window.removeEventListener('scroll', holdScroll);
-  const root = document.documentElement;
-  root.style.overflow = '';
-  root.style.scrollbarGutter = '';
-  lenis?.start();
-}
 
 export function ProjectDetailsModal({
   project,
@@ -61,11 +28,10 @@ export function ProjectDetailsModal({
   number: number;
   onClose: () => void;
 }) {
-  const { title, images, url, startDate, thumbnail } = project;
+  const { title, images, url, startDate } = project;
   const name = title.trim();
   const slides = useSlides(images.length);
   const dialogRef = useFocusTrap<HTMLDivElement>(true);
-  const lenis = useLenis();
   const titleId = useId();
 
   // Move focus into the dialog; the focus trap hands it back to the card on close
@@ -74,10 +40,7 @@ export function ProjectDetailsModal({
   }, [dialogRef]);
 
   // Freeze the page (native + Lenis smooth scroll) behind the dialog
-  useEffect(() => {
-    lockScroll(lenis);
-    return () => unlockScroll(lenis);
-  }, [lenis]);
+  useScrollLock();
 
   // Escape closes from anywhere
   useEffect(() => {
@@ -137,16 +100,9 @@ export function ProjectDetailsModal({
         }}
         transition={{ duration: 0.75, ease }}
       >
-        <span className="pdm__border" aria-hidden="true" />
-
         <header className="pdm__head">
-          <span className="pdm__badge" aria-hidden="true">
-            <Icon icon={thumbnail || 'ph:code-bold'} width={22} height={22} />
-          </span>
           <div className="pdm__heading">
             <p className="pdm__eyebrow">
-              <span aria-hidden="true">{`№${pad(number)}`}</span>
-              <span className="pdm__eyebrow-sep" aria-hidden="true" />
               <span>{startDate}</span>
               {url && (
                 <span className="pdm__live">
@@ -156,7 +112,7 @@ export function ProjectDetailsModal({
               )}
             </p>
             <h2 id={titleId} className="pdm__title">
-              <ScrambleText text={name} trigger="mount" delay={180} duration={650} />
+              {name}
             </h2>
           </div>
           <button

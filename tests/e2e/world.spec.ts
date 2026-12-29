@@ -22,12 +22,39 @@ test.describe('without WebGL', () => {
   });
 });
 
-test('no loading screen holds the page when the world is off', async ({ page }) => {
+test('nothing is waited for when the world is off', async ({ page }) => {
   await openHydrated(page, '/');
   await expect(page.locator('html')).not.toHaveAttribute('data-boot');
   await expect(page.locator('.boot')).toHaveCount(0);
   await expect(page.locator('#main-content')).not.toHaveAttribute('inert');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test.describe('while the world loads', () => {
+  test.use({ world: 'on' });
+
+  test('the page can be read, scrolled and left', async ({ page }) => {
+    // A connection too slow for the world to ever arrive
+    await page.route(/\/static\/(models|skies)\//, () => undefined);
+    await openHydrated(page, '/about');
+    const root = page.locator('html');
+    await expect(root).toHaveAttribute('data-boot', 'loading');
+    await expect(page.getByRole('progressbar', { name: 'Loading the 3D world' })).toBeAttached();
+    await expect(page.locator('#main-content')).not.toHaveAttribute('inert');
+    await expect(page.locator('.about__copy')).toHaveCSS('opacity', '1');
+
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, 800);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Skills' })
+      .click();
+    await expect(page).toHaveURL(/\/skills$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Tech stack' })).toBeVisible();
+    await expect(root).toHaveAttribute('data-boot', 'loading');
+  });
 });
 
 test.describe('3D effects toggle', () => {
@@ -71,8 +98,6 @@ test.describe('tour and explore modes', () => {
   test('take over the page and hand it back', { tag: '@webgl' }, async ({ page }) => {
     await openHydrated(page, '/');
     await page.waitForSelector('.world--ready', { state: 'attached', timeout: 120_000 });
-    // The page stays inert under the loading screen until it lifts
-    await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 60_000 });
     const main = page.locator('#main-content');
 
     // The guided tour hides the page while it flies station to station. The
@@ -128,7 +153,7 @@ test.describe('tour and explore modes', () => {
     await expect(main).not.toHaveAttribute('inert');
     await expect(page).toHaveURL(/\/about$/);
 
-    // The floating button toggles free roam too. Starting it locks the
+    // The page's own button toggles free roam too. Starting it locks the
     // pointer where the browser allows, and a locked pointer clicks the
     // page, not the button: the browser's own Esc frees it first
     await page.getByRole('button', { name: 'Free roam' }).click();
@@ -138,7 +163,7 @@ test.describe('tour and explore modes', () => {
     await expect(hud).toBeHidden();
     await expect(main).not.toHaveAttribute('inert');
 
-    // Loaded moments ago, everything is cached: a reload skips the loading screen
+    // Loaded moments ago, everything is cached: a reload doesn't count it in
     await page.reload({ waitUntil: 'commit' });
     await page.waitForSelector('html[data-theme]', { state: 'attached' });
     await expect(page.locator('html')).not.toHaveAttribute('data-boot');
@@ -160,7 +185,8 @@ test.describe('free roam on touch', () => {
     async ({ page, context }) => {
       await openHydrated(page, '/');
       await page.waitForSelector('.world--ready', { state: 'attached', timeout: 120_000 });
-      await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 60_000 });
+      // On a phone it is in the menu: a button floating over the page would cover its copy
+      await page.getByRole('button', { name: 'Open navigation menu' }).tap();
       await page.getByRole('button', { name: 'Free roam' }).tap();
       const hud = page.getByRole('region', { name: 'Explore mode' });
       await expect(hud).toBeVisible();

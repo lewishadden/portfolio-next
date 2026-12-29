@@ -1,0 +1,247 @@
+/* Free roam's live half (LiveHud): a phone as the stick, and other visitors.
+   One small panel in the corner over the way out: anything can be behind it */
+.live-hud {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: calc(clamp(16px, 3vw, 32px) + 82px);
+  width: min(17.5rem, calc(100vw - 32px));
+  padding: 0.3rem 1rem 0.85rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-secondary);
+  background: var(--surface-strong);
+
+  /* What it is on the left, its key or its state on the right, all of it to press */
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-weight: var(--fw-medium);
+    text-align: left;
+    color: var(--text-primary);
+    background: none;
+    pointer-events: auto;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--accent-station-text, var(--accent-secondary));
+    }
+
+    kbd {
+      margin: 0;
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0 0.6rem;
+
+    .live-hud__button {
+      width: auto;
+      min-height: 32px;
+      text-decoration: underline;
+      text-decoration-color: var(--border-strong);
+      text-underline-offset: 0.3em;
+    }
+  }
+
+  &__label {
+    display: grid;
+    margin: 0;
+    font-weight: var(--fw-medium);
+    color: var(--text-primary);
+  }
+
+  &__note {
+    margin: 0;
+    font-weight: var(--fw-regular);
+    color: var(--text-secondary);
+  }
+
+  &__visitors:not(:first-child) {
+    border-top: 1px solid var(--border-strong);
+  }
+
+  &__state {
+    color: var(--accent-station-text, var(--accent-secondary));
+  }
+
+  &__button[aria-checked='false'] &__state {
+    color: var(--text-secondary);
+  }
+
+  /* Touch: under the top bar, clear of the thumbsticks */
+  &--touch {
+    top: 7.75rem;
+    right: 16px;
+    bottom: auto;
+    width: min(13rem, 56vw);
+    padding: 0 0.8rem 0.65rem;
+
+    .live-hud__button {
+      min-height: 44px;
+    }
+  }
+
+  @media (pointer: coarse) and (max-height: 500px) {
+    &--touch {
+      top: 4.75rem;
+    }
+  }
+}
+
+/* Pairing: a code to scan, and to type */
+.live-panel {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: calc(clamp(16px, 3vw, 32px) + 82px);
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  width: min(18.5rem, calc(100vw - 32px));
+  padding: 1.1rem 1.2rem 1.2rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  text-align: center;
+  background: var(--surface-strong);
+  pointer-events: auto;
+
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--fs-body-sm);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0;
+    color: var(--text-primary);
+  }
+
+  &__close {
+    padding: 0.35rem 0;
+    border: 0;
+    font: inherit;
+    color: var(--text-secondary);
+    background: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--text-primary);
+    }
+  }
+
+  &__qr {
+    display: block;
+    width: 11.5rem;
+    height: 11.5rem;
+    border-radius: var(--radius-xs);
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--text-primary);
+
+    &--quiet {
+      color: var(--text-secondary);
+    }
+
+    b {
+      font-weight: var(--fw-medium);
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__code {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 1.6rem;
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.12em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  &__wait {
+    display: grid;
+    gap: 0.9rem;
+    justify-items: center;
+    padding: 1.5rem 0 0.75rem;
+  }
+}
+
+/* A tick and a distance on each other ship; an arrow at the edge to the nearest when none is in view */
+.ship-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.ship-mark {
+  --turn: 0rad;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  color: var(--text-primary);
+  transition: opacity 0.4s ease;
+
+  &__tick {
+    position: absolute;
+    top: -19px;
+    left: -3.5px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentcolor;
+    border-bottom: 1.5px solid currentcolor;
+    transform: rotate(45deg);
+  }
+
+  &__km {
+    position: absolute;
+    top: -37px;
+    left: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-tiny);
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: 0 0 0.6em var(--bg-primary);
+    transform: translateX(-50%);
+  }
+
+  &[data-edge] &__tick {
+    top: -4px;
+    left: -4px;
+    transform: rotate(calc(var(--turn) - 45deg));
+  }
+
+  /* Inwards of the arrow, whichever edge it is on */
+  &[data-edge] &__km {
+    top: calc(-0.35rem - sin(var(--turn)) * 18px);
+    left: calc(cos(var(--turn)) * -34px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

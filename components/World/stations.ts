@@ -1,23 +1,25 @@
 import { MathUtils, Vector3 } from 'three';
 
 import type { StationKey } from './routes';
+import { liveScreen } from './liveScreen';
+import { isWideViewport } from './viewport';
+import { towerShot } from './tower';
 import { worldStore } from './worldStore';
 
-export { stationForPath, stationKeys, stationModels, stationPositions } from './routes';
+export { heroUrl, stationForPath, stationKeys, stationPositions } from './routes';
 export type { StationKey } from './routes';
 
 /** Height of each station's beacon (and the HUD's waypoint for it) above its centre */
-const beaconHeights: Partial<Record<StationKey, number>> = { experience: 6, skills: 5 };
+const beaconHeights: Partial<Record<StationKey, number>> = { experience: 8, skills: 5 };
 export const beaconHeight = (key: StationKey) => beaconHeights[key] ?? 3.6;
 
-/** Total fall of the camera through the experience beam (world units) */
-export const experienceDepth = 34;
-
 /** The projects helix: screens on a spiral down the station's spine */
-export const helix = { radius: 5.4, turn: 0.78, rise: 1.05, top: 2.4, screens: 15 } as const;
+export const helix = { radius: 5.4, turn: 0.78, rise: 1.05, top: 2.4, screens: 16 } as const;
 export const helixScreenY = (i: number) => helix.top - i * helix.rise;
 /** A project page sits the screen beside its copy, this much further back than the ride */
 const asideDistance = 2.2;
+/** Whether the camera sits a project page's screen beside its copy (a live site brings it to the middle) */
+export const screenAside = () => worldStore.projectAside && liveScreen.index < 0;
 /**
  * Before the ride: the camera holds back on the whole yard (eye height and
  * distance, the framed point's height, and how far right of the page head
@@ -31,7 +33,7 @@ const overview = { height: 1.6, distance: 16, lookY: -0.8, room: 4.6 };
  * before the page has mounted) it holds back too; a project page never does.
  */
 export function projectIntro() {
-  if (worldStore.projectAside) return 0;
+  if (worldStore.projectAside || liveScreen.index >= 0) return 0;
   if (worldStore.projectFocus < 0) return 1;
   return MathUtils.smoothstep(worldStore.projectIntro, 0, 1);
 }
@@ -47,9 +49,7 @@ export function settleFocus(focus: number) {
   return whole + x * x * x * (x * (x * 6 - 15) + 10);
 }
 
-/** Wide layouts push the station's hero object to the right of the copy */
-export const isWideViewport = (width: number, height: number) =>
-  width >= 900 && width / height > 1.1;
+export { isWideViewport };
 
 /** Vertical field of view of the settled camera, in degrees (flights widen it) */
 export const baseFov = 42;
@@ -73,14 +73,14 @@ const shots: Record<StationKey, Shot> = {
   home: { height: 0.2, distance: 11, halfWidth: 2.6, halfHeight: 2.3, offsetY: 0 },
   // Helmet and its data rings
   about: { height: 0.3, distance: 11, halfWidth: 3, halfHeight: 1.7, offsetY: 0.3 },
-  // The satellite's orbit around the beam
-  experience: { height: 0.6, distance: 12, halfWidth: 3.1, halfHeight: 1.4, offsetY: 0 },
+  // One of the tower's modules (its shots set their own height: tower.ts)
+  experience: { height: 0, distance: 10.2, halfWidth: 1.7, halfHeight: 2.2, offsetY: 0 },
   // The project screen in front of the camera, centred and close
   projects: { height: 0.15, distance: 4.3, halfWidth: 1.45, halfHeight: 0.9, offsetY: 0 },
   // Planet and its ring (the skill orbits wrap around off-screen)
   skills: { height: 0.4, distance: 12.5, halfWidth: 3.9, halfHeight: 2.1, offsetY: 0 },
-  // Globe with the rocket parked above its right shoulder
-  contact: { height: 0.4, distance: 12.5, halfWidth: 2.35, halfHeight: 2.65, offsetY: 0.75 },
+  // The Earth, with the comms array and the courier in front of it
+  contact: { height: 0.4, distance: 12.5, halfWidth: 2.75, halfHeight: 3.05, offsetY: 0.85 },
   lost: { height: 0, distance: 10, halfWidth: 2.2, halfHeight: 1.9, offsetY: 0 },
 };
 
@@ -134,19 +134,14 @@ export function stationFraming(
 
 const framing: Framing = { zoom: 1, lift: 0 };
 
-/**
- * Station-local height of the point the camera frames, given the camera's own
- * station-local height — for objects that follow the camera down a station.
- */
-export function framedHeight(key: StationKey, cameraY: number, width: number, height: number) {
-  stationFraming(key, width, height, framing);
-  return cameraY - shots[key].height * framing.zoom + framing.lift;
+/** How far the camera is from the project screen in front: riding the helix, or on a project's page */
+export function frontScreenDistance(width: number, height: number) {
+  const back = screenAside() ? asideDistance : 1;
+  return shots.projects.distance * back * stationFraming('projects', width, height, framing).zoom;
 }
 
-/** How far the camera is from the project screen in front, riding the helix */
-export function frontScreenDistance(width: number, height: number) {
-  return shots.projects.distance * stationFraming('projects', width, height, framing).zoom;
-}
+/** Eye height over eye distance in front of a project screen: the slope it is seen down */
+export const frontScreenSlope = shots.projects.height / shots.projects.distance;
 
 const right = new Vector3();
 const up = new Vector3(0, 1, 0);
@@ -175,15 +170,57 @@ interface Companion {
   room: number;
 }
 
+/**
+ * The home page's film: where its three screens stand (station-local) and
+ * which way they face. Each is further to the left than the last, so the one
+ * being left slides out to the right, clear of the copy
+ */
+export const filmScreens: { at: [number, number, number]; yaw: number }[] = [
+  { at: [-15, 1, -3], yaw: 0.16 },
+  { at: [-10, 6, -36], yaw: -0.1 },
+  { at: [-45, 2.5, -31], yaw: 0.1 },
+];
+/** Times the size of the projects yard's screens */
+export const filmScale = 2.35;
+
+/** In front of a film screen: it fills the right half of the view */
+const filmShot = ({ at, yaw }: (typeof filmScreens)[number]): Companion => ({
+  swing: yaw,
+  back: 0.72,
+  rise: 0,
+  look: at,
+  room: -1.55,
+});
+
 const companions: Partial<Record<StationKey, Companion[]>> = {
   home: [
-    { swing: 0.42, back: 1.75, rise: 2.2, look: [0, 0.3, 0], room: 1.5 },
+    ...filmScreens.map(filmShot),
+    // The figures: back at the station, from above
+    { swing: 0.42, back: 1.75, rise: 2.2, look: [0, 0.3, 0], room: 1.2 },
+    // The other pages: out past the hub, along the line of stations
     { swing: 0.13, back: 5.5, rise: 5.8, look: [-6, -2, -46], room: 0.4 },
   ],
   // Its story runs down the right-hand column, so the station waits for the recommendations
   about: [{ swing: 0.5, back: 1.9, rise: 1.6, look: [0, 0.3, 0], room: 2.4 }],
-  contact: [{ swing: 0.38, back: 1.65, rise: 1.6, look: [0.8, 0.6, -1], room: 1.4 }],
+  // The Earth keeps its size beside the form, and turns a little as the page moves on
+  contact: [{ swing: 0.08, back: 1.07, rise: 0.4, look: [0.5, 0.35, -0.6], room: 0.25 }],
 };
+
+/**
+ * The last shot of a page, as its closing view fills the frame
+ * (worldStore.closing): the whole station, from further off, beside the line
+ * that ends the page. The tower has its own (tower.ts), and the projects yard's
+ * is worked out from where the ride ends; the skills page ends among the rings
+ */
+const finales: Partial<Record<StationKey, Companion>> = {
+  home: { swing: -0.5, back: 2.3, rise: 2.6, look: [0, 0.4, 0], room: 3 },
+  // (from the side that puts the habitat behind the astronaut, not behind the line)
+  about: { swing: 0.95, back: 1.6, rise: 0.6, look: [0, 0.2, 0], room: 1.4 },
+  contact: { swing: -0.12, back: 1.2, rise: 0.3, look: [0, 0, 0], room: 0.6 },
+};
+
+/** How far into its closing shot the page is, 0..1 */
+const closingShot = () => MathUtils.smoothstep(worldStore.closing, 0.12, 0.95);
 
 /** How far the page has moved the camera into each companion pose, 0..1 */
 function companionWeights(count: number, out: number[]) {
@@ -211,6 +248,9 @@ export function stationCamera(
   const { zoom, lift } = stationFraming(key, width, height, framing);
   const { height: eyeY, distance } = shots[key];
 
+  /** How much further off than usual this shot is taken from: what frames it scales with that */
+  let reach = 1;
+
   // `look` is the framed point; `pos` starts as the eye's offset from it.
   // Scroll-follow speeds scale with the zoom so the station still leaves the
   // screen at the same pace; stations the camera travels through do not.
@@ -224,14 +264,16 @@ export function stationCamera(
       pos.set(0, eyeY, distance);
       break;
     case 'experience': {
-      // Down the beam to the pod of the role being read on the page (each
-      // pod sits (i + 0.6) / count of the way down), else with the scroll
-      const reading = worldStore.roleFocus > -0.99 && worldStore.roleCount > 0;
-      const depth = reading
-        ? MathUtils.clamp((worldStore.roleFocus + 0.6) / worldStore.roleCount, 0, 1)
-        : progress;
-      look.set(0, -depth * experienceDepth, 0);
-      pos.set(0, eyeY, distance);
+      // Beside the module of the role being read, or wherever else on the tower the page is
+      const shot = towerShot();
+      const flat = Math.cos(shot.pitch) * shot.distance;
+      look.set(0, shot.y, 0);
+      pos.set(
+        Math.sin(shot.yaw) * flat,
+        Math.sin(shot.pitch) * shot.distance,
+        Math.cos(shot.yaw) * flat
+      );
+      reach = shot.distance / distance;
       break;
     }
     case 'projects': {
@@ -240,13 +282,11 @@ export function stationCamera(
       // A project page sits the screen beside its copy instead, further back
       const focus = settleFocus(MathUtils.clamp(worldStore.projectFocus, 0, helix.screens - 1));
       const angle = focus * helix.turn;
-      const back = worldStore.projectAside ? asideDistance : 1;
+      const back = screenAside() ? asideDistance : 1;
       // Past the last project it descends with the page, a viewport height
       // of drop per viewport height scrolled at the screen's distance, so the
       // last screen scrolls away with its copy rather than under the footer
-      const drop = worldStore.projectAside
-        ? 0
-        : worldStore.projectTail * 2 * distance * zoom * tanHalfFov;
+      const drop = screenAside() ? 0 : worldStore.projectTail * 2 * distance * zoom * tanHalfFov;
       look.set(
         Math.sin(angle) * helix.radius,
         helixScreenY(focus) - drop,
@@ -263,15 +303,19 @@ export function stationCamera(
       break;
     }
     case 'skills': {
-      const angle = progress * 0.9;
-      look.set(0, -screens * 3.2 * zoom, 0);
+      // Down past the outpost, sinking through the plane of the giant's rings,
+      // and round a little so the giant slides clear of the page's copy
+      const angle = 0.25 * (1 - Math.exp(-screens * 1.6));
+      look.set(0, -screens * 2.1 * zoom, 0);
       pos.set(Math.sin(angle) * distance, eyeY, Math.cos(angle) * distance);
       break;
     }
     case 'contact': {
       // A message sending (and the launch after it) holds the globe in view
       const held = worldStore.transmitting || performance.now() < worldStore.showcaseUntil;
-      look.set(0, -(held ? 0 : screens) * 3.4 * zoom, 0);
+      // Stacked, the Earth leaves with the page: it would be behind the copy otherwise
+      const pace = isWideViewport(width, height) ? 3.4 : 2 * distance * tanHalfFov;
+      look.set(0, -(held ? 0 : screens) * pace * zoom, 0);
       pos.set(0, eyeY, distance);
       break;
     }
@@ -287,21 +331,32 @@ export function stationCamera(
   const showcase =
     key === 'contact' && (worldStore.transmitting || performance.now() < worldStore.showcaseUntil);
   let room = 0;
+  const moveTo = (pose: Companion, weight: number) => {
+    if (weight <= 0) return;
+    companionLook.fromArray(pose.look);
+    companionEye.set(
+      Math.sin(pose.swing) * distance * pose.back,
+      eyeY + pose.rise,
+      Math.cos(pose.swing) * distance * pose.back
+    );
+    look.lerp(companionLook, weight);
+    pos.lerp(companionEye, weight);
+    room = MathUtils.lerp(room, pose.room, weight);
+  };
   if (poses && !showcase) {
     companionWeights(poses.length, weights);
-    poses.forEach((pose, i) => {
-      const weight = weights[i];
-      if (weight <= 0) return;
-      companionLook.fromArray(pose.look);
-      companionEye.set(
-        Math.sin(pose.swing) * distance * pose.back,
-        eyeY + pose.rise,
-        Math.cos(pose.swing) * distance * pose.back
-      );
-      look.lerp(companionLook, weight);
-      pos.lerp(companionEye, weight);
-      room = MathUtils.lerp(room, pose.room, weight);
-    });
+    poses.forEach((pose, i) => moveTo(pose, weights[i]));
+  }
+  const finale = wide && !showcase ? closingShot() : 0;
+  if (finale > 0) {
+    const pose = finales[key];
+    if (pose) moveTo(pose, finale);
+    if (key === 'projects') {
+      // Straight back from the last screen, until the foot of the yard is in the frame
+      look.lerp(companionLook.set(0, helixScreenY(helix.screens - 1) + 2.6, 0), finale);
+      pos.multiplyScalar(1 + (overview.distance / pos.length() - 1) * finale);
+      room = 1.9 * finale;
+    }
   }
   pos.multiplyScalar(zoom).add(look);
 
@@ -311,12 +366,15 @@ export function stationCamera(
   right.crossVectors(forward, up).normalize();
   // The skills constellation is wider than the other stations: give it more
   // room. On the projects page the screen is centred, with its copy around it
-  const centred = key === 'projects' && !worldStore.projectAside;
-  const intro = centred ? projectIntro() : 0;
-  const roomy = (key === 'skills' ? 4.4 : centred ? overview.room * intro : 3.3) + room;
-  const shiftX = wide ? roomy : 0;
-  pos.addScaledVector(right, -shiftX).addScaledVector(up, -lift);
-  look.addScaledVector(right, -shiftX).addScaledVector(up, -lift);
+  const centred = key === 'projects' && !screenAside();
+  const intro = centred ? Math.max(projectIntro(), finale) : 0;
+  const roomy =
+    (key === 'skills' ? 4.4 : key === 'home' ? 3.75 : centred ? overview.room * intro : 3.3) + room;
+  const shiftX = wide ? roomy * reach : 0;
+  // The replayed climb has the whole of a phone's screen: the page is out of the way
+  const drop = (key === 'experience' && worldStore.climb >= 0 ? lift * 0.4 : lift) * reach;
+  pos.addScaledVector(right, -shiftX).addScaledVector(up, -drop);
+  look.addScaledVector(right, -shiftX).addScaledVector(up, -drop);
   // Centred in the space below the header, not the whole viewport
   if (centred && wide) {
     pos.addScaledVector(up, 0.19 * (1 - intro));

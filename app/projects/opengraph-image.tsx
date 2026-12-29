@@ -1,17 +1,15 @@
-import { ogContentType, ogSize, renderOgImage } from '@/app/_og/OgImage';
+import { ogContentType, ogSize, renderPageCard } from '@/app/_og/OgImage';
+import { fillCounts } from '@/utils/contentCounts';
 
-export const alt = 'Selected projects by Lewis Hadden';
+export const alt = 'Projects by Lewis Hadden';
 export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function OpenGraphImage() {
-  return renderOgImage({
-    index: '03',
+  return renderPageCard({
+    station: 'projects',
     label: 'Projects',
-    title: 'Selected',
-    accent: 'projects',
-    description:
-      'Passion projects and enterprise platforms built with React, Next.js, TypeScript and the cloud.',
-    render: 'terminal',
+    title: fillCounts(['{projectCount} projects,', 'up close']),
+    text: ['From an AI Chrome extension', 'to payroll at enterprise scale.'],
   });
 }

@@ -1,19 +1,15 @@
-import { ogContentType, ogSize, personName, renderOgImage } from './_og/OgImage';
-import content from '../content/content.json';
+import { ogContentType, ogSize, renderPageCard } from './_og/OgImage';
+import { personName } from '@/utils/seo';
 
-export const alt = `${personName}: Freelance React & Next.js Developer, Peterborough UK`;
+export const alt = `${personName}, freelance React and Next.js developer in Peterborough, UK`;
 export const size = ogSize;
 export const contentType = ogContentType;
 
-const [first, ...rest] = personName.split(' ');
-
 export default function OpenGraphImage() {
-  return renderOgImage({
-    label: content.home?.titles?.[0] || 'Senior Full Stack Engineer',
-    title: first,
-    accent: rest.join(' '),
-    description: 'Freelance React & Next.js developer in Peterborough, UK · UK & EU remote.',
-    chips: ['React', 'Next.js', 'TypeScript', 'Node.js', 'Cloud'],
-    render: 'astronaut',
+  return renderPageCard({
+    station: 'home',
+    label: 'Senior full stack engineer',
+    title: [personName],
+    text: ['Freelance React and Next.js developer', 'in Peterborough, UK. Remote, UK and EU.'],
   });
 }

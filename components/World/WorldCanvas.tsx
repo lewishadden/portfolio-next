@@ -18,7 +18,8 @@ import { worldEvents } from './interaction';
 import { Landmarks } from './Landmarks';
 import { Lighting } from './Lighting';
 import { MotionProbe } from './MotionProbe';
-import { Nebula } from './Nebula';
+import { Nebula, nearestStation } from './Nebula';
+import { PhotoProbe } from './PhotoProbe';
 import { Pings } from './Pings';
 import { PowerDriver } from './power';
 import { BrightStars, Starfield } from './Starfield';
@@ -34,7 +35,7 @@ import { SkillsStation } from './stations/SkillsStation';
 import { lowerTier, raiseTier, tierSettings } from './quality';
 import { navigableStations } from './routes';
 import { LiteContext } from './stationHooks';
-import { baseFov } from './stations';
+import { baseFov, stationPositions } from './stations';
 import { palettes } from './utils';
 import {
   Precompiled,
@@ -43,8 +44,11 @@ import {
   createWarmupTracker,
   useWarmupIdle,
 } from './warmup';
-import { tourStops, useWorldMode } from './worldMode';
+import { Visitors } from './Visitors';
+import { tourStation, useWorldMode } from './worldMode';
 import { worldStore } from './worldStore';
+
+import { XrayProbe } from './XrayProbe';
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { QualityTier } from './quality';
@@ -60,10 +64,13 @@ function DemandDriver({
   station,
   theme,
   focusProject,
+  tourStop,
 }: {
   station: StationKey;
   theme: WorldTheme;
   focusProject: number;
+  /** Two of a tour's stops can be at the same station */
+  tourStop: number;
 }) {
   const invalidate = useThree((s) => s.invalidate);
 
@@ -79,7 +86,7 @@ function DemandDriver({
       window.removeEventListener('resize', repaint);
       timers.forEach(clearTimeout);
     };
-  }, [invalidate, station, theme, focusProject]);
+  }, [invalidate, station, theme, focusProject, tourStop]);
 
   return null;
 }
@@ -131,6 +138,67 @@ function QualityGovernor({
   );
 }
 
+/**
+ * The sky and the light that goes with it: the active station's, or in free
+ * roam (where the page's station means little) the nearest one's
+ */
+function Atmosphere({
+  theme,
+  station,
+  roaming,
+  lite,
+  shadows,
+  cut,
+}: {
+  theme: WorldTheme;
+  station: StationKey;
+  roaming: boolean;
+  lite: boolean;
+  shadows: boolean;
+  cut: boolean;
+}) {
+  const [nearest, setNearest] = useState(station);
+  const checkedAt = useRef(0);
+  useFrame(({ clock }) => {
+    if (!roaming || clock.elapsedTime - checkedAt.current < 0.5) return;
+    checkedAt.current = clock.elapsedTime;
+    setNearest(nearestStation(nearest, stationPositions));
+  });
+  const under = roaming ? nearest : station;
+  return (
+    <>
+      <Lighting theme={theme} station={under} shadows={shadows} />
+      <Nebula theme={theme} station={under} lite={lite} cut={cut} />
+    </>
+  );
+}
+
+/**
+ * The browser can take the WebGL context away (a GPU reset, a phone short
+ * of memory in the background). Claiming the event asks for it back; what
+ * was in it is gone all the same, the baked sky and its reflections
+ * included, so World mounts a new canvas rather than carry on with this one.
+ */
+function ContextGuard({ onLost, onRestored }: { onLost: () => void; onRestored: () => void }) {
+  const canvas = useThree((s) => s.gl.domElement);
+
+  // Gone by the time R3F lets go of the context itself, after unmounting
+  useEffect(() => {
+    const lost = (event: Event) => {
+      event.preventDefault();
+      onLost();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [canvas, onLost, onRestored]);
+
+  return null;
+}
+
 export interface WorldCanvasProps {
   station: StationKey;
   theme: WorldTheme;
@@ -140,6 +208,9 @@ export interface WorldCanvasProps {
   /** Index of the project whose screen faces the camera, -1 for none */
   focusProject: number;
   onReady: () => void;
+  /** The browser took the WebGL context away / gave it back */
+  onContextLost: () => void;
+  onContextRestored: () => void;
 }
 
 export default function WorldCanvas({
@@ -150,17 +221,19 @@ export default function WorldCanvas({
   content,
   focusProject,
   onReady,
+  onContextLost,
+  onContextRestored,
 }: WorldCanvasProps) {
   // The tour flies its own route; explore mode can reach every station
-  const { mode, tourStop } = useWorldMode();
-  const station = mode === 'tour' ? tourStops[tourStop] : pageStation;
+  const world = useWorldMode();
+  const { mode, tourStop } = world;
+  const station = mode === 'tour' ? tourStation(world) : pageStation;
 
   // Stations mount the first time they are visited and stay mounted so flights
   // back to them are seamless; unvisited stations cost nothing. The tour
   // warms the next stop while it lingers at this one.
   const [visited, setVisited] = useState<StationKey[]>([station]);
-  const wanted =
-    mode === 'tour' ? [station, tourStops[(tourStop + 1) % tourStops.length]] : [station];
+  const wanted = mode === 'tour' ? [station, tourStation(world, 1)] : [station];
   const missing = wanted.filter((key) => !visited.includes(key));
   if (missing.length) setVisited([...visited, ...missing]);
 
@@ -256,9 +329,15 @@ export default function WorldCanvas({
         <LiteContext.Provider value={lite}>
           <color attach="background" args={[palette.background]} />
           <fog attach="fog" args={[palette.background, palette.fog[0], palette.fog[1]]} />
+          <ContextGuard onLost={onContextLost} onRestored={onContextRestored} />
           <QualityGovernor ceiling={ceiling} setTier={setTier} />
           {reducedMotion && (
-            <DemandDriver station={station} theme={theme} focusProject={focusProject} />
+            <DemandDriver
+              station={station}
+              theme={theme}
+              focusProject={focusProject}
+              tourStop={tourStop}
+            />
           )}
 
           <CameraRig station={station} reducedMotion={reducedMotion} />
@@ -266,19 +345,24 @@ export default function WorldCanvas({
           <MotionProbe reducedMotion={reducedMotion} />
           <PowerDriver />
 
-          <Lighting theme={theme} station={station} shadows={shadows} />
-
-          <Nebula theme={theme} octaves={lite ? 4 : 5} size={lite ? 1024 : 3072} />
+          <Atmosphere
+            theme={theme}
+            station={station}
+            roaming={mode === 'explore'}
+            lite={lite}
+            shadows={shadows}
+            cut={reducedMotion}
+          />
           <Starfield count={lite ? 1800 : 4200} theme={theme} />
           <BrightStars count={lite ? 24 : 48} theme={theme} />
           <Landmarks theme={theme} />
-          <Asteroids count={lite ? 120 : 300} theme={theme} />
+          <Asteroids count={lite ? 90 : 220} near={lite ? 14 : 34} lite={lite} />
           <Dust count={lite ? 260 : 600} theme={theme} />
-          <GasClouds count={lite ? 22 : 44} theme={theme} tier={tier} />
+          <GasClouds count={lite ? 60 : 140} theme={theme} tier={tier} />
 
           {has('home') && (
             <Precompiled>
-              <HomeStation theme={theme} />
+              <HomeStation theme={theme} content={content} />
             </Precompiled>
           )}
           {has('about') && (
@@ -302,6 +386,7 @@ export default function WorldCanvas({
                 theme={theme}
                 skills={content.skills}
                 categories={content.categories}
+                active={station === 'skills'}
               />
             </Precompiled>
           )}
@@ -321,10 +406,13 @@ export default function WorldCanvas({
               <Signals theme={theme} />
             </Precompiled>
           )}
+          {roamed && <Visitors theme={theme} />}
 
           <Beacons theme={theme} current={station} />
           <Pings theme={theme} />
           <StatsProbe station={station} />
+          <XrayProbe station={station} />
+          <PhotoProbe />
           <Effects theme={theme} tier={tier} />
           {/* Last, so every sibling has mounted and queued its own warm-up first */}
           <WarmupGate onWarm={onWarm} />

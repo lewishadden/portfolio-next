@@ -1,15 +1,15 @@
 'use client';
 
-import { Icon } from '@iconify/react';
-
 import { emitCue } from 'components/World/worldStore';
 import { useTheme } from 'contexts/ThemeContext';
+import { Glyph } from '@/icons/Glyph';
 
-import './ThemeToggle.scss';
+import 'components/Header/Tool.scss';
 
-export const ThemeToggle = () => {
+export const ThemeToggle = ({ row = false }: { row?: boolean }) => {
   const { theme, toggleTheme } = useTheme();
-  const next = theme === 'light' ? 'dark' : 'light';
+  const light = theme === 'light';
+  const action = `Switch to ${light ? 'dark' : 'light'} mode`;
 
   return (
     <button
@@ -17,17 +17,24 @@ export const ThemeToggle = () => {
         toggleTheme();
         emitCue('theme');
       }}
-      className={`theme-toggle theme-toggle--${theme}`}
-      aria-label={`Switch to ${next} mode`}
-      title={`Switch to ${next} mode`}
+      className={`tool${row ? ' tool--row' : ''}`}
+      aria-label={row ? undefined : action}
+      title={row ? undefined : action}
       type="button"
       role="switch"
-      aria-checked={theme === 'light'}
+      aria-checked={light}
     >
-      <span className="theme-toggle__orbit" aria-hidden="true">
-        <Icon icon="ph:sun-bold" className="theme-toggle__icon theme-toggle__icon--sun" />
-        <Icon icon="ph:moon-stars-bold" className="theme-toggle__icon theme-toggle__icon--moon" />
+      <span className="tool__icon">
+        <Glyph name={light ? 'sun' : 'moon'} />
       </span>
+      {row && (
+        <>
+          Light mode
+          <span className="tool__state" aria-hidden="true">
+            {light ? 'On' : 'Off'}
+          </span>
+        </>
+      )}
     </button>
   );
 };

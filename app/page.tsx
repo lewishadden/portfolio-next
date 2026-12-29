@@ -1,44 +1,52 @@
-import { Home } from 'components/Home/Home';
-import { StatsStrip } from 'components/StatsStrip/StatsStrip';
+import { ArLaunch } from 'components/ArLaunch/ArLaunch';
 import { Explore } from 'components/Explore/Explore';
+import { Film } from 'components/Film/Film';
+import { Home } from 'components/Home/Home';
+import { Numbers } from 'components/Home/Numbers';
+import { JsonLd } from 'components/Seo/JsonLd';
 
 import { getPageContent } from 'utils/serverUtils';
-import { siteUrl, personName, siteDescription, contentUpdated } from 'utils/seo';
+import {
+  siteUrl,
+  siteTitle,
+  personName,
+  personSchema,
+  siteDescription,
+  contentUpdated,
+  websiteId,
+} from 'utils/seo';
 
 import { ResumeData } from '@/types';
 
-// ProfilePage rich result requires mainEntity with an inline @type (Person/Organization)
+// Google reads the profile from mainEntity itself, so it holds the whole Person, not a reference
 const profilePageSchema = {
-  '@context': 'https://schema.org',
   '@type': 'ProfilePage',
-  mainEntity: {
-    '@type': 'Person',
-    '@id': `${siteUrl}/#person`,
-  },
+  '@id': `${siteUrl}/#webpage`,
   url: siteUrl,
-  name: `${personName} - Professional Portfolio`,
+  name: `${siteTitle} | ${personName}`,
   description: siteDescription,
-  dateCreated: '2020-01-01T00:00:00.000Z',
+  inLanguage: 'en-GB',
+  isPartOf: { '@id': websiteId },
   dateModified: new Date(contentUpdated).toISOString(),
+  mainEntity: personSchema,
 };
 
 export default async function Page() {
   const pageData: ResumeData = await getPageContent();
-  const { global, home } = pageData;
+  const { global, home, projects } = pageData;
+  const acts = home.film.map((act) => {
+    const project = projects.items.find((item) => item.slug === act.slug);
+    if (!project) throw new Error(`home.film names a project that does not exist: ${act.slug}`);
+    return { ...act, title: project.title, url: project.url, image: project.images[0] };
+  });
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(profilePageSchema) }}
-      />
-      <Home
-        home={home}
-        openToWork={global.openToWork}
-        openToWorkText={global.openToWorkText}
-        location={global.location}
-      />
-      <StatsStrip stats={home.stats} />
+      <JsonLd graph={[profilePageSchema]} />
+      <Home home={home} openToWork={global.openToWork} openToWorkText={global.openToWorkText} />
+      <Film acts={acts} />
+      <Numbers stats={home.stats} />
+      <ArLaunch />
       <Explore label={home.exploreLabel} title={home.exploreTitle} items={home.explore} />
     </>
   );

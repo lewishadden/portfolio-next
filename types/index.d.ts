@@ -8,6 +8,23 @@ export interface ResumeData {
   skills: Skills;
   contact: Contact;
   footer: Footer;
+  forRole: ForRole;
+}
+
+/** The pages made for one job application, /for/<company> (components/ForRole) */
+export interface ForRole {
+  /** Its heading when the link names no company */
+  title: string;
+  intro: string;
+  /** The intro when the link names no company */
+  introGeneral: string;
+  noteCaption: string;
+  tourText: string;
+  listTitle: string;
+  endTitle: string;
+  provenance: string;
+  /** Evidence ids (utils/evidence.ts) shown when a link brings none of its own */
+  evidence: string[];
 }
 
 export interface Global {
@@ -36,9 +53,22 @@ export interface Home {
   tagline: string;
   cta: CtaPair;
   stats: StatItem[];
+  /** The projects the home page gives a full screen each, in order */
+  film: { slug: string; kicker: string; line: string; facts: string[] }[];
   exploreLabel: string;
   exploreTitle: string;
   explore: ExploreItem[];
+}
+
+/** One act of the home page's film: its copy, and the project it shows */
+export interface FilmAct {
+  slug: string;
+  kicker: string;
+  line: string;
+  facts: string[];
+  title: string;
+  url?: string;
+  image: Project['images'][number];
 }
 
 export interface ExploreItem {
@@ -197,6 +227,9 @@ export interface Footer {
     text: string;
     accent: string;
     url: string;
+    /** The button under the line, and the one on the contact page itself, which writes an email */
+    action: string;
+    emailAction: string;
   };
 }
 
@@ -217,6 +250,10 @@ export interface Project {
   title: string;
   /** URL segment for /projects/[slug] — unique, lowercase, hyphenated */
   slug: string;
+  /** Search and share title of the project's page: "Name: what it is", 35 to 45 characters */
+  seoTitle: string;
+  /** Its search description, 140 to 160 characters */
+  seoDescription: string;
   startDate: string;
   description: string;
   theme: Theme;
@@ -229,6 +266,8 @@ export interface Project {
     fullPage?: boolean;
   }[];
   url: string;
+  /** The site allows being shown in a frame, so visitors can use it here (LiveSite) */
+  embed?: boolean;
   technologies: Technology[];
 }
 
@@ -244,6 +283,8 @@ export interface Technology {
 }
 
 export interface ExperienceItem {
+  /** Never changes once published: links made for a job application name roles by it */
+  id: string;
   company: string;
   title: string;
   years: string;

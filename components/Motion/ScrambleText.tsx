@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useBooted } from '@/components/World/boot';
+import { useServed } from '@/hooks/useHydrated';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const glyphs = '!<>-_\\/[]{}=+*^?#01ΔΣΛ';
 
 /**
- * Decodes text through random glyphs — on mount, when it scrolls into view,
- * and optionally on hover. Screen readers always get the final text.
+ * Decodes text through random glyphs as it is added to the page, when it
+ * scrolls into view, and optionally on hover. Text that came in the server's
+ * HTML is already being read, so it only decodes on hover. Screen readers
+ * always get the final text.
  */
 export function ScrambleText({
   text,
@@ -31,8 +33,7 @@ export function ScrambleText({
   const frame = useRef(0);
   const ref = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
-  // Decodes once the loading screen has lifted, so it is seen
-  const booted = useBooted();
+  const served = useServed();
 
   const run = useCallback(() => {
     if (reducedMotion) return;
@@ -55,7 +56,7 @@ export function ScrambleText({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || trigger === 'none' || !booted) return;
+    if (!el || trigger === 'none' || served) return;
     if (trigger === 'mount') {
       run();
       return () => cancelAnimationFrame(frame.current);
@@ -74,7 +75,7 @@ export function ScrambleText({
       io.disconnect();
       cancelAnimationFrame(frame.current);
     };
-  }, [run, trigger, booted]);
+  }, [run, trigger, served]);
 
   return (
     <span

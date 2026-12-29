@@ -4,15 +4,14 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
 import { AnimatePresence, m } from 'framer-motion';
+import { useLenis } from 'lenis/react';
 
 import ContactForm from './ContactForm/ContactForm';
-import { LocationMap } from './LocationMap/LocationMap';
+import { WorkingHours } from './WorkingHours/WorkingHours';
 import { PageHead } from 'components/PageHead/PageHead';
 import { illustrations } from 'components/World/StationFallback';
-import { Reveal, RevealGroup, RevealItem } from 'components/Motion/Reveal';
+import { Reveal } from 'components/Motion/Reveal';
 import { requestLaunch } from 'components/World/worldStore';
-
-import { usePointerGlow } from '@/hooks/usePointerGlow';
 
 import { Contact as ContactProps, ContactInfo } from '@/types';
 
@@ -28,81 +27,72 @@ const receivedTime = () =>
     timeZone: 'Europe/London',
   }).format(new Date());
 
-const ContactCard = ({ info }: { info: ContactInfo }) => {
-  const ref = usePointerGlow<HTMLDivElement>();
+/** The way the page leads with; the rest are listed under the form */
+const isEmail = (info: ContactInfo) => info.name === 'Email';
+
+/** Copies the address, for anyone whose browser has no mail program behind it */
+const CopyEmail = ({ email }: { email: string }) => {
   const [copied, setCopied] = useState(false);
-  const external = info.link?.startsWith('http');
-  const copyable = info.name === 'Email';
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(info.value);
+      await navigator.clipboard.writeText(email);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard unavailable (permissions / insecure context) — the link still works
+      // Clipboard unavailable (permissions / insecure context): the link still works
     }
   };
 
+  return (
+    <button
+      type="button"
+      className={`contact__copy${copied ? ' contact__copy--done' : ''}`}
+      onClick={copy}
+      aria-label={copied ? 'Email address copied' : 'Copy email address'}
+    >
+      <Icon icon={copied ? 'ph:check-bold' : 'ph:copy-bold'} width={18} height={18} />
+    </button>
+  );
+};
+
+/** Another way to get in touch: a plain line, not a card */
+const Channel = ({ info }: { info: ContactInfo }) => {
+  const external = info.link?.startsWith('http');
   const body = (
     <>
-      <span className="contact__card-icon" aria-hidden="true">
-        <Icon icon={info.class} width={20} height={20} />
-      </span>
-      <span className="contact__card-text">
-        {/* The space keeps "Email" and the address apart in the link's text, so the
-            aria-label below still contains it (WCAG 2.5.3 Label in Name, which axe checks).
-            The grid ignores it. */}
-        <span className="contact__card-label">{info.name}</span>{' '}
-        <span className="contact__card-value">{info.value}</span>
-      </span>
-      {info.link && (
-        <Icon
-          icon="ph:arrow-up-right-bold"
-          className="contact__card-arrow"
-          width={16}
-          height={16}
-          aria-hidden="true"
-        />
-      )}
+      {/* The space keeps "Phone" and the number apart in the link's text, so the
+          aria-label below still contains it (WCAG 2.5.3 Label in Name, which axe
+          checks). The grid ignores it. */}
+      <span className="contact__channel-name">{info.name}</span>{' '}
+      <span className="contact__channel-value">{info.value}</span>
     </>
   );
-
   return (
-    <RevealItem as="li" className="contact__card-cell">
-      <div className="contact__card glass spotlight" ref={ref}>
-        {info.link ? (
-          <Link
-            href={info.link}
-            prefetch={false}
-            target={external ? '_blank' : undefined}
-            rel={external ? 'noopener noreferrer' : undefined}
-            className="contact__card-link"
-            aria-label={`${info.name}: ${info.value}${external ? ' (opens in a new tab)' : ''}`}
-          >
-            {body}
-          </Link>
-        ) : (
-          <div className="contact__card-link">{body}</div>
-        )}
-        {copyable && (
-          <button
-            type="button"
-            className={`contact__copy${copied ? ' contact__copy--done' : ''}`}
-            onClick={copy}
-            aria-label={copied ? 'Email address copied' : 'Copy email address'}
-          >
-            <Icon icon={copied ? 'ph:check-bold' : 'ph:copy-bold'} width={16} height={16} />
-          </button>
-        )}
-      </div>
-    </RevealItem>
+    <li>
+      {info.link ? (
+        <Link
+          href={info.link}
+          prefetch={false}
+          target={external ? '_blank' : undefined}
+          rel={external ? 'noopener noreferrer' : undefined}
+          className="contact__channel"
+          aria-label={`${info.name}: ${info.value}${external ? ' (opens in a new tab)' : ''}`}
+        >
+          {body}
+          {external && (
+            <Icon icon="ph:arrow-up-right-bold" width={14} height={14} aria-hidden="true" />
+          )}
+        </Link>
+      ) : (
+        <span className="contact__channel">{body}</span>
+      )}
+    </li>
   );
 };
 
 export const Contact = ({ contact }: { contact: ContactProps }) => {
   const {
-    label,
     tagline,
     contactInfo,
     sendAgain,
@@ -114,98 +104,89 @@ export const Contact = ({ contact }: { contact: ContactProps }) => {
 
   const [submitted, setSubmitted] = useState(false);
   const [receivedAt, setReceivedAt] = useState('');
-  const [showToast, setShowToast] = useState(false);
-  const [error, setError] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [limited, setLimited] = useState(false);
   const errorContent = limited ? { ...genericError, ...rateLimited } : genericError;
+  const email = contactInfo.items.find(isEmail);
 
-  const dismissToast = useCallback(() => {
-    setError(false);
-    setShowToast(false);
-  }, []);
+  /**
+   * The form's button has gone, and focus with it: moves both the reader and
+   * the page to the confirmation. Stacked, that is the top of the page, where
+   * it stands right under the Earth and the courier setting off for it
+   */
+  const lenis = useLenis();
+  const showSuccess = useCallback(
+    (heading: HTMLHeadingElement | null) => {
+      if (!heading) return;
+      heading.focus({ preventScroll: true });
+      const wide = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 11 / 10)').matches;
+      const target = wide
+        ? window.scrollY + heading.getBoundingClientRect().top - window.innerHeight * 0.28
+        : 0;
+      const immediate = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (lenis) lenis.scrollTo(target, { immediate });
+      else window.scrollTo(0, target);
+    },
+    [lenis]
+  );
+
+  const dismissToast = useCallback(() => setFailed(false), []);
 
   useEffect(() => {
-    if (!showToast) return;
+    if (!failed) return;
     const timer = setTimeout(dismissToast, toastAutoDismissMs);
     return () => clearTimeout(timer);
-  }, [showToast, dismissToast]);
-
-  const handleSendAnother = () => {
-    setSubmitted(false);
-    setShowToast(false);
-    setError(false);
-  };
+  }, [failed, dismissToast]);
 
   return (
-    <section id="contact" className="page contact" aria-labelledby="contact-heading">
+    <section
+      id="contact"
+      className={`page contact${submitted ? ' contact--sent' : ''}`}
+      aria-labelledby="contact-heading"
+    >
       <PageHead
         id="contact-heading"
-        index="05"
-        label={label}
         title="Let’s"
         accent="connect"
-        illustration={illustrations.rocket}
+        illustration={illustrations.earth}
         sub={tagline}
-      />
-
-      <div className="contact__grid" data-world-section="message">
-        <aside className="contact__side">
-          <Reveal className="contact__intro">
-            <h2 className="contact__intro-title">{contactInfo.title}</h2>
-            <p className="contact__intro-text">{contactInfo.description}</p>
-            <p className="contact__sla">
-              <span className="contact__sla-dot" aria-hidden="true" />
-              Usually replies within a working day
+      >
+        <Reveal delay={0.24} className="contact__lead">
+          {email && (
+            <p className="contact__email">
+              <a href={email.link}>{email.value}</a>
+              <CopyEmail email={email.value} />
             </p>
-          </Reveal>
+          )}
+          <p className="contact__promise">{contactInfo.description}</p>
+        </Reveal>
+      </PageHead>
 
-          <address>
-            <RevealGroup as="ul" className="contact__list" stagger={0.08}>
-              {contactInfo.items.map((info) => (
-                <ContactCard key={info.name} info={info} />
-              ))}
-            </RevealGroup>
-          </address>
-
-          <Reveal delay={0.2}>
-            <LocationMap location="Peterborough, UK" />
-          </Reveal>
-        </aside>
-
-        <Reveal
-          className={`contact__panel glass${submitted ? ' contact__panel--submitted' : ''}`}
-          delay={0.12}
-          y={50}
-        >
-          <span className="contact__panel-glow" aria-hidden="true" />
+      {/* The Earth stays in view beside the column, and a message leaves for it (stations/ContactStation) */}
+      <div className="contact__body" data-world-section="message">
+        <Reveal as="section" className="contact__message" aria-labelledby="contact-message">
           <AnimatePresence mode="wait" initial={false}>
             {submitted ? (
               <m.div
                 key="success"
                 className="contact__success"
-                initial={{ opacity: 0, scale: 0.92, filter: 'blur(8px)' }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  filter: 'blur(0px)',
-                  transitionEnd: { filter: 'none' },
-                }}
-                exit={{ opacity: 0, scale: 0.96 }}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               >
-                <svg className="contact__success-mark" viewBox="0 0 80 80" aria-hidden="true">
-                  <circle cx="40" cy="40" r="36" />
-                  <path d="M25 41 l10 10 l20 -22" />
-                </svg>
-                <p className="contact__success-eyebrow">Transmission received</p>
-                {receivedAt && (
-                  <p className="contact__success-log">
-                    Logged {receivedAt} UK time · relayed by the comms array to Peterborough
-                  </p>
-                )}
-                <h2 className="contact__success-title">{success.headerText}</h2>
+                <h2 id="contact-message" className="contact__title" tabIndex={-1} ref={showSuccess}>
+                  {success.headerText}
+                </h2>
                 <p className="contact__success-text">{success.bodyText}</p>
-                <button type="button" className="btn btn--ghost" onClick={handleSendAnother}>
+                {receivedAt && (
+                  <p className="contact__success-log">Received at {receivedAt}, UK time.</p>
+                )}
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setSubmitted(false)}
+                >
                   <Icon icon={sendAgain.icon} width={18} height={18} aria-hidden="true" />
                   <span>{sendAgain.text}</span>
                 </button>
@@ -213,57 +194,66 @@ export const Contact = ({ contact }: { contact: ContactProps }) => {
             ) : (
               <m.div
                 key="form"
-                initial={{ opacity: 0, y: 20 }}
+                className="contact__compose"
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20, filter: 'blur(6px)' }}
+                exit={{ opacity: 0, y: -12 }}
                 transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               >
-                <div className="contact__panel-head">
-                  <h2 className="contact__panel-title">Send a message</h2>
-                  <span className="contact__panel-status" aria-hidden="true">
-                    <span /> channel open
-                  </span>
-                </div>
+                <h2 id="contact-message" className="contact__title">
+                  Send a message
+                </h2>
                 <ContactForm
                   contact={contact}
                   onSuccess={() => {
-                    setError(false);
+                    setFailed(false);
                     setReceivedAt(receivedTime());
                     setSubmitted(true);
-                    setShowToast(true);
                     requestLaunch();
                   }}
                   onFail={(response) => {
                     setLimited(response.status === 429);
-                    setError(true);
-                    setShowToast(true);
+                    setFailed(true);
                   }}
                 />
               </m.div>
             )}
           </AnimatePresence>
         </Reveal>
+
+        <Reveal className="contact__details">
+          <WorkingHours />
+          <section aria-labelledby="contact-elsewhere">
+            <h2 id="contact-elsewhere" className="contact__subtitle">
+              Elsewhere
+            </h2>
+            <address>
+              <ul className="contact__channels">
+                {contactInfo.items
+                  .filter((info) => !isEmail(info))
+                  .map((info) => (
+                    <Channel key={info.name} info={info} />
+                  ))}
+              </ul>
+            </address>
+          </section>
+        </Reveal>
       </div>
 
       <AnimatePresence>
-        {showToast && (
+        {failed && (
           <m.div
-            className={`contact__toast contact__toast--${error ? 'error' : 'success'}`}
-            role={error ? 'alert' : 'status'}
-            aria-live={error ? 'assertive' : 'polite'}
+            className="contact__toast"
+            role="alert"
             initial={{ opacity: 0, y: 40, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.97 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           >
-            <Icon
-              icon={error ? errorContent.icon : success.icon}
-              className="contact__toast-icon"
-              aria-hidden="true"
-            />
+            <Icon icon={errorContent.icon} className="contact__toast-icon" aria-hidden="true" />
             <div className="contact__toast-text">
-              <strong>{error ? errorContent.headerText : success.headerText}</strong>
-              <p>{error ? errorContent.bodyText : success.bodyText}</p>
+              <strong>{errorContent.headerText}</strong>
+              <p>{errorContent.bodyText}</p>
             </div>
             <button
               className="contact__toast-close"

@@ -1,0 +1,256 @@
+/* =============================================================
+   The page made for one job application. The home page's hand: type on
+   the left, straight on the sky, hairlines between, one solid button
+   ============================================================= */
+.for-role {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+
+  &__head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 100svh;
+    padding: calc(var(--header-h) + 1rem) 0 4rem;
+
+    > * {
+      max-width: min(42rem, 56vw);
+    }
+  }
+
+  &__stage {
+    display: none;
+  }
+
+  &__who {
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    color: var(--accent-station-text, var(--text-secondary));
+  }
+
+  &__title {
+    margin: 0.7rem 0 1.6rem -0.04em;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 5.6vw, 5.1rem);
+    font-weight: var(--fw-black);
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    &--long {
+      font-size: clamp(2rem, 4vw, 3.6rem);
+      line-height: 1.03;
+      letter-spacing: -0.045em;
+    }
+  }
+
+  &__company {
+    display: block;
+    color: var(--text-secondary);
+  }
+
+  &__role {
+    display: block;
+  }
+
+  &__note {
+    margin: 0 0 1.6rem;
+    padding-left: 1.4rem;
+    border-left: 1px solid var(--border-strong);
+
+    blockquote {
+      margin: 0;
+      font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+      line-height: 1.4;
+      text-wrap: pretty;
+      overflow-wrap: anywhere;
+    }
+
+    figcaption {
+      margin-top: 0.5rem;
+      font-size: var(--fs-caption);
+      color: var(--text-secondary);
+    }
+  }
+
+  &__intro {
+    max-width: 34rem;
+    font-size: var(--fs-body-lg);
+    line-height: 1.6;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.8rem;
+    margin-top: 2.1rem;
+  }
+
+  /* It does nothing until the app runs: its place is kept, unless the app never will */
+  html:not([data-hydrated]) &__tour {
+    visibility: hidden;
+  }
+
+  @media (scripting: none) {
+    &__tour {
+      display: none;
+    }
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.35em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  &__open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 2.4rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+
+  &__open-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--status-ok);
+  }
+
+  &__heading {
+    margin-left: -0.03em;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    font-weight: var(--fw-black);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  &__evidence,
+  &__end {
+    max-width: min(44rem, 58vw);
+    padding: clamp(4rem, 12svh, 8rem) 0 0;
+  }
+
+  &__list {
+    margin: 2.4rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__entry {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    padding: 2rem 0 1.5rem;
+    border-top: 1px solid var(--border-color);
+
+    &:last-child {
+      border-bottom: 1px solid var(--border-color);
+    }
+  }
+
+  &__number {
+    padding-top: 0.05em;
+    font-size: var(--fs-body-sm);
+    color: var(--accent-station-text, var(--text-secondary));
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__label {
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+
+  &__name {
+    margin: 0.45rem 0 0.9rem -0.02em;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 2.9vw, 2.5rem);
+    font-weight: var(--fw-black);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+
+  &__fact {
+    margin: 0;
+    max-width: 35rem;
+    font-size: clamp(1.05rem, 1.35vw, 1.2rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  &__detail {
+    margin-top: 0.7rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+
+  &__entry &__link {
+    margin-top: 0.4rem;
+  }
+
+  &__end {
+    padding-bottom: clamp(5rem, 18svh, 11rem);
+  }
+
+  &__end &__actions {
+    margin-top: 1.2rem;
+  }
+
+  &__provenance {
+    max-width: 34rem;
+    margin-top: 2.6rem;
+    font-size: var(--fs-caption);
+    line-height: 1.6;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+}
+
+/* Narrow / portrait: the station above, copy below */
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .for-role {
+    &__head {
+      justify-content: flex-start;
+      min-height: 0;
+      padding-top: calc(var(--header-h) + 0.5rem);
+
+      > * {
+        max-width: 44rem;
+      }
+    }
+
+    &__stage {
+      display: block;
+      height: clamp(12rem, 34svh, 22rem);
+    }
+
+    &__evidence,
+    &__end {
+      max-width: 44rem;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .for-role__entry {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+  }
+}

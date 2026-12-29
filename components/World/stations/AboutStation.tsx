@@ -1,30 +1,23 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Billboard } from '@react-three/drei';
-import { AdditiveBlending, Group, NormalBlending } from 'three';
+import { Group, MathUtils, MeshBasicMaterial } from 'three';
 
-import { createHaloMaterial, createRingMaterial } from '../materials';
+import { Astronaut } from '../astronaut';
 import { Model } from '../Model';
 import { HabitatRing, NavLights, SolarArray, Spin } from '../parts';
 import { StationScope } from '../power';
-import {
-  createReaction,
-  easeInOut,
-  stepReaction,
-  trickProgress,
-  useReactionHandlers,
-} from '../reaction';
-import { stationInRange, useThemedMaterials } from '../stationHooks';
+import { createReaction, stepReaction, trickProgress, useReactionHandlers } from '../reaction';
+import { stationInRange, useLite } from '../stationHooks';
 import { StationHull } from '../StationHull';
-import { stationModels, stationPositions } from '../stations';
-import { palettes, seededRandom, setUniform } from '../utils';
+import { heroUrl, stationPositions } from '../stations';
+import { Tether } from '../Tether';
 
 import type { NavLight } from '../parts';
-import type { WorldPalette, WorldTheme } from '../utils';
+import type { WorldTheme } from '../utils';
 
-const helmetTip = { label: 'Helmet cam online', sub: 'Click to spin it' };
+const driftTip = { label: 'Out for some air', sub: 'Click for a wave' };
 
 const habitatLights: NavLight[] = [
   { position: [-4.3, 0.1, 0], kind: 'white' },
@@ -35,92 +28,57 @@ const habitatLights: NavLight[] = [
   { position: [0, -1.6, 0.8], kind: 'violet' },
 ];
 
-/** Seconds the helmet's spin takes */
-const spinTime = 1.3;
+/** Seconds they wave for, and to get the hand up and down */
+const waveTime = 3.4;
+const raise = 0.8;
 
-const buildMaterials = (p: WorldPalette) => ({
-  ringA: createRingMaterial({
-    colorA: p.cyan,
-    colorB: p.violet,
-    intensity: 2,
-    dashes: 90,
-    speed: 0.02,
-    opacity: 0.8,
-  }),
-  ringB: createRingMaterial({ colorA: p.violet, colorB: p.pink, intensity: 2.2, speed: 0.05 }),
-  ringC: createRingMaterial({
-    colorA: p.cyan,
-    colorB: p.cyan,
-    intensity: 1.4,
-    dashes: 24,
-    speed: -0.04,
-    opacity: 0.6,
-  }),
-  scan: createRingMaterial({ colorA: p.cyan, colorB: p.cyan, intensity: 3, speed: 0.2 }),
-  scanDisc: createHaloMaterial({ color: p.cyan, intensity: 1.2, opacity: 0.4 }),
-  halo: createHaloMaterial({ color: p.violet, intensity: 1.2, opacity: 0.55 }),
-});
+const invisible = new MeshBasicMaterial();
+/** Where the tether clips on: the small of the back, under the pack */
+const clip: [number, number, number] = [0, -0.35, -0.75];
 
-/** `/about` — the helmet, circled by holographic data rings and a scanning plane */
+/** `/about` — the astronaut on a spacewalk, tethered to the crew habitat */
 export function AboutStation({ theme }: { theme: WorldTheme }) {
   const groupRef = useRef<Group>(null);
-  const helmetRef = useRef<Group>(null);
-  const ringsRef = useRef<Group>(null);
-  const scanRef = useRef<Group>(null);
-  const motesRef = useRef<Group>(null);
-  const materials = useThemedMaterials(buildMaterials, theme, 'about');
-  const palette = palettes[theme];
+  const driftRef = useRef<Group>(null);
+  const lite = useLite();
+  const [astronaut] = useState(() => new Astronaut('HADDEN', false));
   const reaction = useRef(createReaction());
-  const handlers = useReactionHandlers(reaction, helmetTip, spinTime);
-
-  const motes = useMemo(() => {
-    const random = seededRandom(41);
-    return Array.from({ length: 26 }, () => ({
-      angle: random() * Math.PI * 2,
-      radius: 1.8 + random() * 1.6,
-      speed: 0.25 + random() * 0.5,
-      offset: random() * 6,
-      size: 0.025 + random() * 0.04,
-    }));
-  }, []);
+  const handlers = useReactionHandlers(reaction, driftTip, waveTime);
 
   useFrame(({ camera, clock }, delta) => {
     if (!stationInRange(groupRef.current, camera, 'about')) return;
     const t = clock.elapsedTime;
     const r = reaction.current;
     stepReaction(r, t, Math.min(delta, 0.05));
-    for (const material of [materials.ringA, materials.ringB, materials.ringC, materials.scan]) {
-      setUniform(material, 'uTime', t);
-    }
-
-    const helmet = helmetRef.current;
-    if (helmet) {
-      // The visor follows the pointer, turns to face you on hover, spins on click
-      const spin = trickProgress(r, spinTime);
-      helmet.position.y = 0.35 + Math.sin(t * 0.8) * 0.14 + r.amount * 0.1;
-      helmet.rotation.y =
-        (0.15 + Math.sin(t * 0.3) * 0.3) * (1 - r.amount * 0.8) +
-        r.yaw * 0.75 +
-        (spin >= 0 ? easeInOut(spin) * Math.PI * 2 : 0);
-      helmet.rotation.x = -r.pitch * 0.35;
-      helmet.scale.setScalar(1 + r.amount * 0.06);
-    }
-
-    const rings = ringsRef.current;
-    if (rings) {
-      rings.children[0].rotation.z = t * 0.12;
-      rings.children[1].rotation.z = -t * 0.08;
-      rings.children[2].rotation.z = t * 0.2;
-    }
-
-    const scan = scanRef.current;
-    if (scan) scan.position.y = Math.sin(t * 0.7) * 1.35;
-
-    motesRef.current?.children.forEach((child, i) => {
-      const m = motes[i];
-      if (!m) return;
-      const y = ((t * m.speed + m.offset) % 5) - 2.5;
-      child.position.set(Math.cos(m.angle + t * 0.1) * m.radius, y, Math.sin(m.angle) * m.radius);
+    const drift = driftRef.current;
+    if (!drift) return;
+    // Slow, loose turns: nothing to push against
+    drift.position.set(
+      Math.sin(t * 0.13) * 0.18,
+      Math.sin(t * 0.19 + 1) * 0.2,
+      Math.cos(t * 0.11) * 0.16
+    );
+    const wave = trickProgress(r, waveTime) * waveTime;
+    const up =
+      wave < 0
+        ? 0
+        : MathUtils.smoothstep(wave, 0, raise) *
+          (1 - MathUtils.smoothstep(wave, waveTime - raise, waveTime));
+    drift.rotation.set(
+      0.16 + Math.sin(t * 0.15) * 0.08 - r.pitch * 0.06,
+      -0.52 + Math.sin(t * 0.09) * 0.16 + r.yaw * 0.22 + up * 0.22,
+      -0.26 + Math.sin(t * 0.12 + 2) * 0.09
+    );
+    astronaut.act({
+      t,
+      from: 'drift',
+      to: 'hail',
+      blend: up,
+      yaw: r.yaw,
+      pitch: r.pitch,
+      typing: 0,
+      waving: up,
+      life: 1.4,
     });
   });
 
@@ -146,50 +104,19 @@ export function AboutStation({ theme }: { theme: WorldTheme }) {
           </Spin>
         </group>
 
-        <Billboard position={[0, 0, -3]}>
-          <mesh material={materials.halo} scale={9}>
-            <planeGeometry />
+        <Tether start={[-2.6, 2.5, -13.6]} end={driftRef} endAt={clip} />
+        <group ref={driftRef}>
+          <Model
+            url={heroUrl('astronaut', lite)}
+            height={4.3}
+            facing={0}
+            whole
+            theme={theme}
+            prepare={astronaut.prepare}
+          />
+          <mesh visible={false} material={invisible} {...handlers}>
+            <capsuleGeometry args={[0.95, 2.4, 4, 12]} />
           </mesh>
-        </Billboard>
-
-        <group ref={ringsRef}>
-          <mesh material={materials.ringA} rotation={[Math.PI / 2.3, 0.2, 0]}>
-            <torusGeometry args={[2.35, 0.012, 8, 240]} />
-          </mesh>
-          <mesh material={materials.ringB} rotation={[Math.PI / 2.6, -0.5, 0]}>
-            <torusGeometry args={[2.75, 0.02, 12, 240]} />
-          </mesh>
-          <mesh material={materials.ringC} rotation={[1.9, 0.6, 0]}>
-            <torusGeometry args={[3.15, 0.012, 8, 240]} />
-          </mesh>
-        </group>
-
-        <group ref={scanRef}>
-          <mesh material={materials.scan} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[1.85, 0.01, 8, 180]} />
-          </mesh>
-          <mesh material={materials.scanDisc} rotation={[-Math.PI / 2, 0, 0]} scale={3.6}>
-            <planeGeometry />
-          </mesh>
-        </group>
-
-        <group ref={motesRef}>
-          {motes.map((m, i) => (
-            <mesh key={i} scale={m.size}>
-              <sphereGeometry args={[1, 8, 8]} />
-              <meshBasicMaterial
-                color={i % 3 ? palette.cyan : palette.violet}
-                transparent
-                opacity={0.85}
-                blending={theme === 'light' ? NormalBlending : AdditiveBlending}
-                toneMapped={false}
-              />
-            </mesh>
-          ))}
-        </group>
-
-        <group ref={helmetRef} {...handlers}>
-          <Model url={stationModels.about!} height={2.8} theme={theme} />
         </group>
       </group>
     </StationScope>

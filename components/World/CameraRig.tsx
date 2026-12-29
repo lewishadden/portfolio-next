@@ -14,8 +14,13 @@ import {
   smootherstep,
 } from './flight';
 import { isBooted } from './boot';
+import { opening, openingWanted, startOpening, stepOpening, stopOpening } from './opening';
+import { standBy } from './power';
+import { liveScreen } from './liveScreen';
 import { applyShake } from './shake';
-import { baseFov, stationCamera, stationKeys, stationPositions } from './stations';
+import { baseFov, isWideViewport, stationCamera, stationPositions } from './stations';
+import { restTour, stepTour } from './tourFocus';
+import { stepTower } from './tower';
 import { worldMode } from './worldMode';
 import { emitFlight, worldStore } from './worldStore';
 
@@ -34,8 +39,6 @@ const toPoint = new Vector3();
 const rotationTo = new Quaternion();
 const bank = new Quaternion();
 const lockOn = new Vector3();
-const previewEye = new Vector3();
-const previewLook = new Vector3();
 const yAxis = new Vector3(0, 1, 0);
 const zAxis = new Vector3(0, 0, 1);
 const introOffset = new Vector3(-14, 10, 58);
@@ -51,14 +54,14 @@ interface RigState {
   mode: WorldMode;
   flight: Flight | null;
   approached: boolean;
+  /** The opening shot is playing (opening.ts) */
+  opening: boolean;
   view: FlightView;
   /** Heading on the previous frame (radians), for banking into turns */
   heading: number | null;
   roll: number;
   velocity: Vector3;
   arrivedAt: number;
-  /** The station the route preview was last planned to ('' for none) */
-  preview: string;
 }
 
 /**
@@ -82,19 +85,19 @@ export function CameraRig({
     mode: 'page',
     flight: null,
     approached: false,
+    opening: false,
     view: createFlightView(),
     heading: null,
     roll: 0,
     velocity: new Vector3(),
     arrivedAt: 0,
-    preview: '',
   });
 
   useFrame(({ camera, clock, size }, delta) => {
     const cam = camera as PerspectiveCamera;
     const dt = Math.min(delta, 1 / 20);
     const rig = state.current;
-    const { mode } = worldMode.get();
+    const { mode, route } = worldMode.get();
     const t = clock.elapsedTime;
 
     if (worldStore.launchRequested) {
@@ -105,6 +108,7 @@ export function CameraRig({
     if (mode === 'explore') {
       // ExploreControls flies the camera; resume from wherever it leaves off
       if (rig.flight) endFlight(rig, station, false);
+      if (rig.opening) endOpening(rig);
       rig.mode = mode;
       record(cam);
       return;
@@ -114,16 +118,14 @@ export function CameraRig({
     const scrollTarget = mode === 'page' ? worldStore.scroll : 0;
     const screensTarget = mode === 'page' ? worldStore.screens : 0;
     const retarget = rig.station !== station || rig.mode !== mode;
-    // A new page opens at its top: fly there, not to the scroll still easing
-    // out from the last page (or that page's scroll, which the store can hold
-    // for a frame). Leaving the bottom of a long page, that aimed the flight
-    // far below the station until it corrected at the end. Switching between
-    // the page, the tour and free roam picks the page up where it is scrolled
-    const newPage = retarget && rig.station !== null && mode === 'page' && rig.mode === 'page';
-    if (newPage) {
-      rig.progress = 0;
-      rig.screens = 0;
-    } else if (reducedMotion || retarget) {
+    // Fly to where the new page is scrolled, not to the scroll still easing
+    // out from the last page: leaving the bottom of a long page, that aimed
+    // the flight far below the station until it corrected at the end. The
+    // store already holds it (PageTransition writes it as the page changes):
+    // the top after a link, where it was left after Back or Forward.
+    // Switching between the page, the tour and free roam picks the page up
+    // where it is scrolled too
+    if (reducedMotion || retarget) {
       rig.progress = scrollTarget;
       rig.screens = screensTarget;
     } else {
@@ -131,6 +133,12 @@ export function CameraRig({
       easing.damp(rig, 'screens', screensTarget, 0.14, dt);
     }
 
+    stepTour(dt, reducedMotion);
+    stepTower(
+      dt,
+      reducedMotion || retarget || rig.flight !== null || station !== 'experience',
+      isWideViewport(size.width, size.height)
+    );
     stationCamera(station, rig.progress, rig.screens, size.width, size.height, target, look);
     origin.fromArray(stationPositions[station]);
     target.add(origin);
@@ -138,11 +146,13 @@ export function CameraRig({
 
     // A slow orbit while the tour lingers at a stop
     if (mode === 'tour' && !rig.flight) {
-      const angle = Math.sin((t - rig.arrivedAt) * 0.22) * 0.32;
+      // (a made-to-measure one has something to read at each stop: less of it)
+      const angle = Math.sin((t - rig.arrivedAt) * 0.22) * (route ? 0.1 : 0.32);
       target.sub(look).applyAxisAngle(yAxis, angle).add(look);
     }
 
-    if (!reducedMotion && mode === 'page') {
+    // (not while a live site is laid over a screen: it has to keep still)
+    if (!reducedMotion && mode === 'page' && liveScreen.index < 0) {
       target.x += worldStore.pointerX * 0.45;
       target.y += worldStore.pointerY * 0.28;
     }
@@ -159,12 +169,21 @@ export function CameraRig({
       rig.started = true;
       lookCurrent.copy(look);
       if (reducedMotion) cam.position.copy(target);
-      else {
+      else if (
+        station === 'home' &&
+        mode === 'page' &&
+        openingWanted() &&
+        startOpening(target, cam.fov, size.width / size.height)
+      ) {
+        rig.opening = true;
+        standBy('home');
+      } else {
         cam.position.copy(target).add(introOffset);
         cam.lookAt(look);
         startFlight(rig, cam, station);
       }
     } else if (retarget && !reducedMotion) {
+      if (rig.opening) endOpening(rig);
       startFlight(rig, cam, station);
     }
     rig.station = station;
@@ -175,6 +194,15 @@ export function CameraRig({
       cam.position.copy(target);
       lookCurrent.copy(look);
       cam.lookAt(lookCurrent);
+    } else if (rig.opening) {
+      rig.opening = stepOpening(dt, target, look, cam.position, lookCurrent);
+      cam.lookAt(lookCurrent);
+      // The station powers up as the shot pulls back far enough to see it
+      if (!rig.approached && (opening.progress > 0.55 || !rig.opening)) {
+        rig.approached = true;
+        emitFlight('approach', station);
+      }
+      if (!rig.opening) rig.arrivedAt = t;
     } else if (rig.flight) {
       fly(rig, cam, station, dt, t);
     } else {
@@ -184,7 +212,9 @@ export function CameraRig({
     }
 
     // Snapped (reduced-motion) cameras jump between poses; that is not flight
-    const speed = reducedMotion ? 0 : cam.position.distanceTo(previous) / Math.max(dt, 1e-4);
+    // The opening is a slow pull back, not speed: no streaks, no widening lens
+    const speed =
+      reducedMotion || rig.opening ? 0 : cam.position.distanceTo(previous) / Math.max(dt, 1e-4);
     rig.velocity.subVectors(cam.position, previous).divideScalar(Math.max(dt, 1e-4));
     worldStore.velocity = speed;
 
@@ -193,10 +223,15 @@ export function CameraRig({
     cam.updateProjectionMatrix();
     applyShake(cam, t, dt, reducedMotion);
     record(cam);
-    if (mode === 'page') planPreview(rig, cam, size.width, size.height);
+    restTour(station, !!rig.flight);
   });
 
   return null;
+}
+
+function endOpening(rig: RigState) {
+  stopOpening();
+  rig.opening = false;
 }
 
 function startFlight(rig: RigState, cam: PerspectiveCamera, station: StationKey) {
@@ -207,7 +242,11 @@ function startFlight(rig: RigState, cam: PerspectiveCamera, station: StationKey)
   const flight = planFlight(cam.position, cam.quaternion, target, look, rig.velocity, lockOn);
   rig.flight = flight;
   rig.approached = false;
-  if (!flight) return;
+  if (!flight) {
+    // Already there: whatever waits for the camera (a page's copy) need not
+    emitFlight('end', station);
+    return;
+  }
   rig.view.started = false;
   rig.heading = null;
   // Any bank the camera carried is in its starting rotation, which blends out
@@ -268,35 +307,6 @@ function fly(rig: RigState, cam: PerspectiveCamera, station: StationKey, dt: num
     rig.arrivedAt = t;
     endFlight(rig, station, true);
   }
-}
-
-/**
- * Plots the route to the station a hovered or focused link leads to, for
- * the radar's preview: planned the way the flight would be, from where the
- * camera is to the top of that page. Re-planned only when the link changes
- */
-function planPreview(rig: RigState, cam: PerspectiveCamera, width: number, height: number) {
-  const key = worldStore.preview as StationKey;
-  if (key === rig.preview) return;
-  rig.preview = key;
-  worldStore.previewPath = new Float32Array(0);
-  if (!key || !stationKeys.includes(key) || rig.flight) return;
-  stationCamera(key, 0, 0, width, height, previewEye, previewLook);
-  origin.fromArray(stationPositions[key]);
-  previewEye.add(origin);
-  previewLook.add(origin);
-  const plan = planFlight(
-    cam.position,
-    cam.quaternion,
-    previewEye,
-    previewLook,
-    rig.velocity,
-    origin
-  );
-  if (!plan) return;
-  const path = new Float32Array(26 * 3);
-  for (let i = 0; i <= 25; i++) toPoint.copy(plan.curve.getPointAt(i / 25)).toArray(path, i * 3);
-  worldStore.previewPath = path;
 }
 
 /** Publishes the camera's position and heading for the radar */

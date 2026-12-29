@@ -8,6 +8,7 @@ import Magnet from 'components/Magnet/Magnet';
 import { PageHead } from 'components/PageHead/PageHead';
 import { Reveal } from 'components/Motion/Reveal';
 import { worldStore } from 'components/World/worldStore';
+import { HowItWorks, portfolioSlug } from '../HowItWorks/HowItWorks';
 import { ProjectBody, pad, useSlides } from '../ProjectBody/ProjectBody';
 
 import { usePointerGlow } from '@/hooks/usePointerGlow';
@@ -67,13 +68,11 @@ const PagerLink = ({
 export function ProjectPage({
   project,
   number,
-  total,
   previous,
   next,
 }: {
   project: Project;
   number: number;
-  total: number;
   previous: ProjectNeighbour;
   next: ProjectNeighbour;
 }) {
@@ -105,13 +104,7 @@ export function ProjectPage({
         </ol>
       </Reveal>
 
-      <PageHead
-        id="project-heading"
-        index="03"
-        label={`Project ${pad(number)} / ${pad(total)}`}
-        title={lead}
-        accent={accent}
-      >
+      <PageHead id="project-heading" title={lead} accent={accent}>
         <Reveal className="project-page__meta" delay={0.16}>
           <span className="chip">
             <Icon icon="ph:calendar-blank-bold" width={12} height={12} aria-hidden="true" />
@@ -133,6 +126,8 @@ export function ProjectPage({
       <Reveal className="project-page__panel glass" y={40}>
         <ProjectBody project={project} number={number} slides={slides} headingLevel={2} />
       </Reveal>
+
+      {project.slug === portfolioSlug && <HowItWorks />}
 
       <nav className="project-pager" aria-label="More projects">
         <Reveal className="project-pager__cell" y={32}>
