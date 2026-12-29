@@ -104,6 +104,8 @@
     position: absolute;
     top: 50%;
     left: calc(50% - 50vw + var(--rail-x));
+    /* Over the HUD, whose box fills the stage */
+    z-index: 1;
     transform: translateY(-50%);
   }
 
