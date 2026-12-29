@@ -229,8 +229,8 @@ html[data-live-site] {
 
   /* ---- Small windows: near enough full screen ---- */
   &--full {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 6px;
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
       max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
@@ -248,10 +248,13 @@ html[data-live-site] {
   }
 
   &--full &__bar {
+    flex: none;
     height: 52px;
   }
 
   &--full &__display {
+    flex: 1;
+    min-height: 0;
     border-radius: 12px;
     background: #050709;
   }

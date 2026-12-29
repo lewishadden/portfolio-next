@@ -24,7 +24,7 @@ import {
 } from 'three';
 
 import { skies, skyUrl } from './skies';
-import { sunDirection } from './sky';
+import { sunDirection, sunOver } from './sky';
 import { queueUpload, useWarmupTask } from './warmup';
 import { worldStore } from './worldStore';
 
@@ -92,7 +92,7 @@ const domeFragment = /* glsl */ `
     float sun = clamp(dot(dir, uSun), 0.0, 1.0);
     float s4 = sun * sun * sun * sun;
     float s16 = s4 * s4 * s4 * s4;
-    col += uGlow * (s16 * s16 * s16 * 0.5 + s4 * sun * sun * 0.05);
+    col += uGlow * (s16 * s16 * s16 * 0.5 + s4 * sun * sun * 0.016);
     // Eight-bit plates band in the near-black; a pixel of noise hides it
     col += dither(gl_FragCoord.xy) * (0.004 + 0.02 * col);
     gl_FragColor = vec4(max(col, 0.0), 1.0);
@@ -209,7 +209,13 @@ function createDomeMaterial() {
  * Filters a plate (plus the sun as a bright disc) into the environment map,
  * so metal and painted hulls reflect the sky they sit in
  */
-function buildEnvironment(renderer: WebGLRenderer, map: Texture, sky: Sky, theme: WorldTheme) {
+function buildEnvironment(
+  renderer: WebGLRenderer,
+  map: Texture,
+  sky: Sky,
+  theme: WorldTheme,
+  station: StationKey
+) {
   const scene = new Scene();
   const geometry = new SphereGeometry(10, 48, 24);
   const material = createDomeMaterial();
@@ -225,7 +231,7 @@ function buildEnvironment(renderer: WebGLRenderer, map: Texture, sky: Sky, theme
     color: new Color(sky.key).multiplyScalar(theme === 'light' ? 22 : 40),
   });
   const sun = new Mesh(panel, sunMaterial);
-  sun.position.copy(sunDirection).multiplyScalar(8);
+  sun.position.copy(sunOver(station, theme)).multiplyScalar(8);
   sun.scale.setScalar(0.9);
   scene.add(sun);
 
@@ -342,7 +348,7 @@ export function Nebula({
     track(
       loadPlate(gl, skyUrl(sky.plate, lite)).then((next) => {
         if (!current) return;
-        next.environment ??= buildEnvironment(gl, next.map, sky, theme);
+        next.environment ??= buildEnvironment(gl, next.map, sky, theme, station);
         material.uniforms.uGlow.value.copy(glow);
         present(material, scene, state.current, sky, next, cut);
         invalidate();
@@ -351,7 +357,7 @@ export function Nebula({
     return () => {
       current = false;
     };
-  }, [gl, scene, material, sky, theme, lite, cut, glow, track, invalidate]);
+  }, [gl, scene, material, sky, theme, station, lite, cut, glow, track, invalidate]);
 
   useEffect(() => () => material.dispose(), [material]);
 

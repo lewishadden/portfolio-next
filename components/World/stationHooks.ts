@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Camera, Material, Object3D, ShaderMaterial, Vector3 } from 'three';
+import { Camera, Material, Object3D, ShaderMaterial, Sphere, Vector3 } from 'three';
 
 import { applyGlowTheme, chargeWith } from './materials';
 import { stationPower } from './power';
@@ -49,6 +49,9 @@ export function useThemedMaterials<T extends Record<string, Material>>(
 
   return materials;
 }
+
+/** Bodies free roam can't fly into, besides the stations' hulls (the gas giant), in world space */
+export const solidBodies = new Set<Sphere>();
 
 const stationVector = new Vector3();
 

@@ -135,7 +135,7 @@ function handrail(from: number, to: number, out: number) {
 }
 
 function buildParts(lite: boolean) {
-  const sides = lite ? 12 : 22;
+  const sides = lite ? 12 : 28;
   const boom = boomLength;
   const boomBands = [0.42, 1.3, 2.15, boom - 0.5];
   const foreBands = [0.4, 1.2, sheath - 0.12];

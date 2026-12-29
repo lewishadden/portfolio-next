@@ -47,6 +47,7 @@ export const photo = {
   get: () => state,
   set(next: Partial<PhotoState>) {
     state = { ...state, ...next };
+    document.documentElement.toggleAttribute('data-world-photo', state.open);
     listeners.forEach((listener) => listener());
   },
   close: () => photo.set(rested),

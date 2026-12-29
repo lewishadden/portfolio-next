@@ -133,7 +133,8 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     experience: dawn({ yaw: -0.2 }),
     projects: dawn({ yaw: 0.1 }),
     skills: dawn({ yaw: 0.35 }),
-    contact: dawn({ yaw: -0.1 }),
+    // The horizon drops out from behind the globe, which hangs in clear sky like a daytime moon
+    contact: dawn({ yaw: -0.1, pitch: -0.17 }),
     lost: dawn({ yaw: 0.3 }),
   },
 };
