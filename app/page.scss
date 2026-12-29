@@ -42,8 +42,18 @@ body {
 .page-ghost__part,
 .footer {
   text-shadow:
-    0 0 0.3em color-mix(in srgb, var(--shade) 60%, transparent),
-    0 0 1.5em color-mix(in srgb, var(--shade) 70%, transparent);
+    0 0 0.25em color-mix(in srgb, var(--shade) 50%, transparent),
+    0 0 1.4em color-mix(in srgb, var(--shade) 70%, transparent);
+}
+
+/* The small line over a title is where copy meets the station itself on a
+   narrow screen: closer, and enough of it to read over painted metal */
+:is(.station-readout, .hero__role, .film__kicker) {
+  text-shadow:
+    0 0 0.2em var(--shade),
+    0 0 0.45em var(--shade),
+    0 0 0.9em var(--shade),
+    0 0 1.6em var(--shade);
 }
 
 .glass,

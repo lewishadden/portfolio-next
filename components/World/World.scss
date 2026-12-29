@@ -129,8 +129,8 @@
 }
 
 :root {
-  --veil-copy: 0.5;
-  --veil-reading: 0.55;
+  --veil-copy: 0.4;
+  --veil-reading: 0.36;
 }
 
 @media (prefers-contrast: more) {
@@ -150,8 +150,8 @@ html:is([data-station='projects'], [data-station='home']) {
   .world__veil::before {
     background: linear-gradient(
       180deg,
-      transparent 28%,
-      color-mix(in srgb, var(--shade) 80%, transparent) 50%,
+      transparent 24%,
+      color-mix(in srgb, var(--shade) 80%, transparent) 46%,
       var(--shade) 100%
     );
   }
