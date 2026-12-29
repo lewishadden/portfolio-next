@@ -34,8 +34,14 @@ function PageEntrance({
   children: React.ReactNode;
 }) {
   const served = useServed();
+  const ref = useRef<HTMLDivElement>(null);
   return (
     <m.div
+      ref={ref}
+      // The title opens as it arrives, as a film's does (page.scss)
+      onAnimationStart={() => {
+        if (!served) ref.current?.setAttribute('data-arriving', '');
+      }}
       initial={served ? false : 'hidden'}
       animate={controls}
       variants={{

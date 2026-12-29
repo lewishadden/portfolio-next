@@ -58,7 +58,7 @@ export const Header = ({ header, navItems }: { header: HeaderProps; navItems: Na
       <header className={`header${mobileOpen ? ' header--open' : ''}`}>
         <nav className="header__bar" aria-label="Main navigation">
           <Link href={header.home.href} className="header__logo" aria-label={header.home.ariaLabel}>
-            <HeaderMark className="header__logo-mark" />
+            <HeaderMark />
           </Link>
 
           <div className="header__pages">

@@ -133,6 +133,13 @@
   --veil-reading: 0.55;
 }
 
+@media (prefers-contrast: more) {
+  :root {
+    --veil-copy: 0.85;
+    --veil-reading: 0.8;
+  }
+}
+
 /* The ride down the helix, and the home page's film, are for looking at the screens */
 html:is([data-station='projects'], [data-station='home']) {
   --veil-reading: 0;

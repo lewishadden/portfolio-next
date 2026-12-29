@@ -152,6 +152,23 @@
   }
 }
 
+/* Tablets on their side: closer together, before the menu takes over at 900px */
+@media (max-width: 1080px) {
+  .course {
+    &__list {
+      margin-left: -0.55rem;
+    }
+
+    &__link {
+      padding: 0 0.55rem;
+    }
+
+    &__range {
+      left: 0.55rem;
+    }
+  }
+}
+
 /* Locked on: the rule opens a little past the word and settles */
 @keyframes course-lock {
   0% {

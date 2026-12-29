@@ -138,6 +138,20 @@ body {
   text-wrap: pretty;
 }
 
+/* A film title: the letters are still opening out as it comes up. On arriving
+   at a page, and as the closing view comes into the frame. They only ever open
+   as far as their own spacing, so the lines never break differently */
+[data-arriving] .page-title,
+html[data-closing] .footer__line {
+  animation: title-open 2.2s var(--ease-out);
+}
+
+@keyframes title-open {
+  from {
+    letter-spacing: -0.085em;
+  }
+}
+
 /* Copy that leads somewhere, inside running text */
 .text-link {
   color: var(--accent-station-text);
