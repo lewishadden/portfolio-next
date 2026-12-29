@@ -263,8 +263,10 @@ export function stationCamera(
       break;
     }
     case 'skills': {
-      const angle = progress * 0.9;
-      look.set(0, -screens * 3.2 * zoom, 0);
+      // Down past the outpost, sinking through the plane of the giant's rings,
+      // and round a little so the giant slides clear of the page's copy
+      const angle = 0.25 * (1 - Math.exp(-screens * 1.6));
+      look.set(0, -screens * 2.1 * zoom, 0);
       pos.set(Math.sin(angle) * distance, eyeY, Math.cos(angle) * distance);
       break;
     }
