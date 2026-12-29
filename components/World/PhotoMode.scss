@@ -157,6 +157,6 @@
 }
 
 /* Nothing in the frame but the picture */
-html[data-world-photo] :is(.nav-radar, .roam-fab, .world-tip) {
+html[data-world-photo] :is(.nav-radar, .roam, .world-tip) {
   visibility: hidden;
 }
