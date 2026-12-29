@@ -95,9 +95,6 @@ const { cx, cy, rx, ry } = ring;
 /** The ring's far half (over the top, behind the letters) and near half (in front) */
 export const backArc = `M ${cx - rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`;
 export const frontArc = `M ${cx + rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx - rx} ${cy}`;
-/** The whole ring as a path, for moons that orbit it (clockwise: front first) */
-export const orbitPath = `M ${cx + rx} ${cy} A ${rx} ${ry} 0 1 1 ${cx - rx} ${cy} A ${rx} ${ry} 0 1 1 ${cx + rx} ${cy}`;
-
 /** Fixed colours for uses without the site's CSS (icons, OG cards) */
 export const markColors = {
   dark: { violet: '#a78bfa', cyan: '#22d3ee', moon: '#ffffff', ring: '#c7d2fe' },

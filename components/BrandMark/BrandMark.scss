@@ -4,11 +4,11 @@
   overflow: visible;
 
   &__violet {
-    stop-color: var(--accent-primary);
+    stop-color: var(--brand-violet);
   }
 
   &__cyan {
-    stop-color: var(--accent-secondary);
+    stop-color: var(--brand-cyan);
   }
 
   &__ring {
@@ -27,12 +27,12 @@
     fill: #fff;
 
     [data-theme='light'] & {
-      fill: var(--accent-secondary);
+      fill: var(--brand-cyan);
     }
   }
 
   &__ghost {
-    fill: var(--accent-secondary);
+    fill: var(--brand-cyan);
   }
 
   /* Marks the docked station on the ring */
@@ -43,7 +43,7 @@
     stroke-width: 3.6;
 
     [data-theme='light'] & {
-      stroke: var(--accent-secondary);
+      stroke: var(--brand-cyan);
     }
   }
 
@@ -57,9 +57,11 @@
    The model's stage is twice the logo's height (BrandMark3D's stageUnits
    frames it to match), so the sway and the ring's ends never clip */
 .brand-mark-live {
+  --mark: 36px;
+
   position: relative;
   display: inline-block;
-  height: 42px;
+  height: var(--mark);
 
   &__svg {
     width: auto;
@@ -71,8 +73,8 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 132px;
-    height: 84px;
+    width: calc(var(--mark) * 22 / 7);
+    height: calc(var(--mark) * 2);
     pointer-events: none;
     opacity: 0;
     transform: translate(-50%, -50%);

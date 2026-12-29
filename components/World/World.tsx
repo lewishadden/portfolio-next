@@ -86,7 +86,7 @@ class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolea
       WorldCanvas = loadCanvas();
       suspendWorld();
     }
-    // Nothing more to wait for: the loading screen lifts onto the 2D page
+    // Nothing more to wait for: the page has its 2D renders
     readyBoot();
   }
 
@@ -206,22 +206,21 @@ export function World({ content }: { content: WorldContent }) {
   }, [active]);
 
   // Touring or exploring hides the page (html[data-world-mode]) and takes it
-  // out of the tab order and the accessibility tree until you come back; so
-  // does the loading screen until it lifts
+  // out of the tab order and the accessibility tree until you come back
   useEffect(() => {
     const away = active && mode !== 'page';
     document.documentElement.dataset.worldMode = away ? mode : 'page';
     for (const el of document.querySelectorAll('#main-content, .header, .footer')) {
-      el.toggleAttribute('inert', away || !booted);
+      el.toggleAttribute('inert', away);
     }
-  }, [active, mode, booted]);
+  }, [active, mode]);
 
-  // Loaded: a visit soon after skips the loading screen (it's all cached)
+  // Loaded: a visit soon after skips the progress mark (it's all cached)
   useEffect(() => {
     if (ready) rememberLoaded();
   }, [ready]);
 
-  // The loading screen's first steps: the page is up, then the 3D chunk is on its way
+  // The progress mark's first steps: the page is up, then the 3D chunk is on its way
   useEffect(() => {
     reportBoot(idle ? 0.1 : 0.04, idle ? 1 : 0);
   }, [idle]);
@@ -279,6 +278,9 @@ export function World({ content }: { content: WorldContent }) {
 
   // Switching the world off unmounts the canvas, which frees the GPU context
   const showCanvas = active && idle;
+  // Drawing, with everything the first view needs in it (BootScreen decides
+  // when): it fades up behind the page, which has been there all along
+  const showing = showCanvas && ready && booted;
 
   // The browser dropped the WebGL context: the canvas hides (the still sky
   // behind it shows) and a new one takes over as soon as the context is back
@@ -316,7 +318,7 @@ export function World({ content }: { content: WorldContent }) {
   return (
     <>
       <div
-        className={`world${showCanvas && ready ? ' world--ready' : ''}${lost ? ' world--lost' : ''}`}
+        className={`world${showing ? ' world--ready' : ''}${lost ? ' world--lost' : ''}`}
         aria-hidden="true"
       >
         <div className="world__backdrop" />
@@ -338,11 +340,11 @@ export function World({ content }: { content: WorldContent }) {
         <div className="world__veil" />
       </div>
       <LaunchNotice />
-      {showCanvas && ready && <NavRadar />}
-      {showCanvas && ready && <WorldTooltip />}
-      {showCanvas && ready && <XrayOverlay station={stationForPath(pathname)} />}
-      {showCanvas && ready && <TourOverlay captions={content.tour} />}
-      {showCanvas && ready && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
+      {showing && <NavRadar />}
+      {showing && <WorldTooltip />}
+      {showing && <XrayOverlay station={stationForPath(pathname)} />}
+      {showing && <TourOverlay captions={content.tour} />}
+      {showing && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
     </>
   );
 }

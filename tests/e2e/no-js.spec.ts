@@ -5,10 +5,10 @@ import { routes, test as seeded } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * Entrance animations render their starting state (opacity 0) into the
- * server HTML. Nothing may stay hidden because the app isn't running: not
- * without JavaScript, and not when the app never starts (ThemeScript's
- * failsafes).
+ * Page copy is served at full strength; a few components still render an
+ * entrance's starting state (opacity 0) into the server HTML. Nothing may stay
+ * hidden because the app isn't running: not without JavaScript, and not when
+ * the app never starts (ThemeScript's failsafes).
  */
 
 const pages = [...routes, '/projects/drive-king'];
@@ -48,7 +48,6 @@ async function expectReadable(page: Page, path: string, timeout = 10_000) {
   ];
   for (const target of targets) {
     await expect(target).toBeVisible();
-    // Letters still rising in (CSS animations run without the app) settle within it
     await expect.poll(() => textOpacity(target), { timeout }).toBe(1);
   }
 }
@@ -60,7 +59,7 @@ test.describe('without JavaScript', () => {
     test(`${path} shows its copy`, async ({ page }) => {
       await page.goto(path);
       await expectReadable(page, path);
-      // ThemeScript raises the loading screen; without it, it never shows
+      // ThemeScript shows the 3D world's progress; without it there is no world to wait for
       await expect(page.locator('.boot')).toBeHidden();
     });
   }
@@ -84,30 +83,32 @@ seeded.describe('when the app never starts', () => {
     await expect(root).not.toHaveAttribute('data-hydrated');
   });
 
-  seeded.describe('behind the loading screen', () => {
+  seeded.describe('while the 3D world was going to load', () => {
     seeded.use({ world: 'on' });
 
-    seeded('its skip button still lifts it', async ({ page }) => {
+    seeded('the page is there to read and scroll from the start', async ({ page }) => {
       await breakTheApp(page);
       await page.goto('/');
       const root = page.locator('html');
       await expect(root).toHaveAttribute('data-boot', 'loading');
-      // In the server HTML, appearing after a few seconds
-      const skip = page.getByRole('button', { name: 'Skip to the page' });
-      await expect(skip).toBeVisible({ timeout: 10_000 });
-      await skip.click();
-      await expect(root).not.toHaveAttribute('data-boot');
-      await expect(page.locator('.boot')).toBeHidden();
-      await expectReadable(page, '/');
+      const heading = page.locator('#main-content h1');
+      await expect(heading).toBeVisible();
+      expect(await textOpacity(heading)).toBe(1);
+      expect(await textOpacity(page.locator('.hero__tag'))).toBe(1);
 
-      // The page scrolls again
+      // Nothing lies over it
+      const covered = await heading.evaluate((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return !el.contains(document.elementFromPoint(left + width / 4, top + height / 4));
+      });
+      expect(covered).toBe(false);
       const { width, height } = page.viewportSize()!;
       await page.mouse.move(width / 2, height / 2);
       await page.mouse.wheel(0, 600);
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     });
 
-    seeded('it gives up on its own', async ({ page }) => {
+    seeded('its progress mark goes in the end', async ({ page }) => {
       seeded.slow();
       await breakTheApp(page);
       await page.goto('/about');

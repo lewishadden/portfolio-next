@@ -1,0 +1,38 @@
+/* Scroll entrances (useEntrance sets the attribute, and only on what is below
+   the fold when the page opens). Items of a group follow one another in the
+   order they are in */
+[data-reveal][data-entrance='wait'],
+[data-entrance='wait'] [data-reveal-item] {
+  opacity: 0;
+}
+
+[data-reveal][data-entrance='play'] {
+  animation: reveal 0.8s var(--ease-out) var(--reveal-delay, 0s) both;
+}
+
+[data-entrance='play'] [data-reveal-item] {
+  --reveal-i: 0;
+
+  animation: reveal 0.8s var(--ease-out)
+    calc(var(--reveal-delay, 0s) + var(--reveal-i) * var(--reveal-stagger, 0.08s)) both;
+
+  @for $i from 2 through 24 {
+    &:nth-child(#{$i}) {
+      --reveal-i: #{$i - 1};
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-y, 20px));
+  }
+}
+
+@media print {
+  [data-entrance],
+  [data-entrance] [data-reveal-item] {
+    opacity: 1 !important;
+  }
+}

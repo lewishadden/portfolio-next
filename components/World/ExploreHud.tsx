@@ -366,11 +366,6 @@ export function ExploreHud({
     exitRef.current?.focus({ preventScroll: true });
   }, [exploring]);
 
-  // The cursor ring hides while the pointer is locked (World.scss)
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-pointer-lock', locked);
-  }, [locked]);
-
   useEffect(() => {
     // Not while the autopilot is flying somewhere else, or already docking
     if (!exploring || !dock || course || docking) return;

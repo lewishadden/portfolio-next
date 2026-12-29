@@ -24,9 +24,9 @@ const linkOf = (target: EventTarget | null) =>
 
 /**
  * Hovering or focusing a link to another station previews the course there
- * (worldStore.preview): the radar plots the route, the station's beacon
- * flares and the header half-locks onto the link. A short delay keeps a
- * pointer sweeping across the nav from flickering it.
+ * (worldStore.preview): the station's beacon flares and the header shows how
+ * far it is. A short delay keeps a pointer sweeping across the nav from
+ * flickering it.
  */
 export function useRoutePreview(active: boolean) {
   useEffect(() => {
@@ -106,12 +106,35 @@ function measureCopy() {
   copy.bottom = 1 - (rect.bottom / window.innerHeight) * 2;
 }
 
+const smoothstep = (from: number, to: number, value: number) => {
+  const x = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return x * x * (3 - 2 * x);
+};
+
+/**
+ * The closing view's share of the frame (worldStore.closing), and how far the
+ * scene's exposure is drawn down for reading (`--reading` on the veil,
+ * World.scss): not at the top, where the station is on show, nor at the end,
+ * where the scene has the frame to itself
+ */
+function measureExposure() {
+  const closing = document.querySelector('[data-world-section="closing"]');
+  const top = closing?.getBoundingClientRect().top ?? window.innerHeight;
+  worldStore.closing = Math.min(1, Math.max(0, 1 - top / Math.max(1, window.innerHeight)));
+  const reading =
+    smoothstep(0.3, 0.9, worldStore.screens) * (1 - smoothstep(0.4, 0.95, worldStore.closing));
+  document
+    .querySelector<HTMLElement>('.world__veil')
+    ?.style.setProperty('--reading', reading.toFixed(3));
+}
+
 /**
  * Where the page is being read: which of its sections ([data-world-section])
  * is at the reading line (worldStore.sectionFocus, the camera moves round
  * the station with it), which skills category ([data-world-category]) on
- * /skills, and where the heading block sits on screen. Measured on scroll,
- * resize and route changes, at most once a frame.
+ * /skills, where the heading block sits on screen, and how much of the frame
+ * the closing view has. Measured on scroll, resize and route changes, at most
+ * once a frame.
  */
 export function usePageReading(active: boolean, routeKey: string) {
   useEffect(() => {
@@ -132,6 +155,7 @@ export function usePageReading(active: boolean, routeKey: string) {
       });
       worldStore.skillCategory = reading?.dataset.worldCategory ?? '';
       measureCopy();
+      measureExposure();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -149,6 +173,7 @@ export function usePageReading(active: boolean, routeKey: string) {
       window.removeEventListener('resize', schedule);
       worldStore.sectionFocus = -1;
       worldStore.sectionCount = 0;
+      worldStore.closing = 0;
       worldStore.skillCategory = '';
       worldStore.copy.left = worldStore.copy.right = 0;
     };
@@ -242,7 +267,7 @@ export function useTilt(active: boolean, reducedMotion: boolean) {
       if (listening || !request) return;
       const target = e.target instanceof Element ? e.target : null;
       const onWorld = !target?.closest('#main-content, header, footer, [role="dialog"]');
-      const onRoam = !!target?.closest('.roam-fab');
+      const onRoam = !!target?.closest('[data-roam]');
       if (!onWorld && !onRoam) return;
       request()
         .then((answer) => {

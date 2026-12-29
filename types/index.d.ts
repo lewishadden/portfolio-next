@@ -210,6 +210,9 @@ export interface Footer {
     text: string;
     accent: string;
     url: string;
+    /** The button under the line, and the one on the contact page itself, which writes an email */
+    action: string;
+    emailAction: string;
   };
 }
 

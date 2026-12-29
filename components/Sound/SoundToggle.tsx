@@ -1,31 +1,37 @@
 'use client';
 
-import { Icon } from '@iconify/react';
+import { Glyph } from '@/icons/Glyph';
 
 import { useSound } from './sound';
 
-import 'components/WorldToggle/WorldToggle.scss';
+import 'components/Header/Tool.scss';
 
 /**
  * Sound on or off (off by default). The click that turns it on is what
  * lets the browser start audio; the choice is remembered (see sound.ts).
  */
-export const SoundToggle = () => {
+export const SoundToggle = ({ row = false }: { row?: boolean }) => {
   const { on, setSound } = useSound();
   return (
     <button
       type="button"
-      className={`world-toggle${on ? '' : ' world-toggle--off'}`}
+      className={`tool${row ? ' tool--row' : ''}`}
       onClick={() => setSound(!on)}
       aria-pressed={on}
-      aria-label="Sound"
-      title={on ? 'Turn sound off' : 'Turn sound on'}
+      aria-label={row ? undefined : 'Sound'}
+      title={row ? undefined : on ? 'Turn sound off' : 'Turn sound on'}
     >
-      <Icon
-        icon={on ? 'ph:speaker-high-bold' : 'ph:speaker-simple-x-bold'}
-        className="world-toggle__icon"
-        aria-hidden="true"
-      />
+      <span className="tool__icon">
+        <Glyph name={on ? 'sound' : 'mute'} />
+      </span>
+      {row && (
+        <>
+          Sound
+          <span className="tool__state" aria-hidden="true">
+            {on ? 'On' : 'Off'}
+          </span>
+        </>
+      )}
     </button>
   );
 };

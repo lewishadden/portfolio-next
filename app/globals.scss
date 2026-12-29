@@ -70,32 +70,36 @@ html {
 
 /* Skip to main content link */
 .skip-link {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
-  /* Fully above the viewport until focused (a fixed -40px left a sliver showing) */
-  transform: translateY(-100%);
-  background: var(--accent-primary);
-  color: var(--accent-contrast);
-  padding: 8px 16px;
-  text-decoration: none;
+  /* Well clear of the screen until focused: flush with its edge, a hairline showed */
+  transform: translateY(-200%);
+  padding: 0.75rem 1.25rem;
+  font-weight: var(--fw-medium);
+  color: var(--bg-primary);
+  background: var(--text-primary);
   z-index: 10000;
-  font-weight: bold;
-  border-radius: 0 0 4px;
 
   &:focus {
-    left: 16px;
+    top: 0.75rem;
+    left: 0.75rem;
     transform: none;
   }
 }
 
-/* Focus visible styles for better keyboard navigation */
-*:focus-visible {
-  outline: 3px solid var(--accent-primary);
-  outline-offset: 2px;
+/* Focus: a light ring inside a dark one (the other way round at dawn), so one
+   of the two stands out whatever the photograph behind it is doing */
+@mixin focus-ring {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--shade);
 }
 
-/* Improve focus for interactive elements */
+*:focus-visible {
+  @include focus-ring;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -103,8 +107,7 @@ textarea:focus-visible,
 select:focus-visible,
 [role='button']:focus-visible,
 [tabindex]:not([tabindex='-1']):focus-visible {
-  outline: 3px solid var(--accent-primary);
-  outline-offset: 2px;
+  @include focus-ring;
 }
 
 /* Reduced motion support */

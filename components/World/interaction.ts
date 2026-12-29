@@ -9,7 +9,7 @@ import type { EventManager, RootStore } from '@react-three/fiber';
    ignores the pointer), so R3F listens on the document instead and the
    page decides: the world only reacts where there is open space, never
    under text, cards, links or controls. Hovering something interactive
-   in 3D flips html[data-world-hover], which the cursor ring reads.
+   in 3D flips html[data-world-hover], which sets the pointer (page.scss).
    ------------------------------------------------------------------ */
 
 const content = [
@@ -36,8 +36,6 @@ const content = [
   '.glass',
   '.btn',
   'header',
-  'footer',
-  '.page-sweep',
 ].join(', ');
 
 /** True when the pointer is over empty page (or the page is hidden for explore / tour) */

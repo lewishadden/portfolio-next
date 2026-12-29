@@ -1,17 +1,18 @@
 'use client';
 
-import { Icon } from '@iconify/react';
+import { Glyph } from '@/icons/Glyph';
 
 import { useWorldPreference } from '@/hooks/useWorldPreference';
 
-import './WorldToggle.scss';
+import 'components/Header/Tool.scss';
 
 /**
  * Lets visitors switch the WebGL world off (battery, motion sensitivity,
  * older GPUs) independently of their OS reduced-motion setting. Persisted;
- * pages fall back to the 2D renders of each station.
+ * pages fall back to the 2D renders of each station. `row` writes its name
+ * and state out, for the menu on narrow screens.
  */
-export const WorldToggle = () => {
+export const WorldToggle = ({ row = false }: { row?: boolean }) => {
   const { enabled, supported, setEnabled } = useWorldPreference();
   const on = enabled && supported;
   const title = !supported
@@ -23,19 +24,24 @@ export const WorldToggle = () => {
   return (
     <button
       type="button"
-      className={`world-toggle${on ? '' : ' world-toggle--off'}`}
+      className={`tool${row ? ' tool--row' : ''}${on ? '' : ' tool--off'}`}
       onClick={() => setEnabled(!enabled)}
       aria-pressed={on}
-      aria-label="3D effects"
-      title={title}
+      aria-label={row ? undefined : '3D effects'}
+      title={row ? undefined : title}
       disabled={!supported}
     >
-      <Icon
-        icon={on ? 'ph:cube-bold' : 'ph:cube-transparent-bold'}
-        className="world-toggle__icon"
-        aria-hidden="true"
-      />
-      <span className="world-toggle__slash" aria-hidden="true" />
+      <span className="tool__icon">
+        <Glyph name="world" />
+      </span>
+      {row && (
+        <>
+          3D effects
+          <span className="tool__state" aria-hidden="true">
+            {supported ? (on ? 'On' : 'Off') : 'Unavailable'}
+          </span>
+        </>
+      )}
     </button>
   );
 };

@@ -9,8 +9,8 @@ import Magnet from 'components/Magnet/Magnet';
 import { Marquee } from 'components/Marquee/Marquee';
 import { PageHead } from 'components/PageHead/PageHead';
 import { Reveal, RevealGroup, RevealItem } from 'components/Motion/Reveal';
-import { useBooted } from 'components/World/boot';
 
+import { useHydrated } from '@/hooks/useHydrated';
 import { usePointerGlow } from '@/hooks/usePointerGlow';
 
 import type { Variants } from 'framer-motion';
@@ -60,7 +60,7 @@ const SkillTile = ({ skill }: { skill: SkillIcon }) => {
 /** Ring gauge of a category's average proficiency (decorative; the value is also in text) */
 const Gauge = ({ value }: { value: number }) => {
   const gradientId = `gauge-${useId().replace(/[^\w-]/g, '')}`;
-  const booted = useBooted();
+  const running = useHydrated();
   return (
     <span className="skills__gauge" aria-hidden="true">
       <svg viewBox="0 0 48 48">
@@ -78,7 +78,7 @@ const Gauge = ({ value }: { value: number }) => {
           r="20"
           stroke={`url(#${gradientId})`}
           initial={{ pathLength: 0 }}
-          whileInView={booted ? { pathLength: value / 100 } : undefined}
+          whileInView={running ? { pathLength: value / 100 } : undefined}
           viewport={{ once: true }}
           transition={{ duration: 1.8, ease, delay: 0.3 }}
         />
@@ -111,7 +111,6 @@ const CategoryCard = ({
       className={`skills__cell skills__cell--span-${span}`}
       aria-labelledby={headingId}
       y={60}
-      scale={0.96}
       delay={(index % 2) * 0.12}
     >
       <div
@@ -190,7 +189,7 @@ export const Skills = ({ skills }: { skills: SkillsProps }) => {
         </Reveal>
       </PageHead>
 
-      <Reveal className="skills__bands" y={0} blur={false}>
+      <Reveal className="skills__bands" y={0}>
         <div className="skills__band skills__band--a">
           <Marquee items={marquee} duration={48} label="Core technologies" />
         </div>
