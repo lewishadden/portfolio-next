@@ -18,7 +18,7 @@ import { worldEvents } from './interaction';
 import { Landmarks } from './Landmarks';
 import { Lighting } from './Lighting';
 import { MotionProbe } from './MotionProbe';
-import { Nebula } from './Nebula';
+import { Nebula, nearestStation } from './Nebula';
 import { Pings } from './Pings';
 import { PowerDriver } from './power';
 import { BrightStars, Starfield } from './Starfield';
@@ -34,7 +34,7 @@ import { SkillsStation } from './stations/SkillsStation';
 import { lowerTier, raiseTier, tierSettings } from './quality';
 import { navigableStations } from './routes';
 import { LiteContext } from './stationHooks';
-import { baseFov } from './stations';
+import { baseFov, stationPositions } from './stations';
 import { palettes } from './utils';
 import {
   Precompiled,
@@ -128,6 +128,41 @@ function QualityGovernor({
       flipflops={3}
       onFallback={() => setTier('low')}
     />
+  );
+}
+
+/**
+ * The sky and the light that goes with it: the active station's, or in free
+ * roam (where the page's station means little) the nearest one's
+ */
+function Atmosphere({
+  theme,
+  station,
+  roaming,
+  lite,
+  shadows,
+  cut,
+}: {
+  theme: WorldTheme;
+  station: StationKey;
+  roaming: boolean;
+  lite: boolean;
+  shadows: boolean;
+  cut: boolean;
+}) {
+  const [nearest, setNearest] = useState(station);
+  const checkedAt = useRef(0);
+  useFrame(({ clock }) => {
+    if (!roaming || clock.elapsedTime - checkedAt.current < 0.5) return;
+    checkedAt.current = clock.elapsedTime;
+    setNearest(nearestStation(nearest, stationPositions));
+  });
+  const under = roaming ? nearest : station;
+  return (
+    <>
+      <Lighting theme={theme} station={under} shadows={shadows} />
+      <Nebula theme={theme} station={under} lite={lite} cut={cut} />
+    </>
   );
 }
 
@@ -266,9 +301,14 @@ export default function WorldCanvas({
           <MotionProbe reducedMotion={reducedMotion} />
           <PowerDriver />
 
-          <Lighting theme={theme} station={station} shadows={shadows} />
-
-          <Nebula theme={theme} octaves={lite ? 4 : 5} size={lite ? 1024 : 3072} />
+          <Atmosphere
+            theme={theme}
+            station={station}
+            roaming={mode === 'explore'}
+            lite={lite}
+            shadows={shadows}
+            cut={reducedMotion}
+          />
           <Starfield count={lite ? 1800 : 4200} theme={theme} />
           <BrightStars count={lite ? 24 : 48} theme={theme} />
           <Landmarks theme={theme} />
