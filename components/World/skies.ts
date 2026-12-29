@@ -39,10 +39,10 @@ const dark = (sky: Partial<Sky> & Pick<Sky, 'plate' | 'base'>): Sky => ({
   exposure: 0.62,
   reflection: 1.1,
   key: '#fff0dc',
-  keyIntensity: 3.4,
+  keyIntensity: 4.6,
   above: '#5b6b8c',
   below: '#1a1410',
-  fill: 0.3,
+  fill: 0.42,
   gas: '#8d93a8',
   ...sky,
 });

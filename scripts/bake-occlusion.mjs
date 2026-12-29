@@ -7,7 +7,9 @@
  *
  * Rewrites the files in place. Safe to run twice: it replaces COLOR_0.
  *
- * Usage:  node scripts/bake-occlusion.mjs <file.glb …>
+ * Usage:  node scripts/bake-occlusion.mjs [--strength 0.6] <file.glb …>
+ *   strength scales the darkening: 1 for hulls (hull.ts shapes it further),
+ *   about 0.6 for heroes, whose materials use it as it is
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -16,6 +18,8 @@ import { BufferAttribute, BufferGeometry, Matrix4, Ray, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
 const files = process.argv.slice(2);
+const flag = files.indexOf('--strength');
+const strength = flag < 0 ? 1 : Number(files.splice(flag, 2)[1]);
 if (!files.length) {
   console.error('Usage: node scripts/bake-occlusion.mjs <file.glb …>');
   process.exit(1);
@@ -110,7 +114,7 @@ for (const file of files) {
         const hit = bvh.raycastFirst(ray, 2, 0, far);
         if (hit) shaded += 1 - hit.distance / far;
       }
-      const open = 1 - shaded / rays;
+      const open = 1 - (shaded / rays) * strength;
       sum += open;
       count++;
       const value = Math.round(open * 255);

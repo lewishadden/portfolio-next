@@ -16,6 +16,8 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+import { letterH, letterL, markHeight, markWidth, ring } from 'components/BrandMark/markGeometry';
+
 import type { Object3D, Texture } from 'three';
 
 /* ------------------------------------------------------------------
@@ -60,12 +62,12 @@ const seated: Pose['aim'] = {
   RightUpLeg: [-0.26, 0.12, 1],
   RightLeg: [0.1, -1, 0.28],
   RightFoot: [0, -0.62, 0.78],
-  LeftArm: [0.42, -0.8, 0.6],
-  LeftForeArm: [-0.62, -0.06, 1],
-  LeftHand: [-0.3, -0.28, 1],
-  RightArm: [-0.42, -0.8, 0.6],
-  RightForeArm: [0.62, -0.02, 1],
-  RightHand: [0.3, -0.3, 1],
+  LeftArm: [0.4, -0.95, 0.45],
+  LeftForeArm: [-0.55, -0.22, 1],
+  LeftHand: [-0.3, -0.34, 1],
+  RightArm: [-0.4, -0.95, 0.45],
+  RightForeArm: [0.55, -0.18, 1],
+  RightHand: [0.3, -0.36, 1],
 };
 
 export const poses = {
@@ -326,6 +328,20 @@ const missionPatch = () =>
     ctx.restore();
   });
 
+/** The LH mark, etched into the lid */
+const lidMark = () =>
+  paint(256, 192, (ctx) => {
+    ctx.clearRect(0, 0, 256, 192);
+    ctx.scale(256 / markWidth, 192 / markHeight);
+    ctx.fillStyle = '#eef1f7';
+    for (const [x, y, w, h] of [...letterL, ...letterH]) ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#eef1f7';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(ring.cx, ring.cy, ring.rx, ring.ry, (ring.tilt * Math.PI) / 180, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
 /** A quiet keyboard: dark keys on aluminium, a trackpad */
 const keyboard = () =>
   paint(512, 356, (ctx) => {
@@ -348,9 +364,9 @@ const keyboard = () =>
   });
 
 /** The laptop's lid opens this far past upright (radians), and its size in metres */
-export const lid = { tilt: 0.38, width: 0.352, height: 0.228 };
+export const lid = { tilt: 0.52, width: 0.352, height: 0.228 };
 /** Where the laptop rests: on the knees, in the model's space */
-const laptopAt: Triple = [0, 1.19, 0.6];
+const laptopAt: Triple = [0, 1.085, 0.565];
 
 function buildLaptop() {
   const metal = new MeshStandardMaterial({ color: '#b4b8c2', metalness: 0.9, roughness: 0.36 });
@@ -360,7 +376,7 @@ function buildLaptop() {
   const laptop = new Group();
   laptop.name = 'laptop';
   laptop.position.fromArray(laptopAt);
-  laptop.rotation.x = 0.1;
+  laptop.rotation.x = 0.06;
   const base = new Mesh(new RoundedBoxGeometry(0.36, 0.013, 0.25, 3, 0.006), metal);
   const keys = new Mesh(new PlaneGeometry(0.345, 0.236), deck);
   keys.rotation.set(-Math.PI / 2, 0, Math.PI);
@@ -377,7 +393,19 @@ function buildLaptop() {
   display.name = 'laptop-screen';
   display.rotation.y = Math.PI;
   display.position.set(0, 0.12, -0.0046);
-  hinge.add(back, frame, display);
+  const etched = new MeshStandardMaterial({
+    map: lidMark(),
+    transparent: true,
+    metalness: 1,
+    roughness: 0.12,
+    // Backlit, as those lids were
+    emissive: '#cfe0ff',
+    emissiveIntensity: 0.35,
+  });
+  etched.emissiveMap = etched.map;
+  const mark = new Mesh(new PlaneGeometry(0.076, 0.057), etched);
+  mark.position.set(0, 0.122, 0.0038);
+  hinge.add(back, frame, display, mark);
   laptop.add(base, keys, hinge);
   return laptop;
 }
