@@ -70,13 +70,14 @@ function focusAt(y: number, stops: number[]) {
  * sharp turn
  */
 
-/** The top of the page: from above, down the tower's length */
-const overview = (top: number): TowerShot => ({
-  y: top - 2.2,
-  distance: 15.5,
-  pitch: 0.34,
-  yaw: 0.1,
-});
+/** Narrow layouts stand further off already, and have less height to show the tower in */
+let narrow = false;
+
+/** The top of the page: back far enough, and from above, to see it is one tower */
+const overview = (top: number): TowerShot =>
+  narrow
+    ? { y: top - 2.2, distance: 15.5, pitch: 0.34, yaw: 0.1 }
+    : { y: top - 4.8, distance: 24, pitch: 0.4, yaw: 0.1 };
 /** Its foot, looking up: where the climb starts, and the page ends */
 const fromTheFoot = (foot: number): TowerShot => ({
   y: foot + 8,
@@ -106,26 +107,30 @@ const reading = (focus: number, stops: number[]): TowerShot => {
 /** How far off the climb passes the tower */
 const cruising = 11.4;
 
-/** The replayed climb, `t` from 0 at the foot to 1 at the top */
+/** The replayed climb, `t` from 0 at the foot to 1 at the top, where it draws back to the whole */
 function climbing(t: number, stops: number[]): TowerShot {
   const foot = fromTheFoot(stops[stops.length - 1]);
   const top = overview(stops[0]);
+  const back = smooth(t, 0.8, 1);
   return {
-    y: mix(foot.y, top.y, t),
+    y: mix(mix(foot.y, stops[0], t), top.y, back),
     distance:
       cruising +
       (foot.distance - cruising) * (1 - smooth(t, 0, 0.2)) +
-      (top.distance - cruising) * smooth(t, 0.8, 1),
+      (top.distance - cruising) * back,
     pitch: mix(foot.pitch, 0, smooth(t, 0, 0.45)) + top.pitch * smooth(t, 0.62, 1),
     // Swings round to face the tower on the way up, and out again
     yaw: mix(foot.yaw, top.yaw, t) - 0.26 * Math.sin(t * Math.PI),
   };
 }
 
+/** The height the climb has reached: at the first module as it sets off, at the last before it draws back */
+const reached = (t: number, stops: number[]) =>
+  mix(stops[stops.length - 1], stops[0], clamp(t / 0.88, 0, 1));
+
 /** Which role the replayed climb is passing at `t` */
-export function climbRole(t: number, stops: number[]) {
-  return Math.round(focusAt(climbing(t, stops).y + 0.4, stops));
-}
+export const climbRole = (t: number, stops: number[]) =>
+  Math.round(focusAt(reached(t, stops), stops));
 
 /**
  * Where the page has the camera: following worldStore's role readings,
@@ -163,7 +168,8 @@ const drift: TowerShot = { y: 0, distance: 0, pitch: 0, yaw: 0 };
  * puts it there `at once`: with reduced motion, and while the camera is
  * elsewhere or flying in
  */
-export function stepTower(dt: number, atOnce: boolean) {
+export function stepTower(dt: number, atOnce: boolean, wide: boolean) {
+  narrow = !wide;
   const to = wanted();
   for (const part of parts) {
     if (atOnce || dt <= 0) {
@@ -191,8 +197,9 @@ export const towerShot = () => shown;
 export function roleLight(index: number, companies: string[]) {
   const { roleStops: stops, roleFocus, roleLadder, climb } = worldStore;
   if (climb >= 0) {
-    const { y } = shown;
-    return smooth(Math.abs(y + 0.4 - (stops[index] ?? 0)), 4.2, 1.6);
+    // Everyone is at work as it draws back to the whole tower
+    const passed = smooth(Math.abs(reached(climb, stops) - (stops[index] ?? 0)), 4.2, 1.6);
+    return Math.max(passed, smooth(climb, 0.86, 1));
   }
   // Seen from outside the page, or as a whole: everyone is at work
   if (roleFocus <= -0.99) return 1;
