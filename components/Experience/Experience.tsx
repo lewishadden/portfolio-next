@@ -78,9 +78,9 @@ function Role({ role, heading: Heading }: { role: EmployerRole; heading: 'h3' })
         </time>
         <span className="xp__to">
           {to && (
-            <>
+            <span>
               to <time dateTime={to.iso}>{to.text}</time>
-            </>
+            </span>
           )}
           <Length years={item.years} />
         </span>
@@ -150,7 +150,9 @@ function EmployerEntry({ employer }: { employer: Employer }) {
             {/* One role: its own dates say it */}
             {roles.length > 1 && (
               <p className="xp__span">
-                <Dates years={years} />
+                <span>
+                  <Dates years={years} />
+                </span>
                 <Length years={years} />
                 <span>
                   {roles.length} roles

@@ -42,6 +42,7 @@ import {
   collar,
   deck,
   dish,
+  half,
   inspectionBoom,
   lampLenses,
   lampRig,
@@ -56,6 +57,7 @@ import {
   dressModule,
   litHardware,
   placeLamps,
+  setRackTime,
   setTowerTheme,
   turnTo,
 } from './towerModules';
@@ -75,8 +77,6 @@ const answerTime = 2.6;
 
 /** A module's height: they stand end to end, a collar's gap apart */
 const moduleHeight = 4;
-/** Half the way from one module to the next with the same employer: where their collars meet */
-const half = 2.15;
 
 /** Each employer's modules: the scan, its paint, and how it is turned */
 const liveries: Livery[] = [
@@ -86,7 +86,7 @@ const liveries: Livery[] = [
   { model: 'module-data', stripe: '#1d4c8f' },
 ];
 /** Where successive modules' fronts look, radians round from the page: no two quite alike */
-const facings = [0.12, -0.75, 0.5, -0.35, 0.42, 0.3, 0.52, 0.36];
+const facings = [-0.08, -0.85, 0.3, -0.5, 0.24, 0.12, 0.34, 0.2];
 
 interface Role {
   title: string;
@@ -122,14 +122,14 @@ function kitFor(company: number, level: number, levels: number, lite: boolean) {
   switch (company % liveries.length) {
     case 1:
       // Radiators, folded out behind
-      parts.push(at(radiator(2.3, 1.15, 4), -0.72, 0.95, -0.62, -2.45, 0.05));
-      parts.push(at(radiator(2.3, 1.15, 4), -0.72, -0.75, -0.62, -2.45, -0.03));
+      parts.push(at(radiator(1.55, 1.15, 3), -0.72, 0.95, -0.62, 2.45, 0.05));
+      parts.push(at(radiator(1.55, 1.15, 3), -0.72, -0.75, -0.62, 2.45, -0.03));
       break;
     case 2:
       if (level === levels) parts.push(at(aerials(), 0.25, 1.95, 0.55));
       break;
     case 3:
-      if (level === 1) parts.push(at(inspectionBoom(1.7), -0.6, -0.55, 0.95, -2.35, 0.1));
+      if (level === 1) parts.push(at(inspectionBoom(1.4), -0.85, -0.55, 0.6, 2.9, 0.1));
       if (level === 3) parts.push(at(aerials(), -0.75, 1.72, 0.62, 0.6));
       parts.push(at(deck(lite), 0, -half, 0));
       break;
@@ -251,7 +251,7 @@ function moveArm(shoulder: Group, elbow: Group, wrist: Group, t: number) {
 
 /** Where the satellite keeps station: off the tower's shoulder, beyond it */
 const escort = {
-  wide: [4.4, 2.1, -6.5] as const,
+  wide: [-3.2, 4.4, -6.5] as const,
   narrow: [1.7, 2.4, -5] as const,
 };
 
@@ -354,6 +354,7 @@ export function ExperienceStation({
     const dt = Math.min(delta, 1 / 20);
     const r = reaction.current;
     stepReaction(r, t, dt);
+    setRackTime(t);
 
     const power = stationPower.experience.windows.value;
     // The tower answers a call from the satellite: its lamps run down it, one by one
@@ -414,7 +415,7 @@ export function ExperienceStation({
             </group>
             <mesh geometry={module.kit} material={module.metal} castShadow receiveShadow />
             <mesh geometry={module.lenses} material={module.lens} />
-            <group position={[mastAt.x - 0.02, -0.25, mastAt.z + 0.62]} rotation={[0, -0.42, 0]}>
+            <group position={[mastAt.x + 0.12, -0.25, mastAt.z + 0.6]} rotation={[0, -0.42, 0]}>
               <mesh geometry={shared.plate} material={module.metal} castShadow />
               <mesh material={module.sign} receiveShadow>
                 <planeGeometry args={[signSize.width, signSize.height]} />
@@ -438,16 +439,16 @@ export function ExperienceStation({
         ))}
 
         {/* The latest has wings of its own */}
-        <group position={[0, berths[0].y + 1.15, 0]} rotation={[0, -0.62, 0]}>
+        <group position={[0, berths[0].y + 1.15, 0]} rotation={[0, -0.82, 0]}>
           <SolarArray
             position={[0.95, 0, 0]}
             rotation={[0.85, 0, 0]}
-            length={4.4}
+            length={3.1}
             width={1.35}
-            panels={4}
+            panels={3}
           />
           <group position={[-0.95, 0, 0]} rotation={[0, Math.PI, 0]}>
-            <SolarArray rotation={[-0.85, 0, 0]} length={4.4} width={1.35} panels={4} />
+            <SolarArray rotation={[-0.85, 0, 0]} length={3.1} width={1.35} panels={3} />
           </group>
         </group>
 
@@ -502,11 +503,11 @@ export function ExperienceStation({
           <StationHull station="experience" height={6.4} theme={theme} />
         </group>
 
-        <group ref={satelliteRef} position={[4.4, 2, -6.5]} {...handlers}>
+        <group ref={satelliteRef} position={[...escort.wide]} {...handlers}>
           {/* The lite build everywhere: it is only ever seen in the distance */}
           <Model
             url={heroUrl('satellite', true)}
-            height={1.05}
+            height={0.78}
             facing={0}
             whole
             theme={theme}
