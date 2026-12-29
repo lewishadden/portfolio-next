@@ -6,7 +6,7 @@ import { easing } from 'maath';
 import { DirectionalLight, HemisphereLight, Object3D, Vector3 } from 'three';
 
 import { shadowBoxes, skies } from './skies';
-import { sunDirection } from './sky';
+import { sunDirection, turnSun } from './sky';
 import { stationPositions } from './stations';
 
 import type { StationKey } from './stations';
@@ -52,7 +52,7 @@ export function Lighting({
     if (sun && target) sun.target = target;
   }, []);
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, frameloop }, delta) => {
     const sun = sunRef.current;
     const fill = skyRef.current;
     const target = targetRef.current;
@@ -80,6 +80,8 @@ export function Lighting({
       fill.groundColor.set(sky.below);
       fill.intensity = sky.fill;
     }
+    // Drawing on demand (reduced motion) there are no frames to turn it over
+    turnSun(station, theme, frameloop === 'demand' ? 1 : 1 - Math.exp(-3.5 * dt));
     fitShadow(sun, box.half);
     sun.position.copy(target.position).addScaledVector(sunDirection, 60);
   });
