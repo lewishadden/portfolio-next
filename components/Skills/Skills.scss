@@ -25,6 +25,15 @@
     max-width: 30rem;
   }
 
+  /* Without the 3D world: a still of the giant, off the right of the page */
+  [data-world='off'] & .station-fallback {
+    top: calc(var(--header-h) + 9rem);
+    right: calc(50% - 60vw);
+    width: min(62vw, 70rem);
+    filter: none;
+    animation: none;
+  }
+
   /* ---------- Jump links ---------- */
   &__jump ul {
     display: flex;
@@ -397,6 +406,14 @@
     .page-head {
       padding-top: 0;
       margin-bottom: 1rem;
+    }
+
+    [data-world='off'] & .station-fallback {
+      top: calc(var(--header-h) + 1rem);
+      right: auto;
+      left: 50%;
+      width: 112vw;
+      margin-left: -56vw;
     }
 
     &__body {
