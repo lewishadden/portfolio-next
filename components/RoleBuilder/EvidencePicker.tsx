@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 
 import { roleLimits } from 'utils/roleToken';
@@ -29,6 +29,7 @@ export function EvidencePicker({
   onChange: (ids: string[], what: string) => void;
 }) {
   const [toAdd, setToAdd] = useState('');
+  const errorId = useId();
   const listRef = useRef<HTMLOListElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const ids = chosen.map(({ id }) => id);
@@ -103,7 +104,7 @@ export function EvidencePicker({
           </li>
         ))}
       </ol>
-      <p className="role-builder__error" role="alert">
+      <p id={errorId} className="role-builder__error" role="alert">
         {error}
       </p>
       <div className="role-builder__add">
@@ -111,6 +112,8 @@ export function EvidencePicker({
           ref={selectRef}
           className="role-builder__input"
           aria-label="Something else to show"
+          aria-invalid={!!error}
+          aria-describedby={errorId}
           value={toAdd}
           onChange={(e) => setToAdd(e.target.value)}
         >
