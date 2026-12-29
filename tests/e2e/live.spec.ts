@@ -389,6 +389,9 @@ const liveAddress = (page: Page) =>
     return url.href;
   });
 
+/** What the flight stick page says is wrong (Next keeps an alert of its own, for page changes) */
+const alertOn = (page: Page) => page.locator('.fly').getByRole('alert');
+
 interface Desk {
   desk: { socket: WebSocket; said: Message[] };
 }
@@ -475,7 +478,7 @@ test.describe('a phone and a desktop', () => {
 
     // Over is over: no looking for it
     await say(page, { t: 'peer', m: { t: 'over' } });
-    await expect(phone.getByRole('alert')).toHaveText('Your computer ended the flight.');
+    await expect(alertOn(phone)).toHaveText('Your computer ended the flight.');
     expect(errors).toEqual([]);
     await context.close();
   });
@@ -484,11 +487,11 @@ test.describe('a phone and a desktop', () => {
     await openHydrated(page, '/fly');
     await page.getByRole('textbox', { name: 'Code' }).fill('abc');
     await page.getByRole('button', { name: 'Connect' }).click();
-    await expect(page.getByRole('alert')).toContainText('6 letters and numbers');
+    await expect(alertOn(page)).toContainText('6 letters and numbers');
     await page.getByRole('textbox', { name: 'Code' }).fill('zzz-zzz');
     await page.getByRole('button', { name: 'Connect' }).click();
     await expect(page.getByRole('status')).toHaveText('Connecting to your computer…');
-    await expect(page.getByRole('alert')).toContainText('No computer is waiting', {
+    await expect(alertOn(page)).toContainText('No computer is waiting', {
       timeout: 40_000,
     });
   });
@@ -538,7 +541,7 @@ test.describe('the flight stick page', () => {
       await page.emulateMedia({ colorScheme: theme });
       await openHydrated(page, '/fly');
       await page.getByRole('button', { name: 'Connect' }).click();
-      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(alertOn(page)).toBeVisible();
       const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
       expect(violations.map((v) => v.id)).toEqual([]);
     });
@@ -625,7 +628,7 @@ test.describe('in free roam', () => {
       // Escape closes the panel before it leaves free roam
       await hud.getByRole('button', { name: 'Disconnect' }).focus();
       await page.keyboard.press('Enter');
-      await expect(other.getByRole('alert')).toHaveText('Your computer ended the flight.');
+      await expect(alertOn(other)).toHaveText('Your computer ended the flight.');
       await page.keyboard.press('KeyF');
       await expect(panel).toBeVisible();
       await page.keyboard.press('Escape');
@@ -635,6 +638,28 @@ test.describe('in free roam', () => {
       await context.close();
     }
   );
+
+  test('a browser asking for privacy is taken at its word', { tag: '@webgl' }, async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true })
+    );
+    const sockets: string[] = [];
+    page.on('websocket', (socket) => sockets.push(socket.url()));
+    await openHydrated(page, '/');
+    await page.waitForSelector('.world--ready', { state: 'attached', timeout: 120_000 });
+    await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 60_000 });
+    await page.getByRole('button', { name: 'Free roam' }).click();
+    const hud = page.getByRole('region', { name: 'Explore mode' });
+    const visitors = hud.getByRole('switch', { name: 'Other visitors' });
+    await expect(visitors).toHaveAttribute('aria-checked', 'false');
+    await expect(hud.getByText('Off, as your browser asks sites not to share.')).toBeVisible();
+    await page.waitForTimeout(1_500);
+    expect(sockets).toEqual([]);
+    // It is a default, not a lock: the switch still works
+    await visitors.focus();
+    await page.keyboard.press('Enter');
+    await expect(hud.getByText('Nobody else is here right now.')).toBeVisible({ timeout: 20_000 });
+  });
 
   test('without a live layer, free roam is as it was', { tag: '@webgl' }, async ({ page }) => {
     const errors: string[] = [];

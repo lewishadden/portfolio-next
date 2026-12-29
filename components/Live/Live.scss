@@ -1,58 +1,58 @@
-/* Free roam's live half (LiveHud): other visitors, and a phone as the stick.
-   Quiet type over the scene, stacked above the way out in the corner */
+/* Free roam's live half (LiveHud): a phone as the stick, and other visitors.
+   One small panel in the corner over the way out: anything can be behind it */
 .live-hud {
   position: absolute;
   right: clamp(16px, 3vw, 32px);
-  bottom: calc(clamp(16px, 3vw, 32px) + 92px);
-  display: grid;
-  justify-items: end;
-  gap: 0.9rem;
-  width: min(15.5rem, calc(100vw - 32px));
+  bottom: calc(clamp(16px, 3vw, 32px) + 82px);
+  width: min(17.5rem, calc(100vw - 32px));
+  padding: 0.3rem 1rem 0.85rem;
+  border-radius: var(--radius-md);
   font-size: var(--fs-xs);
   line-height: 1.45;
-  text-align: right;
   color: var(--text-secondary);
-  text-shadow: 0 0 0.6em var(--bg-primary);
+  background: var(--surface-strong);
 
+  /* What it is on the left, its key or its state on the right, all of it to press */
   &__button {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 28px;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 40px;
     padding: 0;
     border: 0;
-    border-bottom: 1px solid var(--border-strong);
     font: inherit;
     font-weight: var(--fw-medium);
+    text-align: left;
     color: var(--text-primary);
-    text-shadow: inherit;
     background: none;
     pointer-events: auto;
 
     &:hover,
     &:focus-visible {
-      border-color: currentcolor;
+      color: var(--accent-station-text, var(--accent-secondary));
     }
 
     kbd {
       margin: 0;
-      text-shadow: none;
     }
   }
 
-  &__switch span {
-    min-width: 1.6em;
-    color: var(--accent-station-text, var(--accent-secondary));
-  }
-
-  &__switch[aria-checked='false'] span {
-    color: var(--text-secondary);
-  }
-
   &__row {
-    display: grid;
-    justify-items: end;
-    gap: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0 0.6rem;
+
+    .live-hud__button {
+      width: auto;
+      min-height: 32px;
+      text-decoration: underline;
+      text-decoration-color: var(--border-strong);
+      text-underline-offset: 0.3em;
+    }
   }
 
   &__label {
@@ -63,48 +63,57 @@
   }
 
   &__note {
-    margin: 0.35rem 0 0;
+    margin: 0;
     font-weight: var(--fw-regular);
     color: var(--text-secondary);
   }
 
-  &__label &__note {
-    margin: 0;
+  &__visitors:not(:first-child) {
+    border-top: 1px solid var(--border-strong);
+  }
+
+  &__state {
+    color: var(--accent-station-text, var(--accent-secondary));
+  }
+
+  &__button[aria-checked='false'] &__state {
+    color: var(--text-secondary);
   }
 
   /* Touch: under the top bar, clear of the thumbsticks */
   &--touch {
-    top: 7.5rem;
+    top: 7.75rem;
     right: 16px;
     bottom: auto;
-    width: min(12.5rem, 52vw);
+    width: min(13rem, 56vw);
+    padding: 0 0.8rem 0.65rem;
 
     .live-hud__button {
       min-height: 44px;
-    }
-
-    .live-hud__note {
-      margin: 0.15rem 0 0;
     }
   }
 
   @media (pointer: coarse) and (max-height: 500px) {
     &--touch {
-      top: 4.25rem;
+      top: 4.75rem;
     }
   }
 }
 
 /* Pairing: a code to scan, and to type */
 .live-panel {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: calc(clamp(16px, 3vw, 32px) + 82px);
   display: grid;
   gap: 0.75rem;
   justify-items: center;
   width: min(18.5rem, calc(100vw - 32px));
   padding: 1.1rem 1.2rem 1.2rem;
   border-radius: var(--radius-md);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
   text-align: center;
-  text-shadow: none;
   background: var(--surface-strong);
   pointer-events: auto;
 
