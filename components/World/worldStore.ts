@@ -30,11 +30,16 @@ export const worldStore = {
   projectAside: false,
   /**
    * /experience: which role's card is at the reading line, as a fractional
-   * index (-0.6 above the first card, up to count - 0.4 past the last), -1
-   * off that page. The camera rides the beam to that role's pod and lights it.
+   * index (-0.6 above the first, up to count - 0.6 past the last), -1 off
+   * that page. The camera rides the tower to that role's module, which lights
    */
   roleFocus: -1,
-  roleCount: 0,
+  /** The height of each role's module on the tower (tower.ts), empty off that page */
+  roleStops: [] as number[],
+  /** How far the page is showing the promotion ladder, 0..1: the camera backs off to all its levels */
+  roleLadder: 0,
+  /** /experience: the replayed climb, 0 at the foot of the tower to 1 at its top (climb.ts); -1 when not playing */
+  climb: -1,
   /** /contact: a message is on its way (the comms array streams it to the globe) */
   transmitting: false,
   /**

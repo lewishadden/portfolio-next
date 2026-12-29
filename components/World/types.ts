@@ -19,8 +19,8 @@ export interface WorldContent {
   film: string[];
   skills: { name: string; icon: string; category: string }[];
   categories: string[];
-  /** Roles from the top of the timeline down (one tether pod each) */
-  roles: { title: string; company: string }[];
+  /** Roles from the top of the timeline down (a module of the ascent tower each) */
+  roles: { title: string; company: string; years: string }[];
   /** Guided tour captions, one per stop */
   tour: { station: string; title: string; text: string }[];
   /** The CV, which one of free roam's hidden signals carries */
