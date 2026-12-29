@@ -84,7 +84,16 @@ function framing(width: number, height: number) {
     // Its limb starts clear of the copy whatever the window's shape, and it
     // runs off the right and the bottom of the frame
     const radius = 0.86;
-    return { x: 0.1 * (width / height) + radius, y: -0.55, radius, beyond: 17.5, towards: 0.11 };
+    // In a short window the heading reaches further down: hang lower, or the
+    // ring's far edge runs behind its links
+    const drop = MathUtils.clamp((900 - height) / 1700, 0, 0.12);
+    return {
+      x: 0.1 * (width / height) + radius,
+      y: -0.55 - drop,
+      radius,
+      beyond: 17.5,
+      towards: 0.11,
+    };
   }
   // Seen from below, up in the stage slot: tipped further to show the rings' top
   return { x: 0.12, y: 0.46, radius: 0.27, beyond: 17.5, towards: 0.38 };
