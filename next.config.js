@@ -32,8 +32,25 @@ export default withBundleAnalyzer({
     const forGood = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
     return [
       { source: '/:path*', headers: securityHeaders({ development }) },
+      // The pages made for a job application: kept out of search here as well as in
+      // their HTML (robots.txt would only stop a crawler reading that), and no other
+      // site is told the address, which has a company's name in it
+      {
+        source: '/for/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Referrer-Policy', value: 'same-origin' },
+        ],
+      },
       { source: '/static/models/:path*', headers: cache },
       { source: '/static/basis/:path*', headers: cache },
+      { source: '/static/skies/:path*', headers: cache },
+      // Safari opens a model in Quick Look only when it is served as one
+      {
+        source: '/static/models/ar/:file.usdz',
+        headers: [{ key: 'Content-Type', value: 'model/vnd.usdz+zip' }],
+      },
+      { source: '/static/earth/:path*', headers: cache },
       { source: '/static/images/illustrations/:path*', headers: cache },
       ...Object.entries(versions).map(([source, value]) => ({
         source,

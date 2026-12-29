@@ -20,8 +20,9 @@ const arrivalFallback = 5000;
  * station's page, Escape (or Exit) ends it and returns to the page.
  */
 export function TourOverlay({ captions }: { captions: WorldContent['tour'] }) {
-  const { mode, tourStop } = useWorldMode();
-  const touring = mode === 'tour';
+  const { mode, tourStop, route } = useWorldMode();
+  // A tour made for one visitor has captions of its own (RoleTour)
+  const touring = mode === 'tour' && !route;
   const station = tourStops[tourStop];
   const caption = captions.find((c) => c.station === station);
   const [arrivedAt, setArrivedAt] = useState<string | null>(null);

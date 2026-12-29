@@ -6,12 +6,10 @@ import { Group, MathUtils, Vector3 } from 'three';
 
 import { projectPath } from 'utils/projectPaths';
 
-import { NavLights } from '../parts';
 import { ProjectScreen, createScreenDrive, screenSize } from '../ProjectScreen';
 import { baseFov, filmScale, filmScreens, isWideViewport } from '../stations';
 import { navigateTo, worldStore } from '../worldStore';
 
-import type { NavLight } from '../parts';
 import type { ScreenProject } from '../screenShots';
 import type { WorldTheme } from '../utils';
 
@@ -24,13 +22,7 @@ import type { WorldTheme } from '../utils';
    screenshots itself.
    ------------------------------------------------------------------ */
 
-const { width, height } = screenSize;
-/** Marker lamps on the housing's corners: how you'd find it in the dark */
-const lamps: NavLight[] = [
-  { position: [-width / 2 - 0.05, height / 2 + 0.05, 0], kind: 'red' },
-  { position: [width / 2 + 0.05, height / 2 + 0.05, 0], kind: 'green', phase: 0.5 },
-];
-
+const { width } = screenSize;
 const centre = new Vector3();
 
 function Screen({
@@ -54,7 +46,7 @@ function Screen({
     const wide = isWideViewport(size.width, size.height);
     // How near the page is to this act: 0 in it, 1 a whole act away
     const away = Math.abs(worldStore.sectionFocus - act - 0.45);
-    const near = wide && worldStore.film.length > 0 && away < 1.35;
+    const near = wide && worldStore.film.length > 0 && away < 1.1;
     group.visible = near;
     if (!near) return;
     playAct(drive, {
@@ -66,7 +58,8 @@ function Screen({
         (2 *
           Math.tan((baseFov * Math.PI) / 360) *
           Math.max(camera.position.distanceTo(group.getWorldPosition(centre)), 4)),
-      near: away < 0.9,
+      // Dark until the page is nearly there, and again once it has moved on
+      near: away < 0.62,
     });
   });
 
@@ -86,7 +79,6 @@ function Screen({
         hint="Click to read about it"
         onOpen={() => navigateTo(projectPath(project.slug))}
       />
-      <NavLights lights={lamps} />
     </group>
   );
 }

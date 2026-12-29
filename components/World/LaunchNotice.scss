@@ -2,8 +2,7 @@
 .launch-notice {
   position: fixed;
   left: 50%;
-  /* Above the free-roam button, which has the corner */
-  bottom: 92px;
+  bottom: clamp(16px, 5vh, 40px);
   z-index: 70;
   transform: translateX(-50%);
 
@@ -57,7 +56,7 @@
   &__btn {
     min-height: 44px;
     padding: 0 1rem;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     font-size: var(--fs-body-sm);
     font-weight: var(--fw-semibold);
     color: var(--text-secondary);
@@ -71,14 +70,6 @@
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
     }
-  }
-}
-
-/* Room beside the button, and clear of the home page's own "Explore freely" */
-@media (min-width: 1200px) {
-  .launch-notice {
-    left: 60%;
-    bottom: clamp(16px, 5vh, 40px);
   }
 }
 

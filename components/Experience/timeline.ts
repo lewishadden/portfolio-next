@@ -26,6 +26,15 @@ const toMonthIndex = (value: string): number | null => {
   return month < 0 ? null : Number(match[2]) * 12 + month;
 };
 
+/** A role's first and last months (as absolute month counts), null for open-ended or unparseable ranges */
+export const roleSpan = (years: string): { start: number; end: number } | null => {
+  const [from, to] = splitRange(years);
+  if (!from || !to) return null;
+  const start = toMonthIndex(from);
+  const end = toMonthIndex(to);
+  return start === null || end === null || end < start ? null : { start, end };
+};
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Inclusive, as LinkedIn counts: { short: "1 yr 6 mos", long: "1 year 6 months" } */
@@ -42,13 +51,10 @@ const describeMonths = (total: number) => {
  * Returns null for open-ended or unparseable ranges.
  */
 export const roleDuration = (years: string): { short: string; long: string } | null => {
-  const [from, to] = splitRange(years);
-  if (!from || !to) return null;
-  const start = toMonthIndex(from);
-  const end = toMonthIndex(to);
-  if (start === null || end === null || end < start) return null;
+  const span = roleSpan(years);
+  if (!span) return null;
 
-  return describeMonths(end - start + 1);
+  return describeMonths(span.end - span.start + 1);
 };
 
 /** A role's start or end in parts: "Jan 2025" → { month: "Jan", year: "2025", iso: "2025-01" } */
@@ -123,4 +129,13 @@ export const longMonth = (text: string) => {
     year: 'numeric',
     timeZone: 'UTC',
   });
+};
+
+/** Normalises the separator to a spaced en dash: "Jan 2025 – Jun 2026" */
+export const formatRange = (years: string) => splitRange(years).join(' – ');
+
+/** Earliest four-digit year mentioned across every role */
+export const firstYear = (items: ExperienceItem[]) => {
+  const years = items.flatMap((item) => (item.years.match(/\d{4}/g) ?? []).map(Number));
+  return years.length ? Math.min(...years) : null;
 };

@@ -96,7 +96,7 @@ function barrel(x: number, radius: number, width: number, body: Finish, sides: n
 
 /** The blanket round a boom, cinched in where the bands hold it */
 function sleeve(from: number, to: number, radius: number, bands: number[], sides: number) {
-  const steps = 48;
+  const steps = 30;
   const profile = Array.from({ length: steps + 1 }, (_, i) => {
     const x = MathUtils.lerp(from, to, i / steps);
     const nearest = Math.min(...bands.map((band) => Math.abs(band - x)), x - from, to - x);
@@ -135,7 +135,9 @@ function handrail(from: number, to: number, out: number) {
 }
 
 function buildParts(lite: boolean) {
-  const sides = lite ? 12 : 22;
+  const sides = lite ? 12 : 28;
+  // Blankets have no hard edge to give their facets away
+  const cloth = lite ? 12 : 18;
   const boom = boomLength;
   const boomBands = [0.42, 1.3, 2.15, boom - 0.5];
   const foreBands = [0.4, 1.2, sheath - 0.12];
@@ -275,9 +277,9 @@ function buildParts(lite: boolean) {
   return {
     collar: assemble(collar),
     boom: assemble(boomMetal),
-    boomSleeve: assemble([sleeve(0.38, boom - 0.41, thick, boomBands, sides)]),
+    boomSleeve: assemble([sleeve(0.38, boom - 0.41, thick, boomBands, cloth)]),
     forearm: assemble(foreMetal),
-    forearmSleeve: assemble([sleeve(0.35, sheath - 0.11, slim, foreBands, sides)]),
+    forearmSleeve: assemble([sleeve(0.35, sheath - 0.11, slim, foreBands, cloth)]),
     ram: assemble(ramMetal),
     jaw: assemble(jaw),
   };

@@ -70,7 +70,7 @@ export function LaunchNotice() {
     if (!launch) return;
     // "Try again" goes while it tries
     dismissRef.current?.focus({ preventScroll: true });
-    launchWorldMode(launch.mode, restartWorld);
+    launchWorldMode(launch.mode, restartWorld, launch.route);
   };
 
   const text = launch && message(launch);

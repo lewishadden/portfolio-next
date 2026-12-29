@@ -16,7 +16,6 @@ import {
   markHeight,
   markWidth,
   moonPoint,
-  orbitPath,
   ring,
   ringWidth,
   stationSlots,
@@ -50,17 +49,8 @@ function Bars({ letter }: { letter: typeof letterL }) {
 }
 
 /** The moon and its ghosts, drawn in both halves of the ring (each clipped to its half) */
-function Moons({ at, orbit, filter }: { at: number; orbit: boolean; filter: string }) {
+function Moons({ at, filter }: { at: number; filter: string }) {
   const point = moonPoint(at);
-  if (orbit) {
-    return (
-      <g filter={filter}>
-        <circle className="brand-mark__moon" r="3.4">
-          <animateMotion dur="7s" repeatCount="indefinite" path={orbitPath} />
-        </circle>
-      </g>
-    );
-  }
   return (
     <g filter={filter}>
       {Array.from({ length: ghosts }, (_, i) => (
@@ -84,17 +74,10 @@ function Moons({ at, orbit, filter }: { at: number; orbit: boolean; filter: stri
  * header's logo until the 3D model takes over (HeaderMark), and wherever
  * WebGL isn't used. Live, it moves as markMotion.ts says: the moon orbits,
  * slipping behind the letters, faster with a trail during flights, free roam
- * or a hover, and a notch on the ring marks the docked station. `orbit` (the
- * loading screen) just circles, declaratively, so it moves before the page
- * has hydrated. Still for reduced motion.
+ * or a hover, and a notch on the ring marks the docked station. Still for reduced
+ * motion.
  */
-export function BrandMark({
-  className = '',
-  orbit = false,
-}: {
-  className?: string;
-  orbit?: boolean;
-}) {
+export function BrandMark({ className = '' }: { className?: string }) {
   const id = useId().replace(/[^\w-]/g, '');
   const station = stationForPath(usePathname());
   const svgRef = useRef<SVGSVGElement>(null);
@@ -103,7 +86,7 @@ export function BrandMark({
 
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg || orbit) return;
+    if (!svg) return;
     const layers = Array.from({ length: ghosts + 1 }, (_, k) => [
       ...svg.querySelectorAll<SVGCircleElement>(`[data-moon="${k}"]`),
     ]);
@@ -137,7 +120,7 @@ export function BrandMark({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [orbit]);
+  }, []);
 
   const filter = `url(#${id}-glow)`;
   return (
@@ -208,7 +191,7 @@ export function BrandMark({
       <g transform={tilt}>
         <path className="brand-mark__ring brand-mark__ring--far" d={backArc} />
         <g clipPath={`url(#${id}-far)`}>
-          <Moons at={at} orbit={orbit} filter={filter} />
+          <Moons at={at} filter={filter} />
         </g>
       </g>
       <g fill={`url(#${id}-letters)`} mask={`url(#${id}-cut)`}>
@@ -222,11 +205,9 @@ export function BrandMark({
           stroke={`url(#${id}-ring)`}
           strokeWidth={ringWidth}
         />
-        {!orbit && (
-          <path className="brand-mark__notch" data-notch="" d={notchPath(at)} filter={filter} />
-        )}
+        <path className="brand-mark__notch" data-notch="" d={notchPath(at)} filter={filter} />
         <g clipPath={`url(#${id}-near)`}>
-          <Moons at={at} orbit={orbit} filter={filter} />
+          <Moons at={at} filter={filter} />
         </g>
       </g>
     </svg>

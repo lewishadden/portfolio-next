@@ -114,7 +114,8 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
       key: '#fff8ec',
       above: '#3c4a66',
       below: '#0c0f18',
-      exposure: 0.7,
+      // Dense with stars: any brighter and they compete with the copy
+      exposure: 0.4,
     }),
     lost: dark({
       plate: 'lost',
@@ -133,7 +134,8 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
     experience: dawn({ yaw: -0.2 }),
     projects: dawn({ yaw: 0.1 }),
     skills: dawn({ yaw: 0.35 }),
-    contact: dawn({ yaw: -0.1 }),
+    // The horizon drops out from behind the globe, which hangs in clear sky like a daytime moon
+    contact: dawn({ yaw: -0.1, pitch: -0.17 }),
     lost: dawn({ yaw: 0.3 }),
   },
 };

@@ -1,3 +1,5 @@
+import { isRolePath } from 'utils/rolePaths';
+
 import { assetUrl } from './assetUrl';
 
 /**
@@ -57,19 +59,17 @@ export const navigableStations = stationKeys.filter((key) => key !== 'lost');
 
 export function stationForPath(pathname: string): StationKey {
   if (pathname === '/') return 'home';
+  // The pages made for a job application (/for/<company>) open at the front door too
+  if (isRolePath(pathname)) return 'home';
   const segment = pathname.split('/')[1] as StationKey;
   return stationKeys.includes(segment) && segment !== 'lost' && segment !== 'home'
     ? segment
     : 'lost';
 }
 
-/** GLB each station loads (optimised with scripts/optimize-models.mjs) */
-export const stationModels: Partial<Record<StationKey, string>> = {
-  contact: '/static/models/rocket.glb',
-};
-
 /** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
-export type Hero = 'astronaut' | 'gate' | 'asteroid' | 'satellite' | 'module-data' | 'module-power';
+export type Hero =
+  'astronaut' | 'gate' | 'asteroid' | 'ship' | 'satellite' | 'module-data' | 'module-power';
 export const heroUrl = (hero: Hero, lite: boolean) =>
   `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
 
@@ -77,9 +77,17 @@ export const heroUrl = (hero: Hero, lite: boolean) =>
 const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
   home: ['astronaut', 'gate'],
   about: ['astronaut'],
+  contact: ['ship'],
   experience: ['module-power', 'module-data', 'satellite'],
   lost: ['astronaut'],
 };
+
+/**
+ * The contact station's maps of the Earth (scripts/optimize-earth.mjs): land
+ * and sea in colour, city lights with the land mask, and the clouds
+ */
+export const earthMaps = (lite: boolean) =>
+  ['day', 'data', 'clouds'].map((name) => `/static/earth/${lite ? 'sd' : 'hd'}/${name}.avif`);
 
 /** Matches World's `lite` flag: phones and touch devices get the lighter hulls */
 export const liteQuery = '(max-width: 760px), (pointer: coarse)';
@@ -108,11 +116,10 @@ export function prefetch(address: string) {
  */
 export function prefetchStationModel(pathname: string) {
   const key = stationForPath(pathname);
-  const model = stationModels[key];
   const lite = window.matchMedia(liteQuery).matches;
-  if (model) prefetch(model);
   // The satellite is only seen in the distance: its lite build everywhere (ExperienceStation)
   for (const hero of stationHeroes[key] ?? [])
     prefetch(heroUrl(hero, lite || hero === 'satellite'));
   prefetch(hullUrl(key, lite));
+  if (key === 'contact') earthMaps(lite).forEach(prefetch);
 }

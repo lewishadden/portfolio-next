@@ -1,174 +1,217 @@
-'use client';
-
-import { useId } from 'react';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
-import { m } from 'framer-motion';
 
 import Magnet from 'components/Magnet/Magnet';
-import { Marquee } from 'components/Marquee/Marquee';
 import { PageHead } from 'components/PageHead/PageHead';
 import { Reveal, RevealGroup, RevealItem } from 'components/Motion/Reveal';
-import { useBooted } from 'components/World/boot';
+import { illustrations } from 'components/World/StationFallback';
+import { weight } from 'utils/skillEvidence';
+import { darkInks } from 'utils/skillLogos';
 
-import { usePointerGlow } from '@/hooks/usePointerGlow';
+import { CategoryNav } from './CategoryNav';
+import { EvidenceStrip } from './EvidenceStrip';
 
-import type { Variants } from 'framer-motion';
-import type { SkillCategory, SkillIcon, Skills as SkillsProps } from '@/types';
+import type { SkillCategory } from '@/types';
+import type { RoleEvidence, SkillEvidence } from 'utils/skillEvidence';
 
 import './Skills.scss';
 
-const ease = [0.16, 1, 0.3, 1] as const;
+/** With this many projects and roles behind it, a skill gets a full row */
+const leadWeight = 5;
 
-/** "80%" / "80" → 80, clamped to 0–100 */
-const parseLevel = (level: string) => Math.max(0, Math.min(100, parseInt(level, 10) || 0));
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** Grows with its tile's reveal (it inherits the RevealGroup stagger) */
-const meterVariants: Variants = {
-  hidden: { scaleX: 0 },
-  shown: { scaleX: 1, transition: { duration: 1.4, ease } },
-};
+/** Whole years the roles cover, once there is one to speak of */
+const yearsOf = ({ months }: SkillEvidence) => Math.floor(months / 12);
 
-const SkillTile = ({ skill }: { skill: SkillIcon }) => {
-  const level = parseLevel(skill.level);
+/** One entry per company, newest first, linking to the latest role there */
+function byCompany(roles: RoleEvidence[]) {
+  const companies = new Map<string, { href: string; count: number }>();
+  for (const { company, href } of roles) {
+    const known = companies.get(company);
+    if (known) known.count += 1;
+    else companies.set(company, { href, count: 1 });
+  }
+  return [...companies].map(([company, entry]) => ({ company, ...entry }));
+}
+
+/** The brand's own logo, its near-black parts redrawn in the text colour on dark */
+const Logo = ({ icon, size }: { icon: string; size: number }) => {
+  const variant =
+    darkInks[icon] === null
+      ? ' skills__logo--bare'
+      : icon === 'devicon:nextjs'
+        ? ' skills__logo--black'
+        : '';
   return (
-    <RevealItem as="li" className="skills__tile-cell" y={24}>
-      <div className="skills__tile" data-world-target={`skill:${skill.name}`}>
-        <span className="skills__tile-icon" aria-hidden="true">
-          <Icon icon={skill.class} width={26} height={26} />
-        </span>
-        <span className="skills__tile-level" aria-hidden="true">
-          {level}
-          <small>%</small>
-        </span>
-        <span className="skills__tile-name">
-          {skill.name}
-          <span className="sr-only">, proficiency {level}%</span>
-        </span>
-        <span className="skills__meter" aria-hidden="true">
-          <m.span
-            className="skills__meter-fill"
-            style={{ width: `${level}%` }}
-            variants={meterVariants}
-          />
-        </span>
-      </div>
-    </RevealItem>
-  );
-};
-
-/** Ring gauge of a category's average proficiency (decorative; the value is also in text) */
-const Gauge = ({ value }: { value: number }) => {
-  const gradientId = `gauge-${useId().replace(/[^\w-]/g, '')}`;
-  const booted = useBooted();
-  return (
-    <span className="skills__gauge" aria-hidden="true">
-      <svg viewBox="0 0 48 48">
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" className="skills__gauge-stop skills__gauge-stop--start" />
-            <stop offset="100%" className="skills__gauge-stop skills__gauge-stop--end" />
-          </linearGradient>
-        </defs>
-        <circle className="skills__gauge-track" cx="24" cy="24" r="20" />
-        <m.circle
-          className="skills__gauge-arc"
-          cx="24"
-          cy="24"
-          r="20"
-          stroke={`url(#${gradientId})`}
-          initial={{ pathLength: 0 }}
-          whileInView={booted ? { pathLength: value / 100 } : undefined}
-          viewport={{ once: true }}
-          transition={{ duration: 1.8, ease, delay: 0.3 }}
-        />
-      </svg>
-      <span className="skills__gauge-value">{value}</span>
+    <span className={`skills__logo${variant}`} aria-hidden="true">
+      <Icon icon={icon} width={size} height={size} />
     </span>
   );
 };
 
-const CategoryCard = ({
-  category,
-  skills,
-  span,
-  index,
-}: {
-  category: SkillCategory;
-  skills: SkillIcon[];
-  span: number;
-  index: number;
-}) => {
-  const ref = usePointerGlow<HTMLDivElement>({ tilt: 2 });
-  const headingId = `skills-${category.categoryKey}`;
-  const average = Math.round(
-    skills.reduce((sum, s) => sum + parseLevel(s.level), 0) / Math.max(skills.length, 1)
-  );
-
-  return (
-    <Reveal
-      as="article"
-      className={`skills__cell skills__cell--span-${span}`}
-      aria-labelledby={headingId}
-      y={60}
-      scale={0.96}
-      delay={(index % 2) * 0.12}
-    >
-      <div
-        className="skills__card glass spotlight"
-        ref={ref}
-        data-world-category={category.categoryKey}
-      >
-        <header className="skills__card-head">
-          <span className="skills__card-icon" aria-hidden="true">
-            <Icon icon={category.icon} width={24} height={24} />
+/** What used it, as links: projects by name, then companies */
+const Evidence = ({ skill, labelled = false }: { skill: SkillEvidence; labelled?: boolean }) => (
+  <div className="skills__evidence">
+    {skill.projects.length > 0 && (
+      <div className="skills__used">
+        {labelled && (
+          <span className="skills__used-label" aria-hidden="true">
+            Built
           </span>
-          <div className="skills__card-titles">
-            <h2 id={headingId} className="skills__card-title">
-              {category.title}
-            </h2>
-            <p className="skills__card-meta">
-              <span className="chip skills__count">
-                <b>{String(skills.length).padStart(2, '0')}</b> tools
-              </span>
-              <span className="skills__avg">average {average}%</span>
-            </p>
-          </div>
-          <Gauge value={average} />
-        </header>
-
-        <RevealGroup as="ul" className="skills__tiles" stagger={0.035} delay={0.15}>
-          {skills.map((skill) => (
-            <SkillTile key={skill.name} skill={skill} />
+        )}
+        <ul className="skills__links" aria-label={`Projects built with ${skill.name}`}>
+          {skill.projects.map(({ title, href }) => (
+            <li key={href}>
+              <Link href={href} className="skills__link">
+                {title}
+              </Link>
+            </li>
           ))}
-        </RevealGroup>
+        </ul>
       </div>
+    )}
+    {skill.roles.length > 0 && (
+      <div className="skills__used">
+        {labelled && (
+          <span className="skills__used-label" aria-hidden="true">
+            Worked
+          </span>
+        )}
+        <ul className="skills__links" aria-label={`Roles that used ${skill.name}`}>
+          {byCompany(skill.roles).map(({ company, href, count }) => (
+            <li key={company}>
+              <Link href={href} className="skills__link skills__link--role">
+                {company}
+                {count > 1 && <span className="skills__times">, {plural(count, 'role')}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+);
+
+const Lead = ({ skill, span }: { skill: SkillEvidence; span: [number, number] }) => {
+  const years = yearsOf(skill);
+  const facts: [number, string][] = [
+    [skill.projects.length, 'project'],
+    [skill.roles.length, 'role'],
+    [years, 'year'],
+  ];
+  return (
+    <Reveal as="li" className="skills__lead" y={28} data-world-target={`skill:${skill.name}`}>
+      <Logo icon={skill.icon} size={40} />
+      <h3 className="skills__lead-name">{skill.name}</h3>
+      <p className="skills__facts">
+        {facts
+          .filter(([n]) => n > 0)
+          .map(([n, word]) => (
+            <span key={word} className="skills__fact">
+              <b>{n}</b> {word}
+              {n === 1 ? '' : 's'}
+            </span>
+          ))}
+      </p>
+      <EvidenceStrip skill={skill} span={span} />
+      <Evidence skill={skill} labelled />
     </Reveal>
   );
 };
 
-export const Skills = ({ skills }: { skills: SkillsProps }) => {
-  const { label, tagline, marquee, categories, icons } = skills;
+const Entry = ({ skill }: { skill: SkillEvidence }) => {
+  const years = yearsOf(skill);
+  return (
+    <RevealItem as="li" className="skills__entry" y={16} data-world-target={`skill:${skill.name}`}>
+      <Logo icon={skill.icon} size={24} />
+      <h3 className="skills__entry-name">{skill.name}</h3>
+      {years > 0 && <span className="skills__entry-years">{plural(years, 'yr')}</span>}
+      <Evidence skill={skill} />
+    </RevealItem>
+  );
+};
 
+const Category = ({
+  category,
+  skills,
+  span,
+}: {
+  category: SkillCategory;
+  skills: SkillEvidence[];
+  span: [number, number];
+}) => {
+  const id = `skills-${category.categoryKey}`;
+  const proven = skills.filter((skill) => weight(skill) > 0);
+  const leads = proven.filter((skill) => weight(skill) >= leadWeight);
+  const tail = proven.filter((skill) => weight(skill) < leadWeight);
+  const also = skills.filter((skill) => weight(skill) === 0);
+  return (
+    <section
+      className="skills__category"
+      aria-labelledby={id}
+      data-world-category={category.categoryKey}
+    >
+      <Reveal as="div" className="skills__head" y={20}>
+        <h2 id={id} className="skills__title" tabIndex={-1}>
+          {category.title}
+        </h2>
+        <p className="skills__count">
+          {proven.length} of {skills.length} with work to show
+        </p>
+      </Reveal>
+
+      {leads.length > 0 && (
+        <ul className="skills__leads">
+          {leads.map((skill) => (
+            <Lead key={skill.name} skill={skill} span={span} />
+          ))}
+        </ul>
+      )}
+
+      {tail.length > 0 && (
+        <RevealGroup as="ul" className="skills__tail" stagger={0.04}>
+          {tail.map((skill) => (
+            <Entry key={skill.name} skill={skill} />
+          ))}
+        </RevealGroup>
+      )}
+
+      {also.length > 0 && (
+        <Reveal as="div" className="skills__also" y={16}>
+          <h3 className="skills__also-label">Also used</h3>
+          <ul className="skills__also-list">
+            {also.map((skill) => (
+              <li key={skill.name} data-world-target={`skill:${skill.name}`}>
+                <Logo icon={skill.icon} size={16} />
+                {skill.name}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      )}
+    </section>
+  );
+};
+
+export const Skills = ({
+  label,
+  categories,
+  evidence,
+  span,
+}: {
+  label: string;
+  categories: SkillCategory[];
+  /** Every skill with what used it, most first */
+  evidence: SkillEvidence[];
+  /** First and last year there is evidence from */
+  span: [number, number];
+}) => {
   const groups = categories.map((category) => ({
     category,
-    skills: icons.filter((icon) => icon.category === category.categoryKey),
+    skills: evidence.filter((skill) => skill.category === category.categoryKey),
   }));
-
-  // Bento rows of two on a 12-column grid: each pair splits the row in
-  // proportion to its skill counts (4–8 columns each) so the category with the
-  // most skills gets the most room and paired cards end up a similar height.
-  const spans = groups.map((group, i) => {
-    const partner = groups[i % 2 ? i - 1 : i + 1];
-    if (!partner) return 12;
-    const share = group.skills.length / Math.max(group.skills.length + partner.skills.length, 1);
-    const cols = i % 2 ? 12 - Math.round(12 * (1 - share)) : Math.round(12 * share);
-    return Math.max(4, Math.min(8, cols));
-  });
-
-  // Offset the second band so the two rows never show the same word together
-  const half = Math.floor(marquee.length / 2);
-  const counterMarquee = [...marquee.slice(half), ...marquee.slice(0, half)];
+  const proven = evidence.filter((skill) => weight(skill) > 0).length;
 
   return (
     <section id="skills" className="page skills" aria-labelledby="skills-heading">
@@ -178,40 +221,27 @@ export const Skills = ({ skills }: { skills: SkillsProps }) => {
         label={label}
         title="Tech"
         accent="stack"
-        sub={tagline}
+        illustration={illustrations.giant}
+        sub={`${evidence.length} tools, and where they earned their place: ${proven} link to the projects and roles that used them.`}
       >
-        <Reveal as="ul" className="skills__stats" delay={0.24} aria-label="At a glance">
-          <li className="skills__stat">
-            <b>{icons.length}</b> technologies
-          </li>
-          <li className="skills__stat">
-            <b>{String(categories.length).padStart(2, '0')}</b> disciplines
-          </li>
+        <Reveal delay={0.24}>
+          <CategoryNav
+            items={groups.map(({ category, skills }) => ({
+              id: `skills-${category.categoryKey}`,
+              title: category.title,
+              count: skills.length,
+            }))}
+          />
         </Reveal>
       </PageHead>
 
-      <Reveal className="skills__bands" y={0} blur={false}>
-        <div className="skills__band skills__band--a">
-          <Marquee items={marquee} duration={48} label="Core technologies" />
-        </div>
-        <div className="skills__band skills__band--b" aria-hidden="true">
-          <Marquee items={counterMarquee} duration={64} separator="/" reverse />
-        </div>
-      </Reveal>
-
-      <div className="skills__grid">
-        {groups.map((group, i) => (
-          <CategoryCard
-            key={group.category.categoryKey}
-            category={group.category}
-            skills={group.skills}
-            span={spans[i]}
-            index={i}
-          />
+      <div className="skills__body">
+        {groups.map(({ category, skills }) => (
+          <Category key={category.categoryKey} category={category} skills={skills} span={span} />
         ))}
       </div>
 
-      <Reveal as="div" className="page-nav">
+      <Reveal as="div" className="page-nav skills__nav">
         <Magnet>
           <Link href="/contact" className="btn btn--primary">
             <Icon icon="ph:paper-plane-tilt-bold" width={18} height={18} aria-hidden="true" />

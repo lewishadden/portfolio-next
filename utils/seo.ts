@@ -69,6 +69,39 @@ export function pageMetadata({
   };
 }
 
+/**
+ * For the pages made for a job application (/for): never indexed, and saying
+ * nothing of who they are for. Titles, cards and descriptions travel further
+ * than the page does: into chat previews, histories and analytics
+ */
+export function roleMetadata({ title }: { title: string }): Metadata {
+  const fullTitle = `${title} | ${personName}`;
+  const description = `${personName}, senior full stack engineer: the projects, roles and skills closest to your role, and a short 3D tour of them.`;
+  const ogImage = ogImageFor('/for', `${personName}: a page made for your role`);
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    alternates: { canonical: null },
+    // No og:url: some apps share that in place of the link they were given, which has the token
+    openGraph: {
+      type: 'website',
+      siteName: personName,
+      title: fullTitle,
+      description,
+      locale: 'en_GB',
+      images: [ogImage],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullTitle,
+      description,
+      creator: '@lewishadden',
+      images: [{ url: ogImage.url, alt: ogImage.alt }],
+    },
+  };
+}
+
 /* ------------------------------------------------------------------
    Structured data (schema.org), shared by the layout and the pages.
    Everything here comes from content.json: add nothing it doesn't say.

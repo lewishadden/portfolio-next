@@ -104,7 +104,10 @@
     position: absolute;
     top: 50%;
     left: calc(50% - 50vw + var(--rail-x));
+    /* Over the HUD, whose box fills the stage */
+    z-index: 1;
     transform: translateY(-50%);
+    transition: opacity 0.4s var(--ease-out);
   }
 
   &__index ol {
@@ -215,6 +218,11 @@
 
 /* The first project's details wait until its stage docks (see Projects),
    as the camera brings its screen forward; without the world, nothing waits */
+/* So does the index, unless the keyboard gets to it first */
+:root:not([data-world='off']) .projects__stage[data-waiting] .projects__index:not(:focus-within) {
+  opacity: 0;
+}
+
 :root:not([data-world='off']) .projects__stage[data-waiting] .proj-hud > * {
   opacity: 0;
   visibility: hidden;

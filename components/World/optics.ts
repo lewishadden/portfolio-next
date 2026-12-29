@@ -1,5 +1,5 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing';
-import { MathUtils, Uniform, Vector2, Vector3 } from 'three';
+import { Color, MathUtils, Uniform, Vector2, Vector3 } from 'three';
 
 import { cameraMotion } from './MotionProbe';
 import { sunDirection } from './sky';
@@ -73,7 +73,8 @@ const opticsShader = /* glsl */ `
       vec3 rays = vec3(0.0);
       for (int i = 0; i < 10; i++) {
         float t = (float(i) + jitter) / 10.0;
-        vec3 tap = texture2D(inputBuffer, clamp(uv + toSun * t * 0.7, 0.0, 1.0)).rgb;
+        // Capped: the sun's own disc is far past white, and would fog half the frame
+        vec3 tap = min(texture2D(inputBuffer, clamp(uv + toSun * t * 0.7, 0.0, 1.0)).rgb, 1.3);
         float luma = dot(tap, vec3(0.2126, 0.7152, 0.0722));
         rays += tap * smoothstep(0.5, 1.6, luma) * (1.0 - 0.6 * t);
       }
@@ -122,6 +123,84 @@ const grainShader = /* glsl */ `
     outputColor = vec4(perceived * perceived, inputColor.a);
   }
 `;
+
+/* ------------------------------------------------------------------
+   XrayEffect: the scene as its own engineering drawing. Lines come from
+   where depth breaks (silhouettes, joints) and, more faintly, from where
+   the picture's brightness does (panel lines, painted detail), inked on
+   plain paper with a faint grid. A wipe carries it across the frame. Off,
+   it is one comparison a pixel.
+   ------------------------------------------------------------------ */
+const xrayShader = /* glsl */ `
+  uniform float uXray;
+  uniform vec3 uPaper, uInk;
+
+  float viewDepth(vec2 at) { return -getViewZ(readDepth(at)); }
+  float luma(vec2 at) {
+    vec3 c = clamp(texture2D(inputBuffer, at).rgb, 0.0, 1.5);
+    return sqrt(dot(c, vec3(0.2126, 0.7152, 0.0722)));
+  }
+
+  void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+    float front = uXray * 1.08 - 0.04;
+    if (uXray <= 0.0 || uv.x > front) {
+      outputColor = inputColor;
+      return;
+    }
+    vec2 px = texelSize * max(1.0, resolution.y / 1100.0);
+    float z = -getViewZ(depth);
+    float bend = abs(viewDepth(uv + vec2(px.x, 0.0)) + viewDepth(uv - vec2(px.x, 0.0))
+      + viewDepth(uv + vec2(0.0, px.y)) + viewDepth(uv - vec2(0.0, px.y)) - 4.0 * z) / z;
+    float outline = smoothstep(0.004, 0.03, bend);
+    // Nothing solid out at the sky: there the picture's edges would only be nebula
+    float solid = 1.0 - smoothstep(220.0, 320.0, z);
+    float gx = luma(uv + vec2(px.x, 0.0)) - luma(uv - vec2(px.x, 0.0));
+    float gy = luma(uv + vec2(0.0, px.y)) - luma(uv - vec2(0.0, px.y));
+    float detail = smoothstep(0.05, 0.3, length(vec2(gx, gy))) * solid;
+    float tone = (1.0 - luma(uv)) * solid * 0.1;
+    // Graph paper
+    vec2 cell = abs(fract(gl_FragCoord.xy / (resolution.y / 24.0)) - 0.5);
+    float grid = smoothstep(0.485, 0.497, max(cell.x, cell.y)) * 0.1;
+    float ink = clamp(max(max(outline, detail * 0.6), tone + grid), 0.0, 1.0);
+    vec3 drawing = mix(uPaper, uInk, ink);
+    // The scanner's own light, just behind the wipe's edge
+    float edge = uXray < 1.0 ? smoothstep(0.03, 0.0, front - uv.x) : 0.0;
+    outputColor = vec4(mix(drawing, uInk, edge * 0.8), inputColor.a);
+  }
+`;
+
+export class XrayEffect extends Effect {
+  constructor() {
+    super('XrayEffect', xrayShader, {
+      attributes: EffectAttribute.DEPTH,
+      blendFunction: BlendFunction.SRC,
+      uniforms: new Map<string, Uniform>([
+        ['uXray', new Uniform(0)],
+        ['uPaper', new Uniform(new Color('#08213f'))],
+        ['uInk', new Uniform(new Color('#cfe4ff'))],
+      ]),
+    });
+  }
+}
+
+const drawings = {
+  dark: { paper: '#08213f', ink: '#cfe4ff' },
+  light: { paper: '#f2efe6', ink: '#173a66' },
+} as const;
+
+export function inkXray(effect: XrayEffect, theme: keyof typeof drawings) {
+  (effect.uniforms.get('uPaper')!.value as Color).set(drawings[theme].paper);
+  (effect.uniforms.get('uInk')!.value as Color).set(drawings[theme].ink);
+}
+
+/** Moves the wipe on; `cut` (reduced motion) puts the drawing up at once */
+export function stepXray(effect: XrayEffect, on: boolean, cut: boolean, delta: number) {
+  const wipe = effect.uniforms.get('uXray')!;
+  const target = on ? 1 : 0;
+  if (wipe.value === target) return;
+  const step = cut ? 1 : Math.min(delta, 0.05) / 1.1;
+  wipe.value = MathUtils.clamp(wipe.value + (on ? step : -step * 1.6), 0, 1);
+}
 
 export class OpticsEffect extends Effect {
   constructor() {

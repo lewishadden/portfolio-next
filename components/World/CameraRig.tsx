@@ -19,6 +19,7 @@ import { standBy } from './power';
 import { liveScreen } from './liveScreen';
 import { applyShake } from './shake';
 import { baseFov, stationCamera, stationKeys, stationPositions } from './stations';
+import { restTour, stepTour } from './tourFocus';
 import { stepTower } from './tower';
 import { worldMode } from './worldMode';
 import { emitFlight, worldStore } from './worldStore';
@@ -101,7 +102,7 @@ export function CameraRig({
     const cam = camera as PerspectiveCamera;
     const dt = Math.min(delta, 1 / 20);
     const rig = state.current;
-    const { mode } = worldMode.get();
+    const { mode, route } = worldMode.get();
     const t = clock.elapsedTime;
 
     if (worldStore.launchRequested) {
@@ -137,6 +138,7 @@ export function CameraRig({
       easing.damp(rig, 'screens', screensTarget, 0.14, dt);
     }
 
+    stepTour(dt, reducedMotion);
     stepTower(dt, reducedMotion || retarget || rig.flight !== null || station !== 'experience');
     stationCamera(station, rig.progress, rig.screens, size.width, size.height, target, look);
     origin.fromArray(stationPositions[station]);
@@ -145,7 +147,8 @@ export function CameraRig({
 
     // A slow orbit while the tour lingers at a stop
     if (mode === 'tour' && !rig.flight) {
-      const angle = Math.sin((t - rig.arrivedAt) * 0.22) * 0.32;
+      // (a made-to-measure one has something to read at each stop: less of it)
+      const angle = Math.sin((t - rig.arrivedAt) * 0.22) * (route ? 0.1 : 0.32);
       target.sub(look).applyAxisAngle(yAxis, angle).add(look);
     }
 
@@ -221,6 +224,7 @@ export function CameraRig({
     cam.updateProjectionMatrix();
     applyShake(cam, t, dt, reducedMotion);
     record(cam);
+    restTour(station, !!rig.flight);
     if (mode === 'page') planPreview(rig, cam, size.width, size.height);
   });
 
@@ -240,7 +244,11 @@ function startFlight(rig: RigState, cam: PerspectiveCamera, station: StationKey)
   const flight = planFlight(cam.position, cam.quaternion, target, look, rig.velocity, lockOn);
   rig.flight = flight;
   rig.approached = false;
-  if (!flight) return;
+  if (!flight) {
+    // Already there: whatever waits for the camera (a page's copy) need not
+    emitFlight('end', station);
+    return;
+  }
   rig.view.started = false;
   rig.heading = null;
   // Any bank the camera carried is in its starting rotation, which blends out

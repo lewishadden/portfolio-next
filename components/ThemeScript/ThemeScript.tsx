@@ -1,18 +1,22 @@
+import { barePath } from 'components/SiteOnly/barePath';
 import { bootMemory, bootMemoryKey } from 'components/World/bootMemory';
+import { stationKeys } from 'components/World/routes';
 import { themeColorId, themeColors } from 'utils/themeColors';
 
-/** Without the app, when the page shows anyway (ms after it starts) */
+/** Without the app, when what waits for an entrance shows anyway (ms after the page starts) */
 const pageFailsafe = 4_000;
-/** The same behind the loading screen, which covers the page in the meantime */
-const coverFailsafe = 22_000;
-/** When the loading screen gives up without the app (React's own gives up at 20s) */
-const coverGiveUp = 25_000;
+/** When the 3D world's progress mark goes without the app, which isn't coming */
+const markGiveUp = 25_000;
+
+/** Every page's own station, /for being home's; any other address is the 404's (stationForPath) */
+const pageStations = stationKeys.filter((key) => key !== 'lost' && key !== 'home');
 
 /**
- * Entrance animations render their starting state into the server HTML
- * (Framer's `initial`: opacity 0, offset, blurred) and play once the app
- * has hydrated. These are the ones still waiting: `opacity:0` as React
- * wrote it, or `opacity: 0…` as Framer writes it mid-entrance.
+ * Page copy is served at full strength (components/Motion/Reveal). A few
+ * things still render an entrance's starting state into the server HTML
+ * (Framer's `initial`: opacity 0, offset, blurred) and play once the app has
+ * hydrated. These are the ones still waiting: `opacity:0` as React wrote it,
+ * or `opacity: 0…` as Framer writes it mid-entrance.
  */
 const waiting = (forms: string) => `:is(#main-content, .footer) :is(${forms})`;
 const asServed = `[style*='opacity:0;'], [style$='opacity:0']`;
@@ -30,15 +34,20 @@ const failsafeCss = `html[data-failsafe] ${waiting(`${asServed}, [style*='opacit
 }`;
 
 /**
- * Runs in <head> before first paint: the theme (and the browser bars' colour), a saved "3D off" and the
- * loading screen, so none of them flash in after the page. Also the
- * failsafes for a page whose app never starts (a script that 404s after a
- * deploy, a blocker, an old browser), so nothing stays hidden or covered.
+ * Runs in <head> before first paint: the theme (and the browser bars'
+ * colour), the page's station (whose colours it wears, theme-variables.scss),
+ * a saved "3D off" and the 3D world's progress mark, so none of them flash in
+ * after the page. Also the failsafes for a page whose app never starts (a
+ * script that 404s after a deploy, a blocker, an old browser), so nothing
+ * stays hidden and no mark sits there promising a world that isn't coming.
  */
 export function ThemeScript() {
   const themeScript = `
     (function() {
       var root = document.documentElement;
+      var segment = location.pathname.split('/')[1];
+      root.setAttribute('data-station', !segment || segment === 'for' ? 'home'
+        : ${JSON.stringify(pageStations)}.indexOf(segment) < 0 ? 'lost' : segment);
       try {
         var theme = localStorage.getItem('theme') ||
           (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -56,13 +65,15 @@ export function ThemeScript() {
         if (worldOff) {
           root.setAttribute('data-world', 'off');
         }
-        // The 3D world will load: raise the loading screen (components/BootScreen)
-        // until it is ready. Not for crawlers, Save-Data or browsers without WebGL,
-        // nor when it loaded within the last ${bootMemory / 60000} minutes (it's all cached)
+        // The 3D world will load: show its progress (components/BootScreen) until it is
+        // ready. Not for crawlers, Save-Data or browsers without WebGL, on the phone's
+        // flight stick (which has no world), nor when it loaded within the last
+        // ${bootMemory / 60000} minutes (it's all cached)
         var saveData = navigator.connection && navigator.connection.saveData;
         var loadedAt = Number(localStorage.getItem('${bootMemoryKey}')) || 0;
         var recent = Date.now() - loadedAt < ${bootMemory};
-        if (!worldOff && !saveData && !recent && typeof WebGLRenderingContext !== 'undefined' &&
+        if (!worldOff && !saveData && !recent && location.pathname !== '${barePath}' &&
+            typeof WebGLRenderingContext !== 'undefined' &&
             !/bot|crawl|spider|slurp/i.test(navigator.userAgent)) {
           root.setAttribute('data-boot', 'loading');
         }
@@ -70,32 +81,14 @@ export function ThemeScript() {
 
       // Failsafes, until the app starts (ClientProviders sets html[data-hydrated]):
       // what waits for an entrance shows after a few seconds (html[data-failsafe]),
-      // and the loading screen gives up, or lifts when its skip button is pressed
-      var began = Date.now();
+      // and the world's progress mark goes
       var running = function() { return root.hasAttribute('data-hydrated'); };
-      var reveal = function() {
-        if (!running()) root.setAttribute('data-failsafe', '');
-      };
-      var lift = function() {
-        if (running()) return;
-        root.removeAttribute('data-boot');
-        reveal();
-      };
-      var wait = function() {
-        if (running()) return;
-        if (root.hasAttribute('data-boot') && Date.now() - began < ${coverFailsafe}) {
-          return setTimeout(wait, 1000);
-        }
-        reveal();
-      };
-      setTimeout(wait, ${pageFailsafe});
       setTimeout(function() {
-        if (root.hasAttribute('data-boot')) lift();
-      }, ${coverGiveUp});
-      document.addEventListener('click', function(e) {
-        var target = e.target;
-        if (target && target.closest && target.closest('.boot__skip')) lift();
-      });
+        if (!running()) root.setAttribute('data-failsafe', '');
+      }, ${pageFailsafe});
+      setTimeout(function() {
+        if (!running()) root.removeAttribute('data-boot');
+      }, ${markGiveUp});
 
       requestAnimationFrame(function() {
         requestAnimationFrame(function() {

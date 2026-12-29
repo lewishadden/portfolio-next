@@ -1,15 +1,17 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Euler, Fog, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
+import { stepPhoneStick } from './phoneStick';
 import { canLockPointer, lockPointer } from './pointerLock';
 import { navigableStations, stationForPath } from './routes';
 import { applyShake } from './shake';
-import { setViewRange, useLite } from './stationHooks';
+import { photo, takeArrival } from './photo';
+import { setViewRange, solidBodies, useLite } from './stationHooks';
 import { baseFov, beaconHeight, stationPositions } from './stations';
-import { worldMode } from './worldMode';
+import { useWorldMode, worldMode } from './worldMode';
 import {
   emitCue,
   exploreInput,
@@ -31,7 +33,8 @@ import type { StationKey } from './routes';
    the mouse for the HUD; a click takes it back). Where the pointer can't
    be locked, the further the mouse rests from the centre the faster the
    view turns that way. Touch gets twin thumbsticks instead (ExploreHud):
-   one flies, the other turns the view the way it is held.
+   one flies, the other turns the view the way it is held. A phone can be
+   the stick for a desktop too (phoneStick).
 
    Finding your way: the fog draws back so distant stations stay in
    sight, the HUD marks every station (edge arrows for those off screen),
@@ -74,6 +77,8 @@ const centre = new Vector3(0, 0, -110);
 const dockRange = 18;
 /** Pointer locked: radians of turn per pixel the mouse moves */
 const lookSpeed = 0.0021;
+/** Photo mode: radians of turn per pixel dragged, at the usual lens */
+const dragSpeed = 0.0016;
 /** Free pointer: dead zone at the centre, and the fastest turn at the screen edge (rad/s) */
 const deadZone = 0.05;
 const maxYawRate = 3;
@@ -123,7 +128,7 @@ function stickTurn(offset: number) {
 const overControls = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest(
-    'button, a, input, .explore-hud__top, .explore-hud__dock, .explore-hud__lift, .explore-hud__waypoints'
+    'button, a, input, label, .photo__bar, .explore-hud__top, .explore-hud__dock, .explore-hud__lift, .explore-hud__waypoints'
   );
 
 function typing(target: EventTarget | null) {
@@ -206,6 +211,27 @@ function bump(speed: number, t: number, state: LookState) {
   window.dispatchEvent(new CustomEvent(worldBumpEvent, { detail: strength }));
 }
 
+const outward = new Vector3();
+
+/** Something solid: puts the camera back on its surface and bounces it off, rather than grinding along it */
+function pushOut(
+  cam: PerspectiveCamera,
+  body: Vector3,
+  radius: number,
+  velocity: Vector3,
+  t: number,
+  state: LookState
+) {
+  outward.subVectors(cam.position, body);
+  const distance = outward.length();
+  outward.normalize();
+  cam.position.addScaledVector(outward, radius - distance);
+  const into = -velocity.dot(outward);
+  if (into <= 0) return;
+  velocity.addScaledVector(outward, into * 1.5);
+  if (into > gentle) bump(into, t, state);
+}
+
 /**
  * Autopilot: turns towards where it is going (round the station's side
  * first when coming from behind it), burns once roughly facing that way and
@@ -269,6 +295,13 @@ export function ExploreControls() {
     calm: false,
   });
   const lite = useLite();
+  const invalidate = useThree((s) => s.invalidate);
+  const { mode } = useWorldMode();
+
+  // Reduced motion only draws when asked to: flying asks for every frame
+  useEffect(() => {
+    if (mode === 'explore') invalidate();
+  }, [mode, invalidate]);
 
   // Keyboard: held keys set the axes; digits set course; Escape leaves
   useEffect(() => {
@@ -337,10 +370,19 @@ export function ExploreControls() {
     const down = (e: PointerEvent) => {
       if (worldMode.get().mode !== 'explore' || e.pointerType !== 'mouse') return;
       // A click on open space takes the mouse back
-      if (lockable && e.button === 0 && !overControls(e.target)) lockPointer();
+      if (lockable && e.button === 0 && !photo.get().open && !overControls(e.target)) lockPointer();
     };
     const move = (e: PointerEvent) => {
       if (worldMode.get().mode !== 'explore' || e.pointerType !== 'mouse') return;
+      if (photo.get().open) {
+        // Framing a photo: the scene is dragged, as in any camera app
+        if (e.buttons & 1 && !overControls(e.target)) {
+          exploreInput.lookX -= e.movementX * dragSpeed * (photo.get().fov / baseFov);
+          exploreInput.lookY -= e.movementY * dragSpeed * (photo.get().fov / baseFov);
+        }
+        centre();
+        return;
+      }
       if (lockable) {
         // Free, the mouse is for the HUD; locked, every movement turns the view
         if (!document.pointerLockElement) return;
@@ -391,6 +433,7 @@ export function ExploreControls() {
       }
       return;
     }
+    invalidate();
     const cam = camera as PerspectiveCamera;
 
     // Take over from wherever the camera was pointing. The mouse is wherever
@@ -403,6 +446,13 @@ export function ExploreControls() {
       state.yaw = euler.y;
       state.pitch = euler.x;
       state.roll = 0;
+      // A shared link opens on the view it was made from
+      const arrival = takeArrival();
+      if (arrival) {
+        cam.position.set(arrival.x, arrival.y, arrival.z);
+        state.yaw = arrival.yaw;
+        state.pitch = arrival.pitch;
+      }
       velocity.set(0, 0, 0);
       exploreInput.steerX = 0;
       exploreInput.steerY = 0;
@@ -411,6 +461,7 @@ export function ExploreControls() {
     }
 
     // Any hand on the controls takes over from the autopilot
+    stepPhoneStick(dt);
     const manual =
       exploreInput.forward || exploreInput.strafe || exploreInput.lift || exploreInput.turn;
     if (manual && worldStore.autopilot) setAutopilot('');
@@ -460,7 +511,13 @@ export function ExploreControls() {
     right.set(1, 0, 0).applyEuler(euler.set(0, state.yaw, 0, 'YXZ'));
     const drift = velocity.dot(right);
     const bank = state.calm || worldStore.docking ? 0 : turnRate * bankPerRate - drift * 0.006;
-    state.roll = MathUtils.damp(state.roll, MathUtils.clamp(bank, -maxBank, maxBank), 4, dt);
+    const framing = photo.get();
+    state.roll = MathUtils.damp(
+      state.roll,
+      framing.open ? framing.roll : MathUtils.clamp(bank, -maxBank, maxBank),
+      framing.open ? 12 : 4,
+      dt
+    );
     cam.quaternion.setFromEuler(euler.set(state.pitch, state.yaw, state.roll, 'YXZ'));
     cam.position.addScaledVector(velocity, dt);
 
@@ -471,21 +528,16 @@ export function ExploreControls() {
     for (const key of navigableStations) {
       station.fromArray(stationPositions[key]);
       const distance = cam.position.distanceTo(station);
-      if (distance < hullRadius) {
-        const normal = station.sub(cam.position).normalize().negate();
-        cam.position.addScaledVector(normal, hullRadius - distance);
-        const into = -velocity.dot(normal);
-        if (into > 0) {
-          // Bounce off rather than grinding along the hull
-          velocity.addScaledVector(normal, into * 1.5);
-          if (into > gentle) bump(into, clock.elapsedTime, state);
-        }
-      }
+      if (distance < hullRadius)
+        pushOut(cam, station, hullRadius, velocity, clock.elapsedTime, state);
       if (distance < nearestDistance) {
         nearestDistance = distance;
         nearest = key;
       }
     }
+    for (const { center, radius } of solidBodies)
+      if (cam.position.distanceTo(center) < radius)
+        pushOut(cam, center, radius, velocity, clock.elapsedTime, state);
     const fromCentre = cam.position.distanceTo(centre);
     if (fromCentre > worldRadius) {
       velocity.addScaledVector(
@@ -497,7 +549,9 @@ export function ExploreControls() {
 
     const speed = velocity.length();
     worldStore.velocity = speed;
-    cam.fov = MathUtils.damp(cam.fov, baseFov + Math.min(speed * 0.25, 18), 4, dt);
+    cam.fov = framing.open
+      ? MathUtils.damp(cam.fov, framing.fov, 12, dt)
+      : MathUtils.damp(cam.fov, baseFov + Math.min(speed * 0.25, 18), 4, dt);
     cam.updateProjectionMatrix();
     applyShake(cam, clock.elapsedTime, dt, state.calm);
     publishWaypoints(cam);

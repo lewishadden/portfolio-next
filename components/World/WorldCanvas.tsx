@@ -19,6 +19,7 @@ import { Landmarks } from './Landmarks';
 import { Lighting } from './Lighting';
 import { MotionProbe } from './MotionProbe';
 import { Nebula, nearestStation } from './Nebula';
+import { PhotoProbe } from './PhotoProbe';
 import { Pings } from './Pings';
 import { PowerDriver } from './power';
 import { BrightStars, Starfield } from './Starfield';
@@ -43,8 +44,11 @@ import {
   createWarmupTracker,
   useWarmupIdle,
 } from './warmup';
-import { tourStops, useWorldMode } from './worldMode';
+import { Visitors } from './Visitors';
+import { tourStation, useWorldMode } from './worldMode';
 import { worldStore } from './worldStore';
+
+import { XrayProbe } from './XrayProbe';
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { QualityTier } from './quality';
@@ -60,10 +64,13 @@ function DemandDriver({
   station,
   theme,
   focusProject,
+  tourStop,
 }: {
   station: StationKey;
   theme: WorldTheme;
   focusProject: number;
+  /** Two of a tour's stops can be at the same station */
+  tourStop: number;
 }) {
   const invalidate = useThree((s) => s.invalidate);
 
@@ -79,7 +86,7 @@ function DemandDriver({
       window.removeEventListener('resize', repaint);
       timers.forEach(clearTimeout);
     };
-  }, [invalidate, station, theme, focusProject]);
+  }, [invalidate, station, theme, focusProject, tourStop]);
 
   return null;
 }
@@ -218,15 +225,15 @@ export default function WorldCanvas({
   onContextRestored,
 }: WorldCanvasProps) {
   // The tour flies its own route; explore mode can reach every station
-  const { mode, tourStop } = useWorldMode();
-  const station = mode === 'tour' ? tourStops[tourStop] : pageStation;
+  const world = useWorldMode();
+  const { mode, tourStop } = world;
+  const station = mode === 'tour' ? tourStation(world) : pageStation;
 
   // Stations mount the first time they are visited and stay mounted so flights
   // back to them are seamless; unvisited stations cost nothing. The tour
   // warms the next stop while it lingers at this one.
   const [visited, setVisited] = useState<StationKey[]>([station]);
-  const wanted =
-    mode === 'tour' ? [station, tourStops[(tourStop + 1) % tourStops.length]] : [station];
+  const wanted = mode === 'tour' ? [station, tourStation(world, 1)] : [station];
   const missing = wanted.filter((key) => !visited.includes(key));
   if (missing.length) setVisited([...visited, ...missing]);
 
@@ -325,7 +332,12 @@ export default function WorldCanvas({
           <ContextGuard onLost={onContextLost} onRestored={onContextRestored} />
           <QualityGovernor ceiling={ceiling} setTier={setTier} />
           {reducedMotion && (
-            <DemandDriver station={station} theme={theme} focusProject={focusProject} />
+            <DemandDriver
+              station={station}
+              theme={theme}
+              focusProject={focusProject}
+              tourStop={tourStop}
+            />
           )}
 
           <CameraRig station={station} reducedMotion={reducedMotion} />
@@ -374,6 +386,7 @@ export default function WorldCanvas({
                 theme={theme}
                 skills={content.skills}
                 categories={content.categories}
+                active={station === 'skills'}
               />
             </Precompiled>
           )}
@@ -393,10 +406,13 @@ export default function WorldCanvas({
               <Signals theme={theme} />
             </Precompiled>
           )}
+          {roamed && <Visitors theme={theme} />}
 
           <Beacons theme={theme} current={station} />
           <Pings theme={theme} />
           <StatsProbe station={station} />
+          <XrayProbe station={station} />
+          <PhotoProbe />
           <Effects theme={theme} tier={tier} />
           {/* Last, so every sibling has mounted and queued its own warm-up first */}
           <WarmupGate onWarm={onWarm} />

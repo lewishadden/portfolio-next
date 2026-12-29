@@ -1,0 +1,207 @@
+/* =============================================================
+   The caption of a tour made for one visitor: set where a page's copy
+   is, straight on the scene, which keeps what it is about to the right
+   (above it, on narrow layouts)
+   ============================================================= */
+.role-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  color: var(--text-primary);
+  text-shadow:
+    0 0 0.3em color-mix(in srgb, var(--shade) 60%, transparent),
+    0 0 1.5em color-mix(in srgb, var(--shade) 70%, transparent);
+  outline: none;
+  pointer-events: none;
+
+  /* The page's own edge wash is off while touring: enough of one to read by */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--shade) 82%, transparent),
+        color-mix(in srgb, var(--shade) 58%, transparent) 30%,
+        transparent 58%
+      ),
+      linear-gradient(0deg, color-mix(in srgb, var(--shade) 60%, transparent), transparent 40%);
+    animation: role-tour-in 0.9s var(--ease-out) both;
+  }
+
+  &__panel {
+    position: relative;
+    width: 100%;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 var(--gutter) clamp(2.5rem, 11vh, 7rem);
+
+    > * {
+      max-width: min(33rem, 46vw);
+    }
+  }
+
+  &__caption {
+    animation: role-tour-in 0.7s var(--ease-out) both;
+  }
+
+  &__label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+
+  &__count {
+    color: var(--accent-station-text, var(--accent-secondary));
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__title {
+    margin: 0.7rem 0 1.1rem -0.03em;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.2vw, 3.9rem);
+    font-weight: var(--fw-black);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    font-size: clamp(1.05rem, 1.35vw, 1.2rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 0.6rem;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.35em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  &__link,
+  &__actions {
+    pointer-events: auto;
+  }
+
+  &__bar {
+    position: relative;
+    display: block;
+    height: 1px;
+    margin: 1.4rem 0;
+    background: var(--border-strong);
+  }
+
+  &__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--text-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+
+    &--run {
+      animation: tour-fill var(--dwell, 15s) linear forwards;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  &__key {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    transition: border-color var(--dur-fast) ease;
+
+    &:hover {
+      border-color: currentcolor;
+    }
+
+    &[aria-disabled='true'] {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  &__next {
+    min-width: 7.5rem;
+    min-height: 48px;
+  }
+
+  &__exit {
+    min-height: 44px;
+    margin-left: auto;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+
+    &:hover {
+      color: var(--text-primary);
+    }
+  }
+}
+
+@keyframes role-tour-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .role-tour {
+    &::before {
+      background: linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--shade) 92%, transparent),
+        color-mix(in srgb, var(--shade) 78%, transparent) 42%,
+        transparent 66%
+      );
+    }
+
+    &__panel {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+
+      > * {
+        max-width: 40rem;
+      }
+    }
+  }
+}
+
+/* The sector map would sit on the caption: it has the opposite corner */
+html[data-world-mode='tour']:has(.role-tour) .nav-radar {
+  right: var(--gutter);
+  bottom: 28px;
+  left: auto;
+  top: auto;
+
+  @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+    visibility: hidden;
+  }
+}
+
+/* Nothing counts down unless it is asked to: a bar that jumps to its end says nothing */
+@media (prefers-reduced-motion: reduce) {
+  .role-tour__fill {
+    display: none;
+  }
+}

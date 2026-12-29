@@ -1,0 +1,304 @@
+/* =============================================================
+   Where the job application links are made: a form on the left, the page
+   it makes on the right. A tool, so its two halves have a surface
+   ============================================================= */
+.role-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3rem clamp(2rem, 4vw, 4rem);
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: calc(var(--header-h) + clamp(2.5rem, 8vh, 5rem)) var(--gutter) clamp(4rem, 12svh, 8rem);
+
+  &__head {
+    grid-column: 1 / -1;
+    max-width: 40rem;
+  }
+
+  &__title {
+    margin-left: -0.03em;
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 4.6vw, 4rem);
+    font-weight: var(--fw-black);
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+
+  &__intro {
+    margin-top: 1.1rem;
+    font-size: var(--fs-body-lg);
+    line-height: 1.6;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  &__form,
+  &__sheet {
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--surface-strong);
+  }
+
+  &__form {
+    display: grid;
+    gap: 2.6rem;
+    align-content: start;
+    min-width: 0;
+  }
+
+  &__group {
+    display: grid;
+    gap: 1.2rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__legend {
+    display: block;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: var(--fw-bold);
+    letter-spacing: -0.03em;
+  }
+
+  &__legend + * {
+    margin-top: 1.1rem;
+  }
+
+  &__label {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.45rem;
+    font-size: var(--fs-body-sm);
+
+    span {
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklab, var(--bg-primary) 60%, transparent);
+    font: inherit;
+    color: var(--text-primary);
+
+    &::placeholder {
+      color: var(--text-secondary);
+      opacity: 1;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--status-err);
+    }
+
+    &--note {
+      min-height: 5rem;
+      resize: vertical;
+    }
+
+    &--advert {
+      min-height: 9rem;
+      resize: vertical;
+    }
+  }
+
+  &__hint,
+  &__error,
+  &__said {
+    font-size: var(--fs-caption);
+    line-height: 1.5;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  &__hint,
+  &__error:not(:empty) {
+    margin-top: 0.45rem;
+  }
+
+  &__error {
+    color: var(--status-err);
+  }
+
+  &__subhead {
+    margin-bottom: 0.5rem;
+    font-size: var(--fs-body-sm);
+    font-weight: var(--fw-semibold);
+  }
+
+  &__rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--border-color);
+
+    &:last-child {
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    > p {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__number {
+    width: 1rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__name,
+  &__reason {
+    display: block;
+    text-wrap: pretty;
+  }
+
+  &__reason {
+    font-size: var(--fs-caption);
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  &__moves {
+    display: flex;
+    margin-right: -0.6rem;
+  }
+
+  &__icon-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+
+    &:hover {
+      color: var(--text-primary);
+    }
+  }
+
+  &__text-button {
+    min-width: 44px;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.35em;
+  }
+
+  [aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &__suggestions .btn {
+    margin-top: 1rem;
+  }
+
+  &__add {
+    display: flex;
+    gap: 0.8rem;
+    margin-top: 1rem;
+
+    .role-builder__input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &__send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.6rem;
+    margin-top: 1rem;
+  }
+
+  &__said {
+    min-height: 1.5em;
+    margin-top: 0.7rem;
+  }
+
+  &__preview {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+    align-self: start;
+    min-width: 0;
+  }
+
+  /* The page at reading size, not at its own: the words and their order are what to check */
+  &__sheet {
+    max-height: calc(100svh - var(--header-h) - 5rem);
+    overflow-y: auto;
+
+    .for-role__title {
+      margin: 0 0 1rem -0.03em;
+      font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+    }
+
+    .for-role__note {
+      margin-bottom: 1rem;
+
+      blockquote {
+        font-size: 1.1rem;
+      }
+    }
+
+    .for-role__intro,
+    .for-role__fact {
+      font-size: var(--fs-body-sm);
+    }
+
+    .for-role__list {
+      margin-top: 1.4rem;
+    }
+
+    .for-role__entry {
+      grid-template-columns: 1.8rem minmax(0, 1fr);
+      padding: 1.1rem 0 0.7rem;
+    }
+
+    .for-role__name {
+      margin: 0.2rem 0 0.4rem;
+      font-size: 1.3rem;
+    }
+
+    .for-role__link {
+      min-height: 0;
+      font-size: var(--fs-caption);
+    }
+  }
+}
+
+@media (max-width: 899px) {
+  .role-builder {
+    grid-template-columns: minmax(0, 1fr);
+
+    &__preview {
+      position: static;
+    }
+
+    &__sheet {
+      max-height: none;
+    }
+  }
+}

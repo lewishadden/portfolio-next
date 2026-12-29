@@ -30,67 +30,49 @@
   }
 
   &__label {
-    font-family: var(--font-mono);
-    font-size: var(--fs-tiny);
+    font-size: var(--fs-body-sm);
     font-weight: var(--fw-medium);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    transition: color var(--dur-fast) ease;
+    color: var(--text-primary);
 
     span {
-      color: var(--accent-tertiary);
+      color: var(--text-secondary);
     }
   }
 
-  &__field:focus-within &__label {
-    color: var(--accent-secondary);
-  }
-
-  /* Gradient border that lights up on focus */
   &__input {
     width: 100%;
-    padding: 0.9rem 1rem;
+    min-height: 3.25rem;
+    padding: 0.85rem 1rem;
+    /* 16px at least, or iOS zooms the page in on focus */
     font: inherit;
     font-size: var(--fs-body);
     color: var(--text-primary);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-strong);
-    background: color-mix(in oklab, var(--bg-primary) 55%, transparent);
-    outline: none;
-    transition:
-      border-color var(--dur-fast) ease,
-      box-shadow var(--dur-med) ease,
-      background-color var(--dur-fast) ease;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in oklab, var(--text-primary) 34%, transparent);
+    background: color-mix(in oklab, var(--bg-primary) 72%, transparent);
+    transition: border-color var(--dur-fast) ease;
 
     &::placeholder {
       color: var(--text-muted);
     }
 
     &:hover {
-      border-color: color-mix(in oklab, var(--accent-primary) 45%, var(--border-strong));
+      border-color: color-mix(in oklab, var(--text-primary) 60%, transparent);
     }
 
     &:focus,
     &:focus-visible {
-      outline: none;
+      outline: 2px solid var(--accent-station, var(--accent-secondary));
+      outline-offset: 0;
       border-color: transparent;
-      background:
-        linear-gradient(var(--bg-secondary), var(--bg-secondary)) padding-box,
-        var(--gradient-brand) border-box;
-      box-shadow:
-        0 0 0 4px color-mix(in oklab, var(--accent-primary) 18%, transparent),
-        0 10px 40px -12px var(--glow-cyan);
     }
 
     &--invalid {
       border-color: var(--status-err);
 
-      &:focus {
-        background:
-          linear-gradient(var(--bg-secondary), var(--bg-secondary)) padding-box,
-          linear-gradient(90deg, var(--status-err), var(--accent-tertiary)) border-box;
-        box-shadow: 0 0 0 4px color-mix(in oklab, var(--status-err) 20%, transparent);
+      &:focus,
+      &:focus-visible {
+        outline-color: var(--status-err);
       }
     }
   }
@@ -129,58 +111,23 @@
   }
 
   &__submit {
-    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    align-self: flex-start;
     gap: 0.7rem;
-    width: 100%;
+    min-width: 14rem;
     min-height: 3.5rem;
-    margin-top: 0.4rem;
+    padding-inline: 1.75rem;
     border-radius: var(--radius-pill);
     font-size: var(--fs-body);
     font-weight: var(--fw-semibold);
     color: var(--accent-contrast);
     background: var(--gradient-brand);
-    background-size: 160% 100%;
-    box-shadow:
-      0 14px 40px -12px var(--glow-violet),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    overflow: hidden;
-    isolation: isolate;
-    transition:
-      transform var(--dur-med) var(--ease-out),
-      box-shadow var(--dur-med) ease,
-      background-position 0.8s var(--ease-out);
+    transition: transform var(--dur-med) var(--ease-out);
 
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(
-        110deg,
-        transparent 20%,
-        rgba(255, 255, 255, 0.45) 45%,
-        transparent 70%
-      );
-      transform: translateX(-120%);
-      transition: transform 0.9s var(--ease-out);
-    }
-
-    &:hover:not(:disabled) {
-      background-position: 100% 0;
-      box-shadow:
-        0 20px 50px -12px var(--glow-violet),
-        0 0 0 4px color-mix(in oklab, var(--accent-primary) 20%, transparent);
-
-      &::after {
-        transform: translateX(120%);
-      }
-
-      .contact-form__submit-icon {
-        transform: translate(3px, -3px) rotate(-8deg);
-      }
+    &:hover:not(:disabled) .contact-form__submit-icon {
+      transform: translate(3px, -3px) rotate(-8deg);
     }
 
     &:active:not(:disabled) {
@@ -190,6 +137,11 @@
     &:disabled {
       cursor: progress;
       opacity: 0.85;
+    }
+
+    /* A thumb's width of button on a phone */
+    @media (max-width: 575px) {
+      align-self: stretch;
     }
   }
 
