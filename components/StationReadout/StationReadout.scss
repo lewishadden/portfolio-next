@@ -3,14 +3,20 @@
 .station-readout {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0 1rem;
   margin: 0;
+
+  /* The rule hangs in its own column, so a second line starts under the words */
+  position: relative;
+  padding-left: 2.75rem;
   font-size: var(--fs-caption);
   color: var(--text-secondary);
 
   &::before {
     content: '';
+    position: absolute;
+    top: 0.8em;
+    left: 0;
     width: 1.75rem;
     height: 1px;
     background: var(--accent-station);
