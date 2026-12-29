@@ -537,3 +537,92 @@ test.describe('the flight stick page', () => {
     expect(await (await request.get('/sitemap.xml')).text()).not.toContain('/fly<');
   });
 });
+
+test.describe('in free roam', () => {
+  test.use({ world: 'on', reducedMotion: 'reduce' });
+
+  test(
+    'another visitor is told of, and a phone flies',
+    { tag: '@webgl' },
+    async ({ page, browser, baseURL }) => {
+      const errors: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+      await openHydrated(page, '/');
+      await page.waitForSelector('.world--ready', { state: 'attached', timeout: 120_000 });
+      await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 60_000 });
+      await page.getByRole('button', { name: 'Free roam' }).click();
+      const hud = page.getByRole('region', { name: 'Explore mode' });
+      const visitors = hud.getByRole('switch', { name: 'Other visitors' });
+      await expect(visitors).toHaveAttribute('aria-checked', 'true');
+      await expect(hud.getByText('Nobody else is here right now.')).toBeVisible();
+
+      // Somebody else sets off
+      const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+      const other = await context.newPage();
+      await other.goto('/fly');
+      const address = await liveAddress(other);
+      await openDesk(other, address, { t: 'roam', key: createKey() });
+      await say(other, { t: 'at', p: [0, 0, 20, 0, 0] });
+      await expect(hud.getByText('One other visitor is here.')).toBeVisible({ timeout: 20_000 });
+
+      // Switched off, we neither see nor are seen
+      await visitors.focus();
+      await page.keyboard.press('Enter');
+      await expect(visitors).toHaveAttribute('aria-checked', 'false');
+      await expect(hud.getByText('You fly alone, and nobody sees your ship.')).toBeVisible();
+      const gone = async () => (await heard(other)).flatMap((m) => (m.gone as string[]) ?? []);
+      await expect.poll(async () => (await gone()).length).toBeGreaterThan(0);
+
+      // F shows a code; a phone uses it, and its throttle moves the ship
+      await page.keyboard.press('KeyF');
+      const panel = page.getByRole('dialog', { name: 'Fly with your phone' });
+      await expect(panel.getByRole('img', { name: /QR code/ })).toBeVisible();
+      const code = await panel.locator('.live-panel__code [aria-hidden]').textContent();
+      await other.goto('/');
+      await other.goto(`/fly#${code?.replace(' ', '')}`);
+      await other.getByRole('button', { name: 'Steer by touch instead' }).click();
+      await expect(hud.getByText('Phone connected')).toBeVisible();
+      await expect(panel).toBeHidden();
+      const distance = () => hud.locator('[data-station="contact"] [data-km]').textContent();
+      const before = parseInt((await distance()) ?? '', 10);
+      await other.getByRole('button', { name: 'Boost' }).focus();
+      await other.keyboard.down('Space');
+      await expect
+        .poll(async () => before - parseInt((await distance()) ?? '', 10), { timeout: 60_000 })
+        .toBeGreaterThan(20);
+      await other.keyboard.up('Space');
+
+      // Escape closes the panel before it leaves free roam
+      await hud.getByRole('button', { name: 'Disconnect' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(other.getByRole('alert')).toHaveText('Your computer ended the flight.');
+      await page.keyboard.press('KeyF');
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(hud).toBeVisible();
+      expect(errors).toEqual([]);
+      await context.close();
+    }
+  );
+
+  test('without a live layer, free roam is as it was', { tag: '@webgl' }, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await page.route('**/api/live?*', (route) => route.fulfill({ json: { socket: null } }));
+    await openHydrated(page, '/');
+    await page.waitForSelector('.world--ready', { state: 'attached', timeout: 120_000 });
+    await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 60_000 });
+    await page.getByRole('button', { name: 'Free roam' }).click();
+    const hud = page.getByRole('region', { name: 'Explore mode' });
+    await expect(hud).toBeVisible();
+    await page.waitForTimeout(2_000);
+    await expect(hud.getByRole('switch')).toHaveCount(0);
+    await expect(hud.getByRole('button', { name: /phone/ })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});

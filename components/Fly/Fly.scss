@@ -292,6 +292,7 @@
 
     grid-area: throttle;
     position: relative;
+    container-type: size;
     min-height: 0;
     border: 1px solid var(--fly-line);
     border-radius: 14px;
@@ -331,7 +332,8 @@
     margin-top: -5px;
     border-radius: 5px;
     background: var(--fly-ink);
-    translate: 0 calc(var(--throttle) * -4.2rem);
+    /* As far as the thumb that drags it (Throttle's reach) */
+    translate: 0 calc(var(--throttle) * -36cqh);
 
     [data-held] > & {
       background: var(--fly-accent);

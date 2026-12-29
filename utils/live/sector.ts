@@ -69,8 +69,11 @@ export const marks = Array.from({ length: maxShips }, () => ({
 }));
 
 export interface SectorState {
-  /** 'none': no live layer here. 'off': not flying, or the visitor flies alone */
-  status: 'off' | 'connecting' | 'on' | 'none';
+  /**
+   * 'off': not flying, or the visitor flies alone. 'parked': still for so long
+   * that we let go of the connection until they move. 'none': can't connect
+   */
+  status: 'off' | 'connecting' | 'on' | 'parked' | 'none';
   /** Other ships here now */
   others: number;
 }
@@ -119,21 +122,28 @@ let key = '';
 let offset = Infinity;
 let sent: Pose | null = null;
 let movedAt = 0;
-/** Reconnected: ships the server doesn't mention again have gone */
+/** Reconnected: ships the server doesn't mention again have gone, or all of them if it says nothing */
 let recount = false;
+let recountTimer = 0;
+/** The server speaks of every ship it has within a beat or two of a welcome (ms) */
+const recountTime = 1_500;
 
 const count = () => set({ others: [...ships.values()].filter((ship) => !ship.gone).length });
+
+/** The ships there are now: any others left while we weren't listening */
+function onlyThese(here: Set<string>) {
+  recount = false;
+  window.clearTimeout(recountTimer);
+  for (const ship of ships.values()) if (!here.has(ship.id)) ship.gone = true;
+  count();
+}
 
 function readShips({ at, s, gone }: Extract<ServerMessage, { t: 'ships' }>) {
   // The least delayed message is the best guess at the server's clock; it may
   // creep up slowly, in case the way there really has become longer
   const delay = performance.now() - at;
   offset = Math.min(offset + 0.5, delay);
-  if (recount) {
-    recount = false;
-    const here = new Set(s.map(([id]) => id));
-    for (const ship of ships.values()) if (!here.has(ship.id)) ship.gone = true;
-  }
+  if (recount) onlyThese(new Set(s.map(([id]) => id)));
   for (const [id, ...pose] of s) {
     let ship = ships.get(id);
     if (!ship) {
@@ -192,6 +202,8 @@ async function connect(renewing = false) {
         failures = 0;
         offset = Infinity;
         recount = true;
+        window.clearTimeout(recountTimer);
+        recountTimer = window.setTimeout(() => onlyThese(new Set()), recountTime);
         sent = null;
         for (const ship of ships.values()) ship.samples.splice(0, ship.samples.length - 1);
         rebaseShips();
@@ -236,6 +248,7 @@ function lost(absent = false) {
 function disconnect(status: SectorState['status']) {
   attempt += 1;
   window.clearTimeout(retryTimer);
+  window.clearTimeout(recountTimer);
   wire?.close();
   next?.close();
   wire = null;
@@ -252,7 +265,7 @@ function report() {
   if (sent?.every((value, i) => value === pose[i])) {
     if (!parked && performance.now() - movedAt > parkAfter) {
       parked = true;
-      disconnect('on');
+      disconnect('parked');
     }
     return;
   }

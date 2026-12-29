@@ -168,11 +168,13 @@ function PhoneLine({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   );
 }
 
+/** "Here", not "flying": Vercel may put two visitors on servers that can't see each other (utils/live/hub) */
 function company({ status, others }: SectorState) {
   if (status === 'none') return 'Can’t reach other visitors just now.';
+  if (status === 'parked') return 'Parked: you’re out of sight until you move.';
   if (status !== 'on') return 'Looking for other visitors…';
-  if (!others) return 'Nobody else is flying right now.';
-  return others === 1 ? 'One other visitor is flying.' : `${others} other visitors are flying.`;
+  if (!others) return 'Nobody else is here right now.';
+  return others === 1 ? 'One other visitor is here.' : `${others} other visitors are here.`;
 }
 
 /** Other visitors: whether any are here, what they can see, and the switch */
@@ -195,8 +197,8 @@ function VisitorsLine({ on }: { on: boolean }) {
       <p id={note} className="live-hud__note">
         {on ? (
           <>
-            <span role="status">{company(sector)}</span> Whoever is sees where your ship is, and
-            nothing else about you.
+            <span role="status">{company(sector)}</span> Others can see where your ship is, and
+            nothing else.
           </>
         ) : privacySignal() ? (
           'Off, as your browser asks sites not to share. You fly alone.'
