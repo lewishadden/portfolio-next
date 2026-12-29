@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 
 import type { StationKey } from './routes';
 import { liveScreen } from './liveScreen';
+import { isWideViewport } from './viewport';
 import { worldStore } from './worldStore';
 
 export { heroUrl, stationForPath, stationKeys, stationModels, stationPositions } from './routes';
@@ -50,9 +51,7 @@ export function settleFocus(focus: number) {
   return whole + x * x * x * (x * (x * 6 - 15) + 10);
 }
 
-/** Wide layouts push the station's hero object to the right of the copy */
-export const isWideViewport = (width: number, height: number) =>
-  width >= 900 && width / height > 1.1;
+export { isWideViewport };
 
 /** Vertical field of view of the settled camera, in degrees (flights widen it) */
 export const baseFov = 42;
@@ -184,13 +183,13 @@ interface Companion {
 
 /**
  * The home page's film: where its three screens stand (station-local) and
- * which way they face. Out to the left, behind the hub, then round to its
- * right, so moving between acts flies past the station with room to spare
+ * which way they face. Each is further to the left than the last, so the one
+ * being left slides out to the right, clear of the copy
  */
 export const filmScreens: { at: [number, number, number]; yaw: number }[] = [
   { at: [-15, 1, -3], yaw: 0.16 },
   { at: [-10, 6, -36], yaw: -0.1 },
-  { at: [26, 2.5, -38], yaw: -0.22 },
+  { at: [-45, 2.5, -31], yaw: 0.1 },
 ];
 /** Times the size of the projects yard's screens */
 export const filmScale = 2.35;

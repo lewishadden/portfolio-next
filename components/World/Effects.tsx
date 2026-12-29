@@ -16,10 +16,14 @@ import {
   GrainEffect,
   HighlightRolloffEffect,
   OpticsEffect,
+  XrayEffect,
+  inkXray,
+  stepXray,
   tuneGrade,
   updateOptics,
 } from './optics';
 import { palettes } from './utils';
+import { xray } from './xray';
 import { precompileComposer, useWarmupTask } from './warmup';
 
 import type { EffectComposer as EffectComposerImpl } from 'postprocessing';
@@ -75,7 +79,8 @@ function composerReady(ref: { current: EffectComposerImpl | null }) {
  *    selective bloom, whose depth pass only draws the masks and only runs
  *    while there are some.
  * 2. The optics (optics.ts: the streak blur and fringes at speed, the sun's
- *    shafts), on the bloomed, still unclipped frame; then the tone curve
+ *    shafts), on the bloomed, still unclipped frame; the X-ray drawing over
+ *    it when that is on; then the tone curve
  *    (highlights roll off and burn towards white instead of clipping) and
  *    the vignette.
  * 3. SMAA on the finished image (the renderer itself is not antialiased:
@@ -105,6 +110,7 @@ export function Effects({ theme, tier }: { theme: WorldTheme; tier: QualityTier 
     bloom.inverted = true;
     bloom.selection.layer = bloomMaskLayer;
     const optics = new OpticsEffect();
+    const drawing = new XrayEffect();
     const rolloff = new HighlightRolloffEffect({ knee: grades.dark.knee });
     const vignette = new VignetteEffect({ darkness: palette.vignette, offset: 0.28 });
     const smaa = new SMAAEffect({ preset: SMAAPreset.MEDIUM });
@@ -112,11 +118,12 @@ export function Effects({ theme, tier }: { theme: WorldTheme; tier: QualityTier 
     return {
       bloom,
       optics,
+      drawing,
       rolloff,
       grain,
       passes: [
         new EffectPass(camera, bloom),
-        new EffectPass(camera, optics, rolloff, vignette),
+        new EffectPass(camera, optics, drawing, rolloff, vignette),
         new EffectPass(camera, smaa, grain),
       ],
     };
@@ -127,8 +134,11 @@ export function Effects({ theme, tier }: { theme: WorldTheme; tier: QualityTier 
   useEffect(() => tuneGrade(chain.rolloff, chain.grain, grades[theme]), [chain, theme]);
 
   const masking = useMemo(() => ({ bloom: chain.bloom, version: -1 }), [chain]);
-  useFrame(() => {
+  useEffect(() => inkXray(chain.drawing, theme), [chain, theme]);
+
+  useFrame(({ frameloop }, delta) => {
     followMasks(masking);
+    stepXray(chain.drawing, xray.get(), frameloop === 'demand', delta);
     updateOptics(chain.optics, camera, { fringes: top, shafts: top && theme === 'dark' });
   });
 

@@ -7,6 +7,7 @@ import { Euler, Fog, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { canLockPointer, lockPointer } from './pointerLock';
 import { navigableStations, stationForPath } from './routes';
 import { applyShake } from './shake';
+import { photo, takeArrival } from './photo';
 import { setViewRange, useLite } from './stationHooks';
 import { baseFov, beaconHeight, stationPositions } from './stations';
 import { worldMode } from './worldMode';
@@ -74,6 +75,8 @@ const centre = new Vector3(0, 0, -110);
 const dockRange = 18;
 /** Pointer locked: radians of turn per pixel the mouse moves */
 const lookSpeed = 0.0021;
+/** Photo mode: radians of turn per pixel dragged, at the usual lens */
+const dragSpeed = 0.0016;
 /** Free pointer: dead zone at the centre, and the fastest turn at the screen edge (rad/s) */
 const deadZone = 0.05;
 const maxYawRate = 3;
@@ -123,7 +126,7 @@ function stickTurn(offset: number) {
 const overControls = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest(
-    'button, a, input, .explore-hud__top, .explore-hud__dock, .explore-hud__lift, .explore-hud__waypoints'
+    'button, a, input, label, .photo__bar, .explore-hud__top, .explore-hud__dock, .explore-hud__lift, .explore-hud__waypoints'
   );
 
 function typing(target: EventTarget | null) {
@@ -337,10 +340,19 @@ export function ExploreControls() {
     const down = (e: PointerEvent) => {
       if (worldMode.get().mode !== 'explore' || e.pointerType !== 'mouse') return;
       // A click on open space takes the mouse back
-      if (lockable && e.button === 0 && !overControls(e.target)) lockPointer();
+      if (lockable && e.button === 0 && !photo.get().open && !overControls(e.target)) lockPointer();
     };
     const move = (e: PointerEvent) => {
       if (worldMode.get().mode !== 'explore' || e.pointerType !== 'mouse') return;
+      if (photo.get().open) {
+        // Framing a photo: the scene is dragged, as in any camera app
+        if (e.buttons & 1 && !overControls(e.target)) {
+          exploreInput.lookX -= e.movementX * dragSpeed * (photo.get().fov / baseFov);
+          exploreInput.lookY -= e.movementY * dragSpeed * (photo.get().fov / baseFov);
+        }
+        centre();
+        return;
+      }
       if (lockable) {
         // Free, the mouse is for the HUD; locked, every movement turns the view
         if (!document.pointerLockElement) return;
@@ -403,6 +415,13 @@ export function ExploreControls() {
       state.yaw = euler.y;
       state.pitch = euler.x;
       state.roll = 0;
+      // A shared link opens on the view it was made from
+      const arrival = takeArrival();
+      if (arrival) {
+        cam.position.set(arrival.x, arrival.y, arrival.z);
+        state.yaw = arrival.yaw;
+        state.pitch = arrival.pitch;
+      }
       velocity.set(0, 0, 0);
       exploreInput.steerX = 0;
       exploreInput.steerY = 0;
@@ -460,7 +479,13 @@ export function ExploreControls() {
     right.set(1, 0, 0).applyEuler(euler.set(0, state.yaw, 0, 'YXZ'));
     const drift = velocity.dot(right);
     const bank = state.calm || worldStore.docking ? 0 : turnRate * bankPerRate - drift * 0.006;
-    state.roll = MathUtils.damp(state.roll, MathUtils.clamp(bank, -maxBank, maxBank), 4, dt);
+    const framing = photo.get();
+    state.roll = MathUtils.damp(
+      state.roll,
+      framing.open ? framing.roll : MathUtils.clamp(bank, -maxBank, maxBank),
+      framing.open ? 12 : 4,
+      dt
+    );
     cam.quaternion.setFromEuler(euler.set(state.pitch, state.yaw, state.roll, 'YXZ'));
     cam.position.addScaledVector(velocity, dt);
 
@@ -497,7 +522,9 @@ export function ExploreControls() {
 
     const speed = velocity.length();
     worldStore.velocity = speed;
-    cam.fov = MathUtils.damp(cam.fov, baseFov + Math.min(speed * 0.25, 18), 4, dt);
+    cam.fov = framing.open
+      ? MathUtils.damp(cam.fov, framing.fov, 12, dt)
+      : MathUtils.damp(cam.fov, baseFov + Math.min(speed * 0.25, 18), 4, dt);
     cam.updateProjectionMatrix();
     applyShake(cam, clock.elapsedTime, dt, state.calm);
     publishWaypoints(cam);
