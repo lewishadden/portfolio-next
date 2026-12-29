@@ -53,16 +53,16 @@
     "tagline": "Senior full stack engineer in Peterborough, UK, available for remote freelance and permanent work. Nine years shipping React, Next.js and Azure at IBM, ERGO and ADP, and modernising platforms that refuse to be simple.",
     "cta": {
       "primary": {
-        "text": "Explore my work",
+        "text": "See the work",
         "url": "/projects",
-        "icon": "ph:planet-bold",
-        "ariaLabel": "Explore my work on the projects page"
+        "icon": "",
+        "ariaLabel": "See the work on the projects page"
       },
       "secondary": {
         "text": "About me",
         "url": "/about",
-        "icon": "ph:user-circle-bold",
-        "ariaLabel": "Learn more about me"
+        "icon": "",
+        "ariaLabel": "About me: background and availability"
       }
     },
     "stats": [
@@ -87,8 +87,8 @@
         "label": "Industries"
       }
     ],
-    "exploreLabel": "Mission control",
-    "exploreTitle": "Pick a destination",
+    "exploreLabel": "Where to next",
+    "exploreTitle": "Keep exploring",
     "explore": [
       {
         "href": "/about",
@@ -113,6 +113,34 @@
         "title": "Skills",
         "text": "The toolkit: React, Next.js, TypeScript, Azure, AWS and friends.",
         "icon": "ph:atom-bold"
+      }
+    ],
+    "film": [
+      {
+        "slug": "drive-king",
+        "kicker": "Client site, 2026",
+        "line": "A driving school's whole shop window: live Google reviews, a map of every town covered, and copy the owner edits herself.",
+        "facts": [
+          "Designed and built from scratch",
+          "Next.js, TypeScript, Tailwind CSS",
+          "TinaCMS, Leaflet, Google Places"
+        ]
+      },
+      {
+        "slug": "sidenote",
+        "kicker": "Own product, 2026",
+        "line": "An AI reading assistant in the browser's side panel. Every answer cites the passage it came from.",
+        "facts": [
+          "Designed and built from scratch",
+          "Chrome extension and Next.js backend",
+          "Claude, Supabase, Stripe"
+        ]
+      },
+      {
+        "slug": "adp-run",
+        "kicker": "Enterprise contract, 2025",
+        "line": "New features for a payroll platform used by 950,000+ clients worldwide, rolled out behind feature flags.",
+        "facts": ["React and Tailwind CSS", "WCAG accessibility", "Tested with Jest and Cypress"]
       }
     ]
   },
@@ -620,6 +648,7 @@
           }
         ],
         "url": "https://drive-king.co.uk",
+        "embed": true,
         "technologies": [
           {
             "class": "devicon:nextjs",
@@ -756,6 +785,7 @@
           }
         ],
         "url": "https://smileypets.co.uk",
+        "embed": true,
         "technologies": [
           {
             "class": "devicon:nextjs",
@@ -849,6 +879,7 @@
           }
         ],
         "url": "https://sip-happens.co.uk",
+        "embed": true,
         "technologies": [
           {
             "class": "devicon:nextjs",
@@ -1557,7 +1588,7 @@
       },
       {
         "name": "Cosmos DB",
-        "class": "devicon:cosmosdb-wordmark",
+        "class": "devicon:cosmosdb",
         "level": "85",
         "category": "backend"
       },
@@ -1689,7 +1720,7 @@
       },
       {
         "name": "Babel",
-        "class": "devicon:babel",
+        "class": "simple-icons:babel",
         "level": "70",
         "category": "tooling"
       },
@@ -1707,7 +1738,7 @@
       },
       {
         "name": "Linux",
-        "class": "devicon:linux",
+        "class": "devicon-plain:linux",
         "level": "90",
         "category": "tooling"
       },

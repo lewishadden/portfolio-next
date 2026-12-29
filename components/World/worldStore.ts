@@ -105,6 +105,11 @@ export const worldStore = {
    */
   closing: 0,
   /**
+   * Home: how far the page has scrolled through each act of its film, 0..1
+   * (empty off that page). The site on each act's screen scrolls with it
+   */
+  film: [] as number[],
+  /**
    * /skills: the skill a tile on the page is hovered or focused for ('' for
    * none) and the category whose tiles are being read ('' for none). Its
    * badge flares; that category's constellation lights up
@@ -173,6 +178,13 @@ export function onFlight(listener: FlightListener) {
 
 export function emitFlight(event: FlightEvent, to: string) {
   flightListeners.forEach((listener) => listener(event, to));
+}
+
+/** The camera has gone in mid-flight (the world switched off or broke down): nothing else will end it */
+export function dropFlight() {
+  if (!worldStore.flight.active) return;
+  worldStore.flight.active = false;
+  emitFlight('end', worldStore.flight.to);
 }
 
 const previewListeners = new Set<() => void>();

@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { Glyph } from '@/icons/Glyph';
 
 import { Footer as FooterProps, NavItem } from '@/types';
@@ -35,6 +36,7 @@ export const Footer = ({ footer, navItems, email, builtYear }: Props) => {
   const { social, name, cta } = footer;
   const ref = useRef<HTMLElement>(null);
   const onContact = usePathname() === cta?.url;
+  const scrollToTop = useScrollToTop();
   // The copyright year hydrates as the one in the prerendered markup, then
   // becomes the visitor's. Reading the clock while rendering mismatched on
   // every page from New Year until the next deploy
@@ -109,11 +111,7 @@ export const Footer = ({ footer, navItems, email, builtYear }: Props) => {
             </li>
           ))}
         </ul>
-        <button
-          type="button"
-          className="footer__link footer__top"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        >
+        <button type="button" className="footer__link footer__top" onClick={scrollToTop}>
           Back to top
         </button>
         <p className="footer__copy">

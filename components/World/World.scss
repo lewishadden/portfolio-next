@@ -87,6 +87,11 @@
     opacity: 1;
   }
 
+  /* Without its WebGL context a canvas is a blank (or broken) rectangle */
+  &--lost &__canvas {
+    visibility: hidden;
+  }
+
   /* What keeps copy legible over the scene, and no more than that. The plates
      are painted with a dark (at dawn, pale) quiet left third, so at the top of
      a page it only settles the column the copy sits in. Reading on down the
@@ -128,8 +133,8 @@
   --veil-reading: 0.55;
 }
 
-/* The ride down the helix is for looking at the screens */
-html[data-station='projects'] {
+/* The ride down the helix, and the home page's film, are for looking at the screens */
+html:is([data-station='projects'], [data-station='home']) {
   --veil-reading: 0;
 }
 

@@ -6,6 +6,8 @@ import Image, { getImageProps } from 'next/image';
 import { AnimatePresence, m } from 'framer-motion';
 import { Icon } from '@iconify/react';
 
+import { LiveSite } from 'components/LiveSite/LiveSite';
+import { LiveSiteButton } from 'components/LiveSite/LiveSiteButton';
 import ProjectArt from '../ProjectArt/ProjectArt';
 import { techIconClass } from '../techIcon';
 
@@ -410,7 +412,9 @@ export function ProjectBody({
   slides: Slides;
   headingLevel?: 2 | 3;
 }) {
-  const { title, description, images, technologies, url, startDate, thumbnail } = project;
+  const { title, description, images, technologies, url, embed, startDate, thumbnail } = project;
+  const [live, setLive] = useState(false);
+  const closeLive = useCallback(() => setLive(false), []);
   const name = title.trim();
   const count = images.length;
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
@@ -460,6 +464,13 @@ export function ProjectBody({
             ))}
           </dl>
 
+          {url && embed && (
+            <LiveSiteButton
+              name={name}
+              className="project-body__live"
+              onClick={() => setLive(true)}
+            />
+          )}
           {url && (
             <a
               href={url}
@@ -505,6 +516,8 @@ export function ProjectBody({
           </div>
         </aside>
       </div>
+
+      {live && <LiveSite name={name} url={url} index={number - 1} onClose={closeLive} />}
     </div>
   );
 }

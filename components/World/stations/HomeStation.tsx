@@ -6,7 +6,10 @@ import {
   Color,
   Group,
   MathUtils,
+  Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
   Quaternion,
   ShaderMaterial,
   SRGBColorSpace,
@@ -31,8 +34,11 @@ import { heroUrl, stationPositions } from '../stations';
 import { setUniform } from '../utils';
 import { queueUpload, useWarmupTask } from '../warmup';
 
+import { HomeFilm } from './HomeFilm';
+
 import type { NavLight } from '../parts';
 import type { Anchor } from '../opening';
+import type { WorldContent } from '../types';
 import type { WorldTheme } from '../utils';
 
 const astronautTip = { label: 'Hello from Peterborough', sub: 'Click for a wave' };
@@ -53,6 +59,19 @@ const waveTime = 3.2;
 const raise = 0.55;
 
 const invisible = new MeshBasicMaterial();
+
+/** Radius of the opening the other sky shows through */
+const gateRadius = 2.5;
+
+function prepareGate(model: Object3D) {
+  model.traverse((child) => {
+    child.castShadow = true;
+    child.receiveShadow = true;
+    // Painted panels, not chrome: the scan reads its paint as bare metal
+    const { material } = child as Mesh;
+    if (material instanceof MeshStandardMaterial) material.metalness = 0.5;
+  });
+}
 
 /** The page as the laptop shows it in the opening shot (scripts/capture-laptop.mjs) */
 const laptopPicture: Record<WorldTheme, string> = {
@@ -166,10 +185,11 @@ function openGate(material: ShaderMaterial, map: Texture, view: (typeof beyond)[
 }
 
 /** `/` — astronaut coder floating in front of an energy portal */
-export function HomeStation({ theme }: { theme: WorldTheme }) {
+export function HomeStation({ theme, content }: { theme: WorldTheme; content: WorldContent }) {
   const groupRef = useRef<Group>(null);
   const floatRef = useRef<Group>(null);
   const hubRef = useRef<Group>(null);
+  const ringRef = useRef<Group>(null);
   const lite = useLite();
   const materials = useThemedMaterials(buildMaterials, theme, 'home');
   const [astronaut] = useState(() => new Astronaut('HADDEN', true));
@@ -245,17 +265,33 @@ export function HomeStation({ theme }: { theme: WorldTheme }) {
         life: 1,
       });
     }
+    // The ring turns slowly about its own axis
+    if (ringRef.current) ringRef.current.rotation.z = t * 0.02;
     if (hubRef.current) hubRef.current.rotation.y = 0.7 + t * 0.085;
   });
 
   return (
     <StationScope station="home">
       <group ref={groupRef} position={stationPositions.home}>
-        <group rotation={[0.12, -0.3, 0]} position={[0, 0, -1.6]}>
-          <mesh material={materials.gate}>
-            <circleGeometry args={[2.74, 128]} />
+        <group rotation={[0.12, -0.3, 0]} position={[0, 0, -1.9]}>
+          <mesh material={materials.gate} position={[0, 0, -0.1]}>
+            <circleGeometry args={[gateRadius, 128]} />
           </mesh>
+          <group ref={ringRef}>
+            <Model
+              url={heroUrl('gate', lite)}
+              height={gateRadius * 2.62}
+              facing={0}
+              whole
+              theme={theme}
+              placeholder={false}
+              prepare={prepareGate}
+              envIntensity={0.85}
+            />
+          </group>
         </group>
+
+        <HomeFilm film={content.film} projects={content.projects} theme={theme} />
 
         {/* The gateway hub the astronaut has stepped out of */}
         <group position={[4.2, 3.1, -16]} rotation={[0.16, 0, -0.1]}>

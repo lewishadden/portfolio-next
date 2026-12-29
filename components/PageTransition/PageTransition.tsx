@@ -5,12 +5,14 @@ import { m, useAnimationControls } from 'framer-motion';
 import { useLenis } from 'lenis/react';
 import { usePathname } from 'next/navigation';
 
+import { readPageScroll } from '@/components/World/pageInputs';
 import { stationForPath } from '@/components/World/routes';
 import { onFlight, worldStore } from '@/components/World/worldStore';
 import { useServed } from '@/hooks/useHydrated';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRouteKey } from '@/hooks/useRouteKey';
 import { releaseSnapshot, watchNavigation, worldIsLive } from './pageSnapshot';
+import { arrive, remember, scrollPageTo, watchScroll } from './scrollMemory';
 
 import type { StationKey } from '@/components/World/routes';
 
@@ -57,8 +59,10 @@ function PageEntrance({
  * for the camera: it arrives as the flight makes its final approach, rather
  * than appearing over empty space, and the page you left goes with the camera
  * (a still copy rushing past or swinging away, see pageSnapshot). The first
- * page of a visit has no entrance: it is there from the first frame. The page
- * also wears its station's colours from here (html[data-station]).
+ * page of a visit has no entrance: it is there from the first frame. A link
+ * opens its page at the top; Back and Forward return to where the page was
+ * left (see scrollMemory). The page also wears its station's colours from here
+ * (html[data-station]).
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   // Keyed by route, not URL: the project modal's shallow URL change must not remount the grid
@@ -70,13 +74,38 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const station = useRef<StationKey | null>(null);
   const route = useRef<string | null>(null);
   const flight = useRef(false);
+  const entry = useRef({ routeKey: '', pathname: '' });
+  const lenisRef = useRef(lenis);
 
   // Link clicks and Back / Forward snapshot the page they leave
   useEffect(() => watchNavigation(), []);
 
   useEffect(() => {
-    lenis?.scrollTo(0, { immediate: true });
-  }, [routeKey, lenis]);
+    lenisRef.current = lenis;
+  }, [lenis]);
+  useEffect(() => watchScroll(() => lenisRef.current), []);
+
+  // Before paint, and before the camera hears of the move: it flies to where
+  // the new page is scrolled (worldStore), so that has to be settled by then
+  useLayoutEffect(() => {
+    const last = entry.current;
+    if (last.routeKey === routeKey && last.pathname === pathname) return;
+    entry.current = { routeKey, pathname };
+    const left = arrive();
+    if (last.routeKey === routeKey) {
+      // Only the address changed (the project modal's): the page stays where it is
+      remember();
+      return;
+    }
+    if (last.routeKey) scrollPageTo(left ?? 0, lenis);
+    // A reload: the browser has scrolled it back, a few pixels out (it goes by
+    // the content, still offset for its entrance), unless it couldn't. Further
+    // off than that, the visitor has already moved on
+    else if (left !== null && (window.scrollY < 2 || Math.abs(window.scrollY - left) < 64)) {
+      scrollPageTo(left, lenis);
+    }
+    readPageScroll();
+  }, [routeKey, pathname, lenis]);
 
   // Before paint, so the page you left never blinks out: is the camera
   // flying? If it is, that page's snapshot takes its place and leaves with it
@@ -90,9 +119,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.dataset.station = next;
     if (route.current !== null && route.current !== routeKey) {
-      // From here on pages make an entrance (page.scss), and ThemeScript's
-      // failsafe, which showed the one that loaded before the app did, is done
-      root.dataset.navigated = '';
+      // ThemeScript's failsafe showed the page that loaded before the app did; the next runs as usual
       delete root.dataset.failsafe;
     }
     route.current = routeKey;

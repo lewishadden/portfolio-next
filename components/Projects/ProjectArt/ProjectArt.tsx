@@ -3,9 +3,8 @@ import { Icon } from '@iconify/react';
 import './ProjectArt.scss';
 
 /**
- * Generated sci-fi cover for projects without screenshots: a glowing core
- * with the project's icon, tilted orbit rings and a scrolling grid floor.
- * Purely decorative. Fills its (positioned) parent.
+ * A project without screenshots: its icon on a drafted sheet, set out on
+ * circles and centre lines. Purely decorative. Fills its (positioned) parent.
  */
 export function ProjectArt({
   icon,
@@ -13,7 +12,7 @@ export function ProjectArt({
   showIcon = true,
 }: {
   icon?: string;
-  /** 0–2: picks the colour pair */
+  /** 0–2: picks the sheet's colour */
   tone?: number;
   showIcon?: boolean;
 }) {

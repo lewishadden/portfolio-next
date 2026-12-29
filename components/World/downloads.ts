@@ -1,5 +1,7 @@
 import { DefaultLoadingManager } from 'three';
 
+import { assetUrl } from './assetUrl';
+
 /**
  * Downloads through three's default loading manager (models, their
  * textures, project screenshots) for the loading screen. Hooked when the 3D
@@ -10,6 +12,9 @@ export const downloads = { loaded: 0, total: 0, busy: false };
 
 const manager = DefaultLoadingManager;
 const { onStart, onProgress, onLoad } = manager;
+
+// Models and the texture transcoder, at the addresses browsers may keep for good
+manager.setURLModifier(assetUrl);
 
 manager.onStart = (url, itemsLoaded, itemsTotal) => {
   downloads.busy = true;

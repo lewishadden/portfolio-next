@@ -1,3 +1,5 @@
+import { assetUrl } from './assetUrl';
+
 /**
  * Route → station mapping. Deliberately free of three.js imports: the root
  * layout's World gate uses it, and anything it imports lands in the main bundle.
@@ -63,19 +65,19 @@ export function stationForPath(pathname: string): StationKey {
 
 /** GLB each station loads (optimised with scripts/optimize-models.mjs) */
 export const stationModels: Partial<Record<StationKey, string>> = {
-  about: '/static/models/helmet.glb',
   experience: '/static/models/satellite.glb',
   contact: '/static/models/rocket.glb',
 };
 
 /** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
-export type Hero = 'astronaut' | 'gate';
+export type Hero = 'astronaut' | 'gate' | 'asteroid';
 export const heroUrl = (hero: Hero, lite: boolean) =>
   `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
 
 /** The heroes each station shows */
 const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
-  home: ['astronaut'],
+  home: ['astronaut', 'gate'],
+  about: ['astronaut'],
   lost: ['astronaut'],
 };
 
@@ -92,7 +94,8 @@ export const hullUrl = (key: StationKey, lite: boolean) =>
 const prefetched = new Set<string>();
 
 /** Fetches a URL once, at low priority, into the HTTP cache (plain fetch, no three.js) */
-export function prefetch(url: string) {
+export function prefetch(address: string) {
+  const url = assetUrl(address);
   if (prefetched.has(url)) return;
   prefetched.add(url);
   fetch(url, { priority: 'low' } as RequestInit).catch(() => prefetched.delete(url));

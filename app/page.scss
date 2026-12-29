@@ -358,22 +358,3 @@ html[data-world-hover='grab'] body {
 html[data-world-hover='grab'] body:active {
   cursor: grabbing;
 }
-
-/* =============================================================
-   The first page of a visit is there to read from its first frame:
-   the hero's entrance is for coming back to it from another page
-   (html[data-navigated], set by PageTransition)
-   ============================================================= */
-html:not([data-navigated])
-  :is(
-    .split__char,
-    .hero__badge,
-    .hero__station,
-    .hero__greeting,
-    .hero__role,
-    .hero__tag,
-    .hero__ctas,
-    .hero__hud
-  ) {
-  animation: none;
-}

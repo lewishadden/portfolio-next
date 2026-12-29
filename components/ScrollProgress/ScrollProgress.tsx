@@ -3,6 +3,7 @@
 import { Glyph } from '@/icons/Glyph';
 
 import { useScrollProgress } from '@/hooks/useScrollProgress';
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 
 import './ScrollProgress.scss';
 
@@ -16,6 +17,7 @@ const ringLength = 2 * Math.PI * ringRadius;
  */
 export const ScrollProgress = () => {
   const { progress, showBackToTop } = useScrollProgress();
+  const scrollToTop = useScrollToTop();
 
   return (
     <>
@@ -26,7 +28,7 @@ export const ScrollProgress = () => {
       <button
         type="button"
         className={`back-to-top${showBackToTop ? ' back-to-top--visible' : ''}`}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onClick={scrollToTop}
         aria-label={`Back to top (${Math.round(progress)}% scrolled)`}
         tabIndex={showBackToTop ? 0 : -1}
       >
