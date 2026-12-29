@@ -232,7 +232,9 @@ export function RoleBuilder({ catalogue, copy }: { catalogue: Evidence[]; copy: 
               setSaid('Added to the end of the list.');
             }}
             onUseBest={() => {
-              const best = bestSix(suggestions, evidenceById(catalogue, copy.evidence)).map(({ id }) => id);
+              const best = bestSix(suggestions, evidenceById(catalogue, copy.evidence)).map(
+                ({ id }) => id
+              );
               setChosen(best);
               setSaid(`The list is now the best ${best.length} for that advert.`);
             }}

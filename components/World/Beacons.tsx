@@ -146,15 +146,18 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
   useFrame(({ camera, clock }, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    const { mode } = worldMode.get();
+    const { mode, route } = worldMode.get();
+    // A tour with something to read at each stop: names in the sky would only compete with it
+    const captioned = mode === 'tour' && !!route;
     const flight = worldStore.flight;
     const exploring = mode === 'explore';
-    const showNames = mode === 'tour' || (flight.active && worldStore.copyHeld);
+    const showNames = (mode === 'tour' && !captioned) || (flight.active && worldStore.copyHeld);
     const previewing = mode === 'page' && !flight.active ? worldStore.preview : '';
     const t = clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     // Settled on a page there is nowhere to steer to: they go dark
-    const needed = !photo.get().open && (mode !== 'page' || flight.active || previewing !== '');
+    const needed =
+      !photo.get().open && ((mode !== 'page' && !captioned) || flight.active || previewing !== '');
     const on = (lit.current = MathUtils.damp(lit.current, needed ? 1 : 0, 4, dt));
     const bright = (beacons.current = MathUtils.damp(beacons.current, exploring ? 1 : 0, 3, dt));
 
