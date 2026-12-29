@@ -97,6 +97,154 @@ test.describe('project index', () => {
   });
 });
 
+test.describe('live sites', () => {
+  const site = 'https://drive-king.co.uk';
+  const stub =
+    '<!doctype html><title>Stub</title><body style="height:3000px"><button>Book a lesson</button>';
+
+  // Never the real sites: a stand-in answers for them, or nothing does
+  const answer = (page: Page) =>
+    page.route(`${site}/**`, (route) => route.fulfill({ contentType: 'text/html', body: stub }));
+  const useIt = (page: Page) => page.getByRole('button', { name: 'Use the live site: Drive King' });
+  const dialogOf = (page: Page) => page.getByRole('dialog', { name: 'Drive King: live site' });
+
+  test('is only fetched once asked for, and works where the screenshot was', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith(site)) asked.push(request.url());
+    });
+    await answer(page);
+    await openHydrated(page, '/projects');
+    await pick(page, 'Drive King');
+    await expect(useIt(page)).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await useIt(page).click();
+    const dialog = dialogOf(page);
+    await expect(dialog).toHaveAttribute('data-state', 'ready');
+    const frame = dialog.locator('iframe');
+    await expect(frame).toHaveAttribute('sandbox', /allow-scripts/);
+    await expect(frame).not.toHaveAttribute('sandbox', /top-navigation/);
+    await frame.contentFrame().getByRole('button', { name: 'Book a lesson' }).click();
+    await expect(dialog.getByRole('link', { name: /new tab/ })).toHaveAttribute('href', site);
+  });
+
+  test('keeps focus, holds the page still, and Escape gives both back', async ({ page }) => {
+    await answer(page);
+    await openHydrated(page, '/projects');
+    await pick(page, 'Drive King');
+    // The ride settles on the project before anything is measured
+    await expect
+      .poll(async () => {
+        const before = await page.evaluate(() => window.scrollY);
+        await page.waitForTimeout(250);
+        return (await page.evaluate(() => window.scrollY)) - before;
+      })
+      .toBe(0);
+    const scrolled = await page.evaluate(() => Math.round(window.scrollY));
+    await useIt(page).click();
+    const dialog = dialogOf(page);
+    await expect(dialog).toHaveAttribute('data-state', 'ready');
+    const close = dialog.getByRole('button', { name: 'Close the live site' });
+    await expect(close).toBeFocused();
+    await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
+
+    // Back past the first control comes round to the site, not out to the page
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.getByRole('link', { name: /new tab/ })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.locator('iframe')).toBeFocused();
+
+    await page.mouse.wheel(0, 900);
+    await close.focus();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(useIt(page)).toBeFocused();
+    await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
+    await expect
+      .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - scrolled))
+      .toBeLessThan(3);
+  });
+
+  test('says when the site cannot be reached, and tries again', async ({ page }) => {
+    await page.route(`${site}/**`, (route) => route.abort());
+    await openHydrated(page, '/projects/drive-king');
+    await useIt(page).click();
+    const dialog = dialogOf(page);
+    await expect(dialog.getByText('drive-king.co.uk could not load here.')).toBeVisible();
+
+    await page.unroute(`${site}/**`);
+    await answer(page);
+    await dialog.getByRole('button', { name: 'Try again' }).click();
+    await expect(dialog).toHaveAttribute('data-state', 'ready');
+  });
+
+  test("closes back to the project's dialog when opened from it", async ({ page }) => {
+    await answer(page);
+    await openHydrated(page, '/projects');
+    await pick(page, 'Drive King');
+    await page.getByRole('link', { name: 'View details for Drive King' }).click();
+    const project = page.getByRole('dialog', { name: 'Drive King', exact: true });
+    await project.getByRole('button', { name: 'Use the live site: Drive King' }).click();
+    await expect(dialogOf(page)).toHaveAttribute('data-state', 'ready');
+    await page.keyboard.press('Escape');
+    await expect(dialogOf(page)).toHaveCount(0);
+    await expect(project).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\/drive-king$/);
+  });
+
+  test('fills a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await answer(page);
+    await openHydrated(page, '/projects/drive-king');
+    await useIt(page).click();
+    await expect(dialogOf(page)).toHaveAttribute('data-state', 'ready');
+    const box = await dialogOf(page).locator('iframe').boundingBox();
+    expect(box?.width).toBeGreaterThan(370);
+    expect(box?.height).toBeGreaterThan(740);
+  });
+
+  test('are offered only for sites that allow it', async ({ page }) => {
+    await openHydrated(page, '/projects');
+    await pick(page, 'Sidenote');
+    await expect(page.getByRole('button', { name: /Use the live site/ })).toHaveCount(0);
+  });
+});
+
+test.describe('a live site on the 3D screen', () => {
+  test.use({ world: 'on' });
+
+  test('lies exactly over the display, resized or not', { tag: '@webgl' }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://drive-king.co.uk/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<body style="background:#0f0">' })
+    );
+    await openHydrated(page, '/projects/drive-king');
+    await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 120_000 });
+    await page.getByRole('button', { name: 'Use the live site: Drive King' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Drive King: live site' });
+    await expect(dialog).toHaveClass(/live-site--screen/);
+    await expect(dialog).toHaveAttribute('data-arrived', '', { timeout: 60_000 });
+    await expect(dialog).toHaveAttribute('data-state', 'ready');
+
+    /** The world's own measure of its display (written to the dialog) against the site's box */
+    const apart = async () => {
+      const box = (await dialog.locator('iframe').boundingBox())!;
+      const display = JSON.parse((await dialog.getAttribute('data-display')) ?? 'null');
+      if (!display) return Infinity;
+      return Math.max(
+        Math.abs(box.x - display.x),
+        Math.abs(box.y - display.y),
+        Math.abs(box.width - display.width),
+        Math.abs(box.height - display.height)
+      );
+    };
+    await expect.poll(apart, { timeout: 30_000 }).toBeLessThan(1.5);
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await expect.poll(apart, { timeout: 30_000 }).toBeLessThan(1.5);
+  });
+});
+
 test.describe('the helix ride', () => {
   test.use({ world: 'on' });
 
