@@ -63,37 +63,41 @@ function focusAt(y: number, stops: number[]) {
   return stops.length - 1;
 }
 
+/* TEMP tuning hook, not for merging */
+type Tune = Partial<Record<'overview' | 'foot' | 'ladder' | 'reading', Partial<TowerShot>>>;
+const tuned = (name: keyof Tune, shot: TowerShot): TowerShot => {
+  const by = (globalThis as { __tower?: Tune }).__tower?.[name];
+  return by ? { ...shot, ...by, y: shot.y + (by.y ?? 0) } : shot;
+};
+
 /** The top of the page: from above, down the tower's whole length */
-const overview = (top: number): TowerShot => ({
-  y: top - 2.6,
-  distance: 14.5,
-  pitch: 0.36,
-  yaw: -0.3,
-});
+const overview = (top: number): TowerShot =>
+  tuned('overview', { y: top - 2.6, distance: 14.5, pitch: 0.36, yaw: -0.3 });
 /** Its foot, looking up: where the climb starts, and the page ends */
-const fromTheFoot = (foot: number): TowerShot => ({
-  y: foot + 5.2,
-  distance: 13.5,
-  pitch: -0.42,
-  yaw: 0.34,
-});
+const fromTheFoot = (foot: number): TowerShot =>
+  tuned('foot', { y: foot + 5.2, distance: 13.5, pitch: -0.42, yaw: 0.34 });
 /** All the levels of the employer with the longest run of roles, seen from its top one */
 const ladder = (stops: number[]): TowerShot => {
   const last = stops.length - 1;
   let first = last;
   while (first > 0 && stops[first - 1] - stops[first] < floor + 0.1) first -= 1;
-  return { y: mix(stops[first], stops[last], 0.42), distance: 21, pitch: 0.26, yaw: -0.36 };
+  return tuned('ladder', {
+    y: mix(stops[first], stops[last], 0.42),
+    distance: 21,
+    pitch: 0.26,
+    yaw: -0.36,
+  });
 };
 
 /** Reading a role: level with its module, a little further round the tower each time */
 const reading = (focus: number, stops: number[]): TowerShot => {
   const at = settled(clamp(focus, 0, stops.length - 1));
-  return {
+  return tuned('reading', {
     y: heightAt(at, stops),
     distance: 10.2,
     pitch: 0.09 - 0.05 * at,
     yaw: -0.16 + 0.34 * Math.sin(at * 0.85),
-  };
+  });
 };
 
 /** The replayed climb, `t` from 0 at the foot to 1 at the top */
