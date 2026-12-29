@@ -25,8 +25,9 @@ test('the skip link stays out of sight until it has focus', async ({ page }) => 
   expect((await skip.boundingBox())!.y).toBeGreaterThanOrEqual(0);
 });
 
-test('every page says which station it is docked at', async ({ page }) => {
-  for (const route of routes) {
+test('every page but home says which station it is docked at', async ({ page }) => {
+  // Home's first screen is kept to who, what and one thing to do
+  for (const route of routes.filter((path) => path !== '/')) {
     await openHydrated(page, route);
     await expect(page.locator('.station-readout').first()).toContainText(/Docked at the /);
   }

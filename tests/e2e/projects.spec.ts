@@ -369,11 +369,13 @@ test.describe('project pages', () => {
     );
     await expect(page.locator('a[rel="prev"]')).toHaveAttribute('href', '/projects/sidenote');
     const next = page.locator('a[rel="next"]');
-    await expect(next).toHaveAttribute('href', '/projects/smiley-pets');
+    await expect(next).toHaveAttribute('href', '/projects/this-portfolio');
 
     await next.click();
-    await expect(page).toHaveURL(/\/projects\/smiley-pets$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Smiley Pets');
+    await expect(page).toHaveURL(/\/projects\/this-portfolio$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This Portfolio');
+    // The site's own page says how it is made
+    await expect(page.getByRole('heading', { name: 'How this world works' })).toBeVisible();
   });
 
   test('describe the project in JSON-LD', async ({ page }) => {
