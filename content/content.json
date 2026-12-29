@@ -1,9 +1,9 @@
 {
   "global": {
     "openToWork": true,
-    "openToWorkText": "Open to Work · UK & EU Remote",
+    "openToWorkText": "Freelance or permanent · UK & EU",
     "location": "Peterborough, UK",
-    "contentUpdated": "2026-08-28",
+    "contentUpdated": "2026-12-29",
     "navItems": [
       {
         "href": "/",
@@ -50,7 +50,7 @@
       "Cloud Infrastructure Architect",
       "Lead Software Engineer"
     ],
-    "tagline": "Senior full stack engineer based in Peterborough, UK. Nine years shipping React, Next.js & Azure at IBM, ADP, ERGO. Currently specialising in modernising platforms that refuse to be simple.",
+    "tagline": "Senior full stack engineer in Peterborough, UK, available for remote freelance and permanent work. Nine years shipping React, Next.js and Azure at IBM, ERGO and ADP, and modernising platforms that refuse to be simple.",
     "cta": {
       "primary": {
         "text": "Explore my work",
@@ -69,17 +69,17 @@
       {
         "value": 9,
         "suffix": "+",
-        "label": "Years Experience"
+        "label": "Years’ experience"
       },
       {
         "value": 8,
         "suffix": "",
-        "label": "Tech Stacks"
+        "label": "Tech stacks, from {skillCount} technologies"
       },
       {
         "value": 30,
         "suffix": "+",
-        "label": "Projects Delivered"
+        "label": "Projects delivered, {projectCount} shown here"
       },
       {
         "value": 9,
@@ -105,7 +105,7 @@
       {
         "href": "/projects",
         "title": "Projects",
-        "text": "Fifteen shipped builds, from AI Chrome extensions to payroll at enterprise scale.",
+        "text": "{projectCount} of the 30+ projects, up close: from an AI Chrome extension to payroll at enterprise scale.",
         "icon": "ph:cube-focus-bold"
       },
       {
@@ -121,7 +121,7 @@
     "label": "Get to know me",
     "openToWorkText": "Available for opportunities",
     "descriptionHeader": "",
-    "description": "<p><strong>Hi, I’m Lewis</strong>, a <em>senior full stack engineer</em> based in Peterborough, UK, with <strong>nine years</strong> of shipping production software across automotive, insurance, payroll, and government sectors.</p><p>I’ve led engineering teams at <strong>IBM, Sopra Steria, and ERGO</strong>, architected cloud infrastructure on <em>Azure and AWS</em>, and delivered everything from <em>React SPAs and Next.js platforms</em> to serverless backends and real-time data pipelines, always with a focus on code that’s fast, secure, and built to last.</p><p>Currently contracted to <strong>ADP</strong> on their flagship <em>RUN payroll platform</em>. I’m open to my next senior or lead role (remote, UK or EU), whether freelance or permanent.</p>",
+    "description": "<p><strong>Hi, I’m Lewis</strong>, a <em>senior full stack engineer</em> based in Peterborough, UK, with <strong>nine years</strong> of shipping production software across automotive, insurance, payroll, and government sectors.</p><p>I’ve led engineering teams at <strong>IBM, Sopra Steria, and ERGO</strong>, architected cloud infrastructure on <em>Azure and AWS</em>, and delivered everything from <em>React SPAs and Next.js platforms</em> to serverless backends and real-time data pipelines, always with a focus on code that’s fast, secure, and built to last.</p><p>Most recently contracted to <strong>ADP</strong> on their flagship <em>RUN payroll platform</em>. I’m open to my next senior or lead role (remote, UK or EU), whether freelance or permanent.</p>",
     "image": {
       "url": "/static/images/bio-pic.jpeg",
       "size": {
@@ -197,7 +197,7 @@
         "company": "ADP",
         "title": "Senior Full Stack Engineer (Contractor)",
         "years": "Jan 2025 - Jun 2026",
-        "description": "Building enterprise features for ADP's payroll platform, used by 950,000+ clients worldwide. Focused on React migrations, WCAG accessibility compliance, and controlled feature rollouts via feature flags.",
+        "description": "Built enterprise features for ADP's payroll platform, used by 950,000+ clients worldwide. Focused on React migrations, WCAG accessibility compliance, and controlled feature rollouts via feature flags.",
         "mainTech": ["React", "Tailwind CSS", "Cypress", "React Testing Library", "Webpack"],
         "icon": "devicon:react",
         "technologies": ["JavaScript", "REST API", "Jest", "Virtual Machines"]
@@ -317,6 +317,8 @@
       {
         "title": "ZGS Carpentry",
         "slug": "zgs-carpentry",
+        "seoTitle": "ZGS Carpentry: Local Trade Website in Next.js",
+        "seoDescription": "Website for a Caddington carpenter, joiner and tiler: thirteen service pages, a 3D tool showcase in Three.js, a coverage map and a quote form.",
         "startDate": "2026",
         "description": "ZGS Carpentry is a marketing website I designed and built from scratch for ZGS Carpentry, a Caddington-based carpenter, joiner and tiler run by Zak Sanders, covering Hertfordshire and Bedfordshire. The site breaks the trade down into thirteen individual, SEO-friendly service pages, from bespoke staircases and fitted wardrobes to tiling, plastering and garden turfing, and features an interactive 3D showcase of carpentry tools, a hammer, handsaw and pencil modelled in Three.js that visitors can grab and spin. A coverage map styled as a carved timber relief board, with the River Lea as a resin inlay, pins Caddington as the home base and every town covered with its distance from it, each linking through to its own local area page. A category-filtered gallery of photos and video showcases completed jobs, backed by an FAQ, honest service breakdowns and a quote form that emails enquiries straight to Zak via Resend. Built with Next.js (App Router), React 19, TypeScript and Tailwind CSS v4, the site is statically generated and deployed on Vercel with rich LocalBusiness JSON-LD, dynamically generated Open Graph images, a sitemap and per-page metadata for strong local search visibility.",
         "theme": {
@@ -434,6 +436,8 @@
       {
         "title": "Sidenote",
         "slug": "sidenote",
+        "seoTitle": "Sidenote: AI Reading Assistant for Chrome",
+        "seoDescription": "A Chrome extension that summarises pages and PDFs, answers questions with citations to the exact passage and builds a glossary. React and Next.js.",
         "startDate": "2026",
         "description": "Sidenote is a passion project I designed and built from scratch: a Chrome extension that turns the browser side panel into an AI-powered reading assistant for articles, PDFs, research papers and uploaded documents. It summarises any page in seconds at three depths (a quick TL;DR, a standard overview, or a structured deep-read) and lets you chat with the document, where every answer is backed by numbered citations that scroll to and highlight the exact source passage when clicked. An Explain Simply tool rewrites dense, jargon-heavy passages at a chosen reading level without losing accuracy, and an automatically generated glossary defines every key term and links back to where it first appears on the page. Built as a pnpm monorepo, Sidenote pairs a Vite and React 19 Manifest V3 extension with a Next.js 16 backend deployed on Vercel, backed by Supabase (Postgres with pgvector) for storage and authentication, Anthropic's Claude models for generation, and Voyage AI embeddings for citation retrieval. It ships with passwordless magic-link sign-in, Stripe billing and a free tier.",
         "theme": {
@@ -531,6 +535,8 @@
       {
         "title": "Drive King",
         "slug": "drive-king",
+        "seoTitle": "Drive King: Driving School Website in Next.js",
+        "seoDescription": "Driving school website for a DVSA approved instructor in Caddington: live Google reviews, a map of every area covered, lesson pricing and a CMS.",
         "startDate": "2026",
         "description": "Drive King is a driving school website I designed and built from scratch for Drive King Driving School, run by DVSA Approved Driving Instructor (ADI) Janine Hayes in Caddington, covering Bedfordshire and Hertfordshire. The site introduces the instructor and her car, showcases a Hall of Fame of students who have passed, and pulls in live five-star Google reviews through the Google Places API. An interactive Leaflet map lets visitors explore every town and village covered, with dedicated per-area pages detailing local routes and the nearest test centres, alongside SEO-friendly learner guides, transparent lesson pricing, an FAQ, and a contact form that delivers enquiries by email via Resend. Built with Next.js (App Router), React 19, TypeScript and Tailwind CSS v4, the entire site is editable through TinaCMS (all copy lives in structured content and images are served from Vercel Blob storage) and it is deployed on Vercel with Vercel Analytics, a generated XML sitemap and per-page metadata for SEO.",
         "theme": {
@@ -656,6 +662,8 @@
       {
         "title": "Smiley Pets",
         "slug": "smiley-pets",
+        "seoTitle": "Smiley Pets: Dog Walking and Pet Care Website",
+        "seoDescription": "Website for a dog walking and pet sitting business established in 2010, with a pet photo gallery, client testimonials and booking. Next.js and React.",
         "startDate": "2026",
         "description": "Smiley Pets is a professional pet care website I designed and built from scratch for a local business established in 2010. The site showcases their dog walking and pet sitting services, highlights their credentials (fully insured, DBS checked, and Canine First Aid certified) and builds trust through client testimonials and a photo gallery of happy pets in their care. Key features include a pet photo film strip, a full gallery, a contact and booking section, and social media integration. Built with Next.js, React, TypeScript and Tailwind CSS, and deployed on Vercel.",
         "theme": {
@@ -774,6 +782,8 @@
       {
         "title": "Sip Happens",
         "slug": "sip-happens",
+        "seoTitle": "Sip Happens: Espresso Martini Review Platform",
+        "seoDescription": "Bar reviews from around the world for espresso martini enthusiasts, with an interactive global map and a blog. Built with Next.js and PostgreSQL.",
         "startDate": "2026",
         "description": "Sip Happens is a passion project I designed and built from scratch: a dedicated review platform for espresso martini enthusiasts. The site features honest, detailed bar reviews from around the world, a blog exploring espresso martini culture, and an interactive global map that lets users explore reviewed bars by location. Visitors can submit bar recommendations to help grow the platform's coverage. Built entirely with Next.js, React, TypeScript and Tailwind CSS, the platform uses a PostgreSQL database to store and serve reviews, blog posts, and submission data. The site is deployed and live at sip-happens.co.uk, with an active social presence on Instagram and TikTok.",
         "theme": {
@@ -865,8 +875,10 @@
       {
         "title": "ADP RUN",
         "slug": "adp-run",
+        "seoTitle": "ADP RUN: Payroll Platform Features in React",
+        "seoDescription": "Contract work on ADP’s RUN payroll platform: new features in React and Tailwind CSS behind feature flags, unit tests in Jest and end to end tests in Cypress.",
         "startDate": "2025",
-        "description": "I am currently contracted to ADP, a global leader in payroll and HR solutions, where I am working on their ADP RUN platform. My role involves developing new features and enhancements for the platform, using feature flags to enable a highly customisable user experience. I use React and Tailwind CSS to build a highly responsive, mobile-first user experience. I am also responsible for writing comprehensive unit tests using Jest and React Testing Library, as well as e2e tests using Cypress to ensure the reliability and maintainability of the codebase.",
+        "description": "I was contracted to ADP, a global leader in payroll and HR solutions, where I worked on their ADP RUN platform. My role involved developing new features and enhancements for the platform, using feature flags to enable a highly customisable user experience. I used React and Tailwind CSS to build a highly responsive, mobile-first user experience. I was also responsible for writing comprehensive unit tests using Jest and React Testing Library, as well as e2e tests using Cypress to ensure the reliability and maintainability of the codebase.",
         "theme": {
           "text": "light",
           "border": "light",
@@ -876,6 +888,7 @@
         "images": [
           {
             "url": "/static/images/projects/run/home-page.webp",
+            "alt": "ADP RUN home dashboard with the upcoming payroll, a to-do list and shortcuts to payroll actions",
             "size": {
               "width": 3584,
               "height": 1956
@@ -883,6 +896,7 @@
           },
           {
             "url": "/static/images/projects/run/hero.webp",
+            "alt": "ADP RUN on a laptop and a tablet: the home dashboard and a payroll being entered",
             "size": {
               "width": 620,
               "height": 394
@@ -890,6 +904,7 @@
           },
           {
             "url": "/static/images/projects/run/pde.webp",
+            "alt": "ADP RUN payroll entry grid with the actions menu open for an employee",
             "size": {
               "width": 1492,
               "height": 839
@@ -897,6 +912,7 @@
           },
           {
             "url": "/static/images/projects/run/login-screen.webp",
+            "alt": "ADP RUN sign-in screen asking for a user ID",
             "size": {
               "width": 3024,
               "height": 1638
@@ -926,6 +942,8 @@
       {
         "title": "Sanctions Checker",
         "slug": "sanctions-checker",
+        "seoTitle": "Sanctions Checker: Name Search for Insurance",
+        "seoDescription": "A tool for a travel insurance MGA that checks names, aliases included, against public sanctions data refreshed every day. Next.js, Azure and Cosmos DB.",
         "startDate": "2024",
         "description": "I developed a sanctions checking tool for an insurance MGA which allows them to search for a name against the public database of open sanctions to determine whether or not a user is eligible for travel insurance. The tool allows them to view all of the publicly available data associated with a sanctioned person. We tested various sanction checking tools, for example OFSI - HM Treasury and the government UK Sanctions List, and found the accuracy of my solution to be far superior to all of the other tools we tested against. The tool consists of 2 parts on the backend, a daily job which queries the latest dataset and stores them in a CosmosDB instance, and an API that performs a search against the database given a name as input. The front-end is a Next.js application that provides a search input field and interfaces with the API to show the set of results. I built the tool to perform a thorough search by consolidating several SQL queries to check against multiple search vectors such as aliases and abbreviated first names to ensure that no sanctions are missed.",
         "theme": {
@@ -937,6 +955,7 @@
         "images": [
           {
             "url": "/static/images/projects/sanctions/login-screen.webp",
+            "alt": "Sanctions Checker sign-in page, using Microsoft Entra ID",
             "size": {
               "width": 3024,
               "height": 1646
@@ -984,8 +1003,10 @@
         ]
       },
       {
-        "title": "Oralieve ",
+        "title": "Oralieve",
         "slug": "oralieve",
+        "seoTitle": "Oralieve: Shopify Store Features and Fixes",
+        "seoDescription": "Contract work on Oralieve’s Shopify store: a patient samples form for dental professionals, a free shipping threshold, new features and bug fixes.",
         "startDate": "2024",
         "description": "I contracted for Oralieve to complete several tasks on their Shopify store. I was responsible for implementing a new patient samples form, which allows dental professionals to request free samples of Oralieve products for their patients. I also implemented a minimum spend free shipping feature, as well as many other new features and bugfixes.",
         "theme": {
@@ -997,6 +1018,7 @@
         "images": [
           {
             "url": "/static/images/projects/oralieve/patient-samples-form.webp",
+            "alt": "Oralieve patient samples pack request form for healthcare professionals",
             "size": {
               "width": 3011,
               "height": 2485
@@ -1005,6 +1027,7 @@
           },
           {
             "url": "/static/images/projects/oralieve/free-shipping-notice.webp",
+            "alt": "Oralieve cart showing how much more to spend for free shipping",
             "size": {
               "width": 662,
               "height": 872
@@ -1022,8 +1045,10 @@
       {
         "title": "AirDoctor Webhook",
         "slug": "airdoctor-webhook",
+        "seoTitle": "AirDoctor Webhook: Insurance Claims on Azure",
+        "seoDescription": "A webhook that takes in and processes travel insurance claims from AirDoctor for ERGO. Designed, built and deployed solo with Node.js on Azure.",
         "startDate": "2024",
-        "description": "AirDoctor is a platform that enables its users to connect with nearby doctors whilst abroad, making it easy to claim back on their travel insurance policy to recieve the treatment they need. Whilst working at ERGO Travel Insurance Services, I architected, developed and deployed the entire Webhook that ingests and processes insurance claims from the AirDoctor platform. This has enabled ERGO to underwrite the sales of new insurance policies for their partner insurance companies through the AirDoctor platform, bringing in a large stream of new revenue. I was the sole developer working on the project, and drove it from it's conceptualization, all the way through to delivery of the enterprise-grade, production ready solution. Adhering strictly to best practice secure programming principals in both code and infrastructure, the final solution is extremely robust and secure. I also built a docker stack with local azure emulators to enable local development, mitigating the risks of performing any unwanted actions on an environment. This docker stack can be used for all development team projects going forward, providing an extra layer of security as well as offline development capability.",
+        "description": "AirDoctor is a platform that enables its users to connect with nearby doctors whilst abroad, making it easy to claim back on their travel insurance policy to receive the treatment they need. Whilst working at ERGO Travel Insurance Services, I architected, developed and deployed the entire Webhook that ingests and processes insurance claims from the AirDoctor platform. This has enabled ERGO to underwrite the sales of new insurance policies for their partner insurance companies through the AirDoctor platform, bringing in a large stream of new revenue. I was the sole developer working on the project, and drove it from its conceptualisation, all the way through to delivery of the enterprise-grade, production ready solution. Adhering strictly to best practice secure programming principles in both code and infrastructure, the final solution is extremely robust and secure. I also built a docker stack with local azure emulators to enable local development, mitigating the risks of performing any unwanted actions on an environment. This docker stack can be used for all development team projects going forward, providing an extra layer of security as well as offline development capability.",
         "theme": {
           "text": "light",
           "border": "light",
@@ -1033,6 +1058,7 @@
         "images": [
           {
             "url": "/static/images/projects/airdoctor/AirDoctor.png",
+            "alt": "AirDoctor logo",
             "size": {
               "width": 711,
               "height": 216
@@ -1078,8 +1104,10 @@
       {
         "title": "Audi Form Builder",
         "slug": "audi-form-builder",
+        "seoTitle": "Audi Form Builder: Drag and Drop React Forms",
+        "seoDescription": "A form builder for the Audi UK website: content editors drag and drop React micro-frontends onto a page to make custom forms without writing code.",
         "startDate": "2021",
-        "description": "I led a development team in creating a new advanced technical capability. This capability allowed content editors to create custom forms on the Audi website without writing new code. They can drag and drop any of our React micro-frontends onto a new page, and the system will work seamlessly. I was responsible for designing and implementing the solution while leading the development team throughout the project. Currently, the Audi site has four forms created using the Audi Form Builder.",
+        "description": "I led a development team in creating a new advanced technical capability. This capability allowed content editors to create custom forms on the Audi website without writing new code. They can drag and drop any of our React micro-frontends onto a new page, and the system will work seamlessly. I was responsible for designing and implementing the solution while leading the development team throughout the project. Four forms on the Audi site were created with it.",
         "theme": {
           "text": "light",
           "border": "light",
@@ -1089,6 +1117,7 @@
         "images": [
           {
             "url": "/static/images/projects/afb/BATD.webp",
+            "alt": "Audi test drive request form: model, contact details, nearest Audi Centre and marketing preferences",
             "size": {
               "width": 3592,
               "height": 3978
@@ -1097,6 +1126,7 @@
           },
           {
             "url": "/static/images/projects/afb/AU.webp",
+            "alt": "Audi Update registration form with contact details and marketing preferences",
             "size": {
               "width": 3592,
               "height": 3034
@@ -1105,6 +1135,7 @@
           },
           {
             "url": "/static/images/projects/afb/RAC.webp",
+            "alt": "Audi callback request form: model, contact details and nearest Audi Centre",
             "size": {
               "width": 3592,
               "height": 3914
@@ -1113,6 +1144,7 @@
           },
           {
             "url": "/static/images/projects/afb/RYI.webp",
+            "alt": "Audi register your interest form for updates on a chosen model",
             "size": {
               "width": 3592,
               "height": 3438
@@ -1139,8 +1171,10 @@
       {
         "title": "Cookie Control",
         "slug": "cookie-control",
+        "seoTitle": "Cookie Control: GDPR Consent for Audi UK",
+        "seoDescription": "The cookie consent system for the Audi UK website: Adobe Launch rules and JavaScript tags that run third-party tracking only as each visitor allows.",
         "startDate": "2018",
-        "description": "I was responsible for single-handedly designing and implementing the Cookie Control system for the Audi UK website to ensure compliance with GDPR regulations. To achieve this, I utilized Adobe Launch to develop custom rule sets and JavaScript tags, allowing me to control the triggering of third-party tracking tags and custom analytics based on the users' cookie settings.",
+        "description": "I was responsible for single-handedly designing and implementing the Cookie Control system for the Audi UK website to ensure compliance with GDPR regulations. To achieve this, I utilised Adobe Launch to develop custom rule sets and JavaScript tags, allowing me to control the triggering of third-party tracking tags and custom analytics based on the users' cookie settings.",
         "theme": {
           "text": "light",
           "border": "light",
@@ -1150,6 +1184,7 @@
         "images": [
           {
             "url": "/static/images/projects/cookies/popup-small.webp",
+            "alt": "Audi cookie notice on a small screen, with accept, reject and customise options",
             "size": {
               "width": 1198,
               "height": 906
@@ -1157,6 +1192,7 @@
           },
           {
             "url": "/static/images/projects/cookies/popup-banner.webp",
+            "alt": "Audi cookie banner along the bottom of the e-tron GT page",
             "size": {
               "width": 2294,
               "height": 1430
@@ -1164,6 +1200,7 @@
           },
           {
             "url": "/static/images/projects/cookies/side-nav.webp",
+            "alt": "Audi cookie settings panel with switches for functional, analytics, marketing and personalisation cookies",
             "size": {
               "width": 2784,
               "height": 2014
@@ -1189,12 +1226,15 @@
       {
         "title": "Audi Digital Transformation",
         "slug": "audi-digital-transformation",
+        "seoTitle": "Audi Digital Transformation: AWS and React",
+        "seoDescription": "Modernising the Audi UK website: moving the legacy stack to AWS, overhauling the site and leading the front end team that built its new single page apps.",
         "startDate": "2018",
-        "description": "During my five years on the Audi UK project, I was pivotal in modernizing and transforming their technology infrastructure. This involved migrating their legacy tech stack onto AWS and completely overhauling their website. As a front-end development team leader, I spearheaded the development and implementation of cutting-edge web apps and new SPAs. Additionally, I contributed to the technical innovation of their new infrastructure before transitioning into full-stack development. I gained a great deal of knowledge and experience during this project, and it remains one of my most cherished professional accomplishments.",
+        "description": "During my five years on the Audi UK project, I was pivotal in modernising and transforming their technology infrastructure. This involved migrating their legacy tech stack onto AWS and completely overhauling their website. As a front-end development team leader, I spearheaded the development and implementation of cutting-edge web apps and new SPAs. Additionally, I contributed to the technical innovation of their new infrastructure before transitioning into full-stack development. I gained a great deal of knowledge and experience during this project, and it remains one of my most cherished professional accomplishments.",
         "thumbnail": "cbi:audi",
         "images": [
           {
             "url": "/static/images/projects/spa/OSB.webp",
+            "alt": "Audi online service booking page: book a service, MOT or free health check",
             "size": {
               "width": 3600,
               "height": 5364
@@ -1203,6 +1243,7 @@
           },
           {
             "url": "/static/images/projects/spa/PX.webp",
+            "alt": "Audi part exchange page with a free online vehicle valuation form",
             "size": {
               "width": 3600,
               "height": 2394
@@ -1234,8 +1275,10 @@
       {
         "title": "Traffic Management Portal",
         "slug": "traffic-management-portal",
+        "seoTitle": "Traffic Management Portal: Angular Dashboards",
+        "seoDescription": "Real-time dashboards for Singapore’s Land Transport Authority: live traffic data, congestion maps, incidents and custom alerts, built in Angular.",
         "startDate": "2022",
-        "description": "I created bespoke real-time traffic monitoring, reporting, and management dashboards for the Singapore Land Traffic Authority (LTA). These dashboards provided LTA with an online portal to view live updates on their road traffic data. The dashboards were user-friendly, intuitive, and graphical, allowing LTA to monitor road incidents, create custom automated alerts, view live congestion maps, statistical charts and graphs, and much more. As a result, this solution became one of the most highly-capable and feature-rich land traffic management solutions ever created. I was responsible for developing complex Angular components for the dashboards, migrating legacy code, and reviewing and deploying new code across environments.",
+        "description": "I created bespoke real-time traffic monitoring, reporting, and management dashboards for the Singapore Land Transport Authority (LTA). These dashboards provided LTA with an online portal to view live updates on their road traffic data. The dashboards were user-friendly, intuitive, and graphical, allowing LTA to monitor road incidents, create custom automated alerts, view live congestion maps, statistical charts and graphs, and much more. As a result, this solution became one of the most highly-capable and feature-rich land traffic management solutions ever created. I was responsible for developing complex Angular components for the dashboards, migrating legacy code, and reviewing and deploying new code across environments.",
         "thumbnail": "carbon:road",
         "images": [],
         "theme": {
@@ -1262,12 +1305,15 @@
       {
         "title": "Audex",
         "slug": "audex",
+        "seoTitle": "Audex: React Front End for Media Analytics",
+        "seoDescription": "Front end foundations for the Analyse module of Audex, a media analytics portal, starting with a proof of concept for live Power BI data in React.",
         "startDate": "2022",
         "description": "I architected and developed the front-end foundations for a significant module powering Audex, an online media visualisation and analysis portal. Renowned as a highly-skilled React developer, I was brought on board to single-handedly work on the React Front-End for the platforms' Analyse module. I began by developing a POC, successfully demonstrating the ability to display a PowerBI graph in a React app which subscribes to the PowerBI data source and renders real-time analysis data. After delivering on my React competency, I concluded my time on the project after creating the official repository for the Analyse module and the boilerplate containing the underlying technology to power the entire module.",
         "thumbnail": "solar:chart-bold",
         "images": [
           {
             "url": "/static/images/projects/audex/homepage.webp",
+            "alt": "Audex home page, headed 'An innovative new way to understand media data'",
             "size": {
               "width": 3600,
               "height": 1950
@@ -1275,6 +1321,7 @@
           },
           {
             "url": "/static/images/projects/audex/about.webp",
+            "alt": "Audex Visualise product page describing the online media portal",
             "size": {
               "width": 3594,
               "height": 2012
@@ -1305,6 +1352,8 @@
       {
         "title": "Home Greening Microsite",
         "slug": "home-greening-microsite",
+        "seoTitle": "Home Greening Microsite: Azure Architecture",
+        "seoDescription": "Azure cloud architecture for a proposed UK Power Networks microsite: a Cosmos DB schema, a security model and a full technical design breakdown.",
         "startDate": "2023",
         "description": "I was solely responsible for the architecture and design of the entire cloud infrastructure for a proposed new micro-site for UK Power Networks. I led the cloud and Front-End development teams during the design and planning phases, guiding them through the solution and implementation. The client preferred Azure as their cloud provider, and I worked closely with them to ensure that my infrastructure design complied with their strict security standards. After collaborating with the client's security team, I created an optimal cloud infrastructure solution that met their functional and security requirements. I analysed the functionality of the microsite to gather the data requirements and used this to devise the most efficient database schema for Cosmos DB. I also created detailed architecture diagrams and a comprehensive technical design breakdown of the Azure architecture, including justifications and decisions made for each service, along with implementation and configuration steps.",
         "thumbnail": "mdi:home-battery",
@@ -1715,7 +1764,7 @@
   "contact": {
     "title": "Contact",
     "label": "Let's connect",
-    "tagline": "Let's work together on your next project",
+    "tagline": "Available for freelance and permanent work, remote across the UK and EU. Let’s work together on your next project.",
     "contactInfo": {
       "title": "Get in touch.",
       "description": "The fastest way is email. I reply within a working day.",
@@ -1828,7 +1877,7 @@
       {
         "station": "about",
         "title": "Crew habitat",
-        "text": "The person behind the code. Team lead at IBM, Sopra Steria and ERGO, now contracting on ADP's flagship payroll platform."
+        "text": "The person behind the code. Team lead at IBM, Sopra Steria and ERGO, most recently contracting on ADP's flagship payroll platform."
       },
       {
         "station": "experience",
@@ -1838,17 +1887,17 @@
       {
         "station": "projects",
         "title": "Fabrication yard",
-        "text": "Fifteen builds orbit the hub, from passion projects to enterprise platforms. Hover a screen and it comes to life."
+        "text": "{projectCount} builds orbit the hub, from passion projects to enterprise platforms. Hover a screen and it comes to life."
       },
       {
         "station": "skills",
         "title": "Research outpost",
-        "text": "54 technologies in orbit around the gas giant: frontend, backend and cloud, testing and DevOps."
+        "text": "{skillCount} technologies in orbit around the gas giant: frontend, backend and cloud, testing and DevOps."
       },
       {
         "station": "contact",
         "title": "Comms array",
-        "text": "Open to senior and lead roles, UK and EU remote. The dish is listening."
+        "text": "Open to senior and lead roles, freelance or permanent, UK and EU remote. The dish is listening."
       }
     ]
   }

@@ -17,12 +17,22 @@ import { StatsOverlay } from '@/components/StatsOverlay/StatsOverlay';
 import { RoamButton } from '@/components/RoamButton/RoamButton';
 import { BootScreen } from '@/components/BootScreen/BootScreen';
 import { ScrollProgress } from '@/components/ScrollProgress/ScrollProgress';
+import { JsonLd } from '@/components/Seo/JsonLd';
 
 import type { Metadata, Viewport } from 'next';
 
 import content from '../content/content.json';
-import { siteUrl, personName, siteDescription as description } from 'utils/seo';
-import { ContactInfo, Project, Social } from '@/types';
+import {
+  siteUrl,
+  siteTitle,
+  personName,
+  personSchema,
+  websiteSchema,
+  siteDescription as description,
+} from 'utils/seo';
+import { fillCounts } from 'utils/contentCounts';
+import { themeColors } from 'utils/themeColors';
+import { Project } from '@/types';
 
 import type { PaletteData } from '@/components/CommandPalette/CommandPalette';
 import type { WorldContent } from '@/components/World/types';
@@ -72,7 +82,7 @@ const worldContent: WorldContent = {
   skills: content.skills.icons.map((s) => ({ name: s.name, icon: s.class, category: s.category })),
   categories: content.skills.categories.map((c) => c.categoryKey),
   roles: content.experience.items.map(({ title, company }) => ({ title, company })),
-  tour: content.tour.stops,
+  tour: fillCounts(content.tour.stops),
   cv: { url: content.about.cta.primary.url, name: content.about.cv.download },
 };
 
@@ -84,22 +94,24 @@ const paletteData: PaletteData = {
   email,
   cv: { url: content.about.cta.primary.url, name: content.about.cv.download },
   links: content.footer.social.map(({ name, url }) => ({ name, url })),
-  whoami: `${personName}: senior full stack engineer, ${content.global.location}. Nine years shipping React, Next.js and cloud platforms. Open to senior and lead roles.`,
+  whoami: `${personName}: senior full stack engineer, ${content.global.location}. Nine years shipping React, Next.js and cloud platforms. Open to senior and lead roles, freelance or permanent.`,
 };
-
-const profileImage = content.about?.image?.url || '/static/images/bio-pic.jpeg';
-const sameAs = (content.footer?.social || []).map((s: Social) => s.url).filter(Boolean);
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   minimumScale: 1,
+  // By the OS setting. ThemeScript puts the visitor's own theme ahead of these
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: themeColors.light },
+    { media: '(prefers-color-scheme: dark)', color: themeColors.dark },
+  ],
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `Freelance React & Next.js Developer UK | ${personName}`,
+    default: `${siteTitle} | ${personName}`,
     template: `%s | ${personName}`,
   },
   description,
@@ -111,7 +123,7 @@ export const metadata: Metadata = {
   ],
   creator: personName,
   publisher: personName,
-  applicationName: `${personName} Portfolio`,
+  applicationName: personName,
   category: 'Technology',
   classification: 'Portfolio',
   alternates: {
@@ -121,14 +133,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: siteUrl,
-    siteName: `${personName} - Full Stack Developer`,
-    title: `Freelance React & Next.js Developer UK | ${personName}`,
+    siteName: personName,
+    title: `${siteTitle} | ${personName}`,
     description,
     locale: 'en_GB',
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${personName} | Freelance Full Stack Developer`,
+    title: `${siteTitle} | ${personName}`,
     description,
     creator: '@lewishadden',
   },
@@ -147,89 +159,6 @@ export const metadata: Metadata = {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   },
 };
-
-function JsonLd() {
-  const email = content.contact?.contactInfo?.items?.find(
-    (c: ContactInfo) => c.name === 'Email'
-  )?.value;
-  const telephone = content.contact?.contactInfo?.items?.find(
-    (c: ContactInfo) => c.name === 'Mobile'
-  )?.value;
-
-  // Person Schema
-  const personSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${siteUrl}/#person`,
-    name: personName,
-    url: siteUrl,
-    image: {
-      '@type': 'ImageObject',
-      url: new URL(profileImage, siteUrl).toString(),
-      width: content.about?.image?.size?.width || 1200,
-      height: content.about?.image?.size?.height || 630,
-    },
-    email,
-    telephone,
-    description,
-    jobTitle: content.home?.titles?.[0] || 'Full Stack Engineer',
-    worksFor: {
-      '@type': 'Organization',
-      name: 'Freelance',
-    },
-    alumniOf: {
-      '@type': 'Organization',
-      name: 'IBM',
-    },
-    knowsAbout: [
-      'React',
-      'Next.js',
-      'TypeScript',
-      'JavaScript',
-      'Node.js',
-      'Azure',
-      'AWS',
-      'Full Stack Development',
-      'Frontend Development',
-      'Backend Development',
-      'Cloud Architecture',
-    ],
-    sameAs,
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Peterborough',
-      addressRegion: 'Cambridgeshire',
-      addressCountry: 'GB',
-    },
-  };
-
-  // WebSite Schema
-  const websiteSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${siteUrl}/#website`,
-    url: siteUrl,
-    name: `${personName} - Full Stack Developer Portfolio`,
-    description,
-    publisher: {
-      '@id': `${siteUrl}/#person`,
-    },
-    inLanguage: 'en-GB',
-  };
-
-  // ProfilePage schema lives on the home page only (app/page.tsx)
-  return (
-    <>
-      {[personSchema, websiteSchema].map((schema, i) => (
-        <script
-          key={i}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
-      ))}
-    </>
-  );
-}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -264,7 +193,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <StatsOverlay />
           <RoamButton />
         </ClientProviders>
-        <JsonLd />
+        <JsonLd graph={[personSchema, websiteSchema]} />
         <GoogleAnalyticsDeferred gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''} />
       </body>
     </html>

@@ -1,4 +1,5 @@
 import { bootMemory, bootMemoryKey } from 'components/World/bootMemory';
+import { themeColorId, themeColors } from 'utils/themeColors';
 
 /** Without the app, when the page shows anyway (ms after it starts) */
 const pageFailsafe = 4_000;
@@ -29,7 +30,7 @@ const failsafeCss = `html[data-failsafe] ${waiting(`${asServed}, [style*='opacit
 }`;
 
 /**
- * Runs in <head> before first paint: the theme, a saved "3D off" and the
+ * Runs in <head> before first paint: the theme (and the browser bars' colour), a saved "3D off" and the
  * loading screen, so none of them flash in after the page. Also the
  * failsafes for a page whose app never starts (a script that 404s after a
  * deploy, a blocker, an old browser), so nothing stays hidden or covered.
@@ -43,6 +44,13 @@ export function ThemeScript() {
           (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         // Runs in <head>: <body> does not exist yet, so the theme lives on <html>
         root.setAttribute('data-theme', theme);
+        // The browser's bars take the first theme-color that applies: ours goes ahead of
+        // the pair in the served HTML, which follow the OS setting. ThemeContext updates it
+        var themeColor = document.createElement('meta');
+        themeColor.name = 'theme-color';
+        themeColor.id = '${themeColorId}';
+        themeColor.content = theme === 'light' ? '${themeColors.light}' : '${themeColors.dark}';
+        document.head.prepend(themeColor);
         // Visitor switched the 3D world off: show the 2D renders from first paint
         var worldOff = localStorage.getItem('world') === 'off';
         if (worldOff) {

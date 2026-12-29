@@ -10,7 +10,7 @@ import type { Metadata } from 'next';
 
 const title = 'Contact: Hire a Freelance React Developer';
 const description =
-  'Get in touch. Available for senior or lead full stack roles, UK & EU remote, freelance or permanent.';
+  'Hire Lewis Hadden, a senior full stack engineer in Peterborough, UK. Available for freelance and permanent work, remote across the UK and EU.';
 
 export const metadata: Metadata = pageMetadata({ path: '/contact', title, description });
 

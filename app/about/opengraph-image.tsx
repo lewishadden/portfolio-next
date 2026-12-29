@@ -1,17 +1,14 @@
-import { ogContentType, ogSize, renderOgImage } from '@/app/_og/OgImage';
+import { ogContentType, ogSize, renderPageCard } from '@/app/_og/OgImage';
 
 export const alt = 'About Lewis Hadden, senior full stack engineer in Peterborough, UK';
 export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function OpenGraphImage() {
-  return renderOgImage({
-    index: '01',
+  return renderPageCard({
+    station: 'about',
     label: 'About',
-    title: 'About',
-    accent: 'me',
-    description:
-      'Senior full stack engineer based in Peterborough, UK. Nine years shipping React, Next.js & Azure.',
-    render: 'helmet',
+    title: ['Hi, I’m Lewis'],
+    text: ['A senior full stack engineer with nine', 'years of React, Next.js and Azure.'],
   });
 }
