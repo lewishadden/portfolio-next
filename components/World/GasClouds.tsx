@@ -188,8 +188,8 @@ function loadSheet(gl: WebGLRenderer) {
 
 /** How thick the banks are: a haze at rest, walls of dust at speed */
 const strengths: Record<WorldTheme, { rest: number; flying: number }> = {
-  dark: { rest: 0.1, flying: 0.62 },
-  light: { rest: 0.14, flying: 0.6 },
+  dark: { rest: 0.05, flying: 0.62 },
+  light: { rest: 0.1, flying: 0.6 },
 };
 
 function stepClouds(material: ShaderMaterial, theme: WorldTheme, delta: number) {

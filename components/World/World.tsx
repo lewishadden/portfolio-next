@@ -18,7 +18,7 @@ import {
 } from '@/hooks/useWorldPreference';
 import { projectSlugFromPath } from '@/utils/projectPaths';
 
-import { readyBoot, reportBoot, useBooted } from './boot';
+import { readyBoot, reportBoot, useBooted, whenBooted } from './boot';
 import { rememberLoaded } from './bootMemory';
 import { ExploreHud } from './ExploreHud';
 import { LaunchNotice } from './LaunchNotice';
@@ -33,8 +33,9 @@ import {
 import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
 import { XrayOverlay } from './XrayOverlay';
+import { decodeView, expectArrival, viewParam } from './photo';
 import { liteQuery, prefetchStationModel, stationForPath } from './routes';
-import { useWorldMode, worldMode } from './worldMode';
+import { launchWorldMode, useWorldMode, worldMode } from './worldMode';
 import { dropFlight, setDocking, worldNavigateEvent, worldStore } from './worldStore';
 
 import type { ReactNode } from 'react';
@@ -141,7 +142,21 @@ export function World({ content }: { content: WorldContent }) {
   const { theme } = useTheme();
   const reducedMotion = useReducedMotion();
   const lite = useMediaQuery(liteQuery);
-  const { enabled, supported } = useWorldPreference();
+  const { enabled, supported, setEnabled } = useWorldPreference();
+
+  // A shared photo's link: free roam, at the view it was taken from
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const view = decodeView(params.get(viewParam) ?? '');
+    if (!view || !enabled || !supported) return;
+    return whenBooted(() => {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      expectArrival(view);
+      launchWorldMode('explore', () => setEnabled(true));
+    });
+    // Once, for the address the page was opened with
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const active = enabled && supported;
   const [idle, setIdle] = useState(false);
   const [ready, setReady] = useState(false);

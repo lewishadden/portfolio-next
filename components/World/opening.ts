@@ -1,5 +1,7 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three';
 
+import { viewParam } from './photo';
+
 /* ------------------------------------------------------------------
    The opening shot, once on a full load of the home page. It begins
    inside the astronaut's laptop, whose screen shows this very page, so
@@ -48,6 +50,8 @@ export function openingWanted() {
   return (
     'boot' in document.documentElement.dataset &&
     window.location.pathname === '/' &&
+    // A shared view opens on that view instead
+    !new URLSearchParams(window.location.search).has(viewParam) &&
     window.scrollY < 40 &&
     motionOk()
   );

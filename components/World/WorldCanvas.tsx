@@ -19,6 +19,7 @@ import { Landmarks } from './Landmarks';
 import { Lighting } from './Lighting';
 import { MotionProbe } from './MotionProbe';
 import { Nebula, nearestStation } from './Nebula';
+import { PhotoProbe } from './PhotoProbe';
 import { Pings } from './Pings';
 import { PowerDriver } from './power';
 import { BrightStars, Starfield } from './Starfield';
@@ -400,6 +401,7 @@ export default function WorldCanvas({
           <Pings theme={theme} />
           <StatsProbe station={station} />
           <XrayProbe station={station} />
+          <PhotoProbe />
           <Effects theme={theme} tier={tier} />
           {/* Last, so every sibling has mounted and queued its own warm-up first */}
           <WarmupGate onWarm={onWarm} />
