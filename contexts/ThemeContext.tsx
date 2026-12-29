@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useSyncExternalStore, ReactNode } from 'react';
 
+import { themeColorId, themeColors } from 'utils/themeColors';
+
 type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
@@ -54,6 +56,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (mounted) {
       document.body.setAttribute('data-theme', theme);
       document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById(themeColorId)?.setAttribute('content', themeColors[theme]);
     }
   }, [theme, mounted]);
 
