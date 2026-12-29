@@ -61,7 +61,14 @@ const dawn = (sky: Partial<Sky> = {}): Sky => ({
 
 export const skies: Record<Theme, Record<StationKey, Sky>> = {
   dark: {
-    home: dark({ plate: 'home', base: '#04090f', above: '#4d6f8c', below: '#3a2016' }),
+    // The planet's limb rides low across the frame, the sun about to rise over its left end
+    home: dark({
+      plate: 'home',
+      pitch: 0.2,
+      base: '#04090f',
+      above: '#4d6f8c',
+      below: '#3a2016',
+    }),
     about: dark({
       plate: 'about',
       base: '#080506',
