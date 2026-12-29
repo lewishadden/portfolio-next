@@ -303,7 +303,8 @@ export type ServerMessage =
   | { t: 'full' }
   /** This connection ends soon: open the next one */
   | { t: 'renew' }
-  | { t: 'pong' };
+  /** `on`: this server's own random name, to tell apart the ones a deployment runs */
+  | { t: 'pong'; on: string };
 
 const idShape = /^[\w-]{4,12}$/;
 const isId = (value: unknown): value is string => typeof value === 'string' && idShape.test(value);
@@ -322,8 +323,9 @@ export function readServerMessage(raw: unknown, side: LinkSide | null): ServerMe
     case 'left':
     case 'full':
     case 'renew':
-    case 'pong':
       return { t: data.t };
+    case 'pong':
+      return isId(data.on) ? { t: 'pong', on: data.on } : null;
     case 'ships': {
       const { at, s, gone } = data;
       if (!isNumber(at) || !Array.isArray(s) || !Array.isArray(gone)) return null;

@@ -134,6 +134,7 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
   /** Desktops waiting to be met, by code or key */
   const waiting = new Map<string, Connection>();
   const started = now();
+  const name = randomFrom(4);
   let sweepAt = 0;
   let beatTimer: ReturnType<typeof setInterval> | null = null;
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -283,16 +284,16 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
       end(connection, gone, 'full');
       return;
     }
-    let name = key;
-    while (!name || (!key && waiting.has(name))) name = randomFrom(codeLength);
+    let place = key;
+    while (!place || (!key && waiting.has(place))) place = randomFrom(codeLength);
     // The same desktop, back on a new connection
-    const before = waiting.get(name);
+    const before = waiting.get(place);
     if (before && before !== connection) end(before, gone, 'replaced');
     connection.side = 'host';
-    connection.waiting = name;
+    connection.waiting = place;
     connection.waitingUntil = now() + codeLife;
-    waiting.set(name, connection);
-    send(connection, { t: 'code', code: key ? '' : name, life: codeLife });
+    waiting.set(place, connection);
+    send(connection, { t: 'code', code: key ? '' : place, life: codeLife });
   }
 
   function join(connection: Connection, name: string) {
@@ -333,7 +334,7 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
     const settled = !!member || !!side;
     switch (message.t) {
       case 'ping':
-        send(connection, { t: 'pong' });
+        send(connection, { t: 'pong', on: name });
         return true;
       case 'roam':
         if (settled) return false;

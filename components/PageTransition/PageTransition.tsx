@@ -5,6 +5,7 @@ import { m, useAnimationControls } from 'framer-motion';
 import { useLenis } from 'lenis/react';
 import { usePathname } from 'next/navigation';
 
+import { barePath } from '@/components/SiteOnly/barePath';
 import { whenBooted } from '@/components/World/boot';
 import { readPageScroll } from '@/components/World/pageInputs';
 import { stationForPath } from '@/components/World/routes';
@@ -109,6 +110,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
       window.clearTimeout(timer);
     };
   }, [routeKey, pathname, reduceMotion, controls]);
+
+  // The flight stick fills the screen by itself, which it can't inside anything that moves
+  if (pathname === barePath) return children;
 
   return (
     <>

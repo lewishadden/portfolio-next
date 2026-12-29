@@ -342,10 +342,11 @@ test('leaning the phone steers the same way however it is held', () => {
   expect(steerFrom(holdFrom(50, 25, 0), upright).x).toBeGreaterThan(0.3);
   expect(steerFrom(holdFrom(70, 0, 0), upright).y).toBeLessThan(-0.5);
   expect(steerFrom(holdFrom(30, 0, 0), upright).y).toBeGreaterThan(0.5);
-  // On its side, turned to the left (the screen says 90°): its right edge is the phone's bottom
+  // On its side, turned to the left (the screen says 90°): the phone's top is on the
+  // left, so raising it is the right side dipping
   const side = holdFrom(0, -40, 90);
-  expect(steerFrom(holdFrom(20, -40, 90), side).x).toBeLessThan(-0.3);
-  expect(steerFrom(holdFrom(-20, -40, 90), side).x).toBeGreaterThan(0.3);
+  expect(steerFrom(holdFrom(20, -40, 90), side).x).toBeGreaterThan(0.3);
+  expect(steerFrom(holdFrom(-20, -40, 90), side).x).toBeLessThan(-0.3);
   expect(steerFrom(holdFrom(0, -60, 90), side).y).toBeLessThan(-0.5);
 });
 
@@ -521,7 +522,7 @@ test.describe('the flight stick page', () => {
     request,
   }) => {
     const asked: string[] = [];
-    page.on('request', ({ url }) => asked.push(url()));
+    page.on('request', (sent) => asked.push(sent.url()));
     await page.addInitScript(() => localStorage.removeItem('world'));
     await openHydrated(page, '/fly');
     await expect(page.getByRole('heading', { level: 1, name: 'Flight stick' })).toBeVisible();
