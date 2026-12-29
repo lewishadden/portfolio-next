@@ -250,15 +250,21 @@ function moveArm(shoulder: Group, elbow: Group, wrist: Group, t: number) {
   wrist.rotation.z = -1.02 - reach * 0.12;
 }
 
-/** Where the satellite keeps station: beyond the tower's shoulder, clear of the copy however far back the shot is */
-const escort = {
-  wide: [-3.2, 4.4, -6.5] as const,
-  narrow: [1.7, 2.4, -5] as const,
-};
+/**
+ * Where the satellite keeps station, as the camera sees it: how far beyond
+ * the tower, how high above the point it looks at, and how far across.
+ * Wide, that is a quarter of the way from the middle of the view to its
+ * right-hand edge: off the tower's shoulder and clear of the copy, however
+ * far back the shot is taken from and whichever way it has swung
+ */
+const escort = { beyond: 6.5, wideUp: 0.43, narrowUp: 2.4, narrowAcross: 1.7 };
+/** Half the width of a wide view at one unit away, and how far across it the tower stands (stations.ts) */
+const halfView = 0.62;
+const towerAcross = 0.324;
 
 function moveSatellite(
   satellite: Group,
-  { y: target, distance }: TowerShot,
+  shot: TowerShot,
   wide: boolean,
   t: number,
   roll: number,
@@ -267,13 +273,17 @@ function moveSatellite(
   dt: number,
   instant: boolean
 ) {
-  const [x, y, z] = wide ? escort.wide : escort.narrow;
-  const further = distance / 10.2;
-  const height = target + y * further + Math.sin(t * 0.21) * 0.25;
+  const across = wide
+    ? 0.25 * halfView * (shot.distance + escort.beyond) - towerAcross * shot.distance
+    : escort.narrowAcross;
+  const above = wide ? escort.wideUp * shot.distance : escort.narrowUp;
+  const height = shot.y + above + Math.sin(t * 0.21) * 0.25;
   if (instant) satellite.position.y = height;
   else easing.damp(satellite.position, 'y', height, 0.9, dt, 24);
-  satellite.position.x = x + (wide ? (further - 1) * 2.5 : 0) + Math.sin(t * 0.13) * 0.5;
-  satellite.position.z = z + Math.cos(t * 0.13) * 0.5;
+  const x = across + Math.sin(t * 0.13) * 0.4;
+  const z = -escort.beyond + Math.cos(t * 0.13) * 0.5;
+  satellite.position.x = x * Math.cos(shot.yaw) + z * Math.sin(shot.yaw);
+  satellite.position.z = z * Math.cos(shot.yaw) - x * Math.sin(shot.yaw);
   // Its sensors stay on the tower and whoever is reading it; clicked, it rolls
   satellite.rotation.y = -0.5 + Math.sin(t * 0.17) * 0.22 + yaw * 0.3 * amount;
   satellite.rotation.x = 0.16 + Math.sin(t * 0.23) * 0.06;
@@ -471,7 +481,8 @@ export function ExperienceStation({
               <group rotation={[-0.35, -0.85, 0]}>
                 <mesh
                   geometry={relay && module.level === 1 ? shared.dish : shared.small}
-                  material={module.metal}
+                  // White, and square on to the sun: work lamps as well would burn it out
+                  material={metal}
                   castShadow
                   receiveShadow
                 />
@@ -505,7 +516,7 @@ export function ExperienceStation({
           <StationHull station="experience" height={6.4} theme={theme} />
         </group>
 
-        <group ref={satelliteRef} position={[...escort.wide]} {...handlers}>
+        <group ref={satelliteRef} position={[-1, 4.4, -escort.beyond]} {...handlers}>
           {/* The lite build everywhere: it is only ever seen in the distance */}
           <Model
             url={heroUrl('satellite', true)}
