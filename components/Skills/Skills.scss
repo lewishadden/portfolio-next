@@ -85,10 +85,10 @@
       bottom: -14rem;
       left: calc(-1 * max(var(--gutter), 50vw - var(--max-width) / 2 + var(--gutter)));
       z-index: -1;
-      width: calc(100% + 34vw);
+      width: calc(100% + 24vw);
       background: linear-gradient(
         90deg,
-        color-mix(in oklab, var(--bg-primary) 74%, transparent) 45%,
+        color-mix(in oklab, var(--bg-primary) 74%, transparent) 76%,
         transparent
       );
       mask-image: linear-gradient(transparent, #000 14rem calc(100% - 14rem), transparent);

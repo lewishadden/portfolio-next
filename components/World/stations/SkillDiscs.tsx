@@ -363,10 +363,10 @@ const turnedBack = new Quaternion();
  */
 function clearOfCopy(ndc: Vector3, wide: boolean, width: number) {
   // Stacked: the heading's block takes in the stage they fly in, and the list comes over it
-  if (!wide) return 1 - 0.9 * readingShare();
+  if (!wide) return 1 - 0.9 * readingShare(wide);
   // Down the page, its whole column is copy
   const past = (ndc.x + 1) / 2 - listEdge(width);
-  const column = MathUtils.lerp(1, MathUtils.smoothstep(past, 0.025, 0.055), readingShare());
+  const column = MathUtils.lerp(1, MathUtils.smoothstep(past, 0.025, 0.055), readingShare(wide));
   const copy = worldStore.copy;
   if (copy.right <= copy.left) return column;
   const margin = 0.05;
