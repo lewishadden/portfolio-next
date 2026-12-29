@@ -329,11 +329,6 @@ const cues: Record<Cue, Sound> = {
     tone(e, at, 1320, 0.04, 0.025, 'square');
     tone(e, at + 0.06, 1760, 0.12, 0.03, 'sine', 2093);
   },
-  'hud-boot': (e, at) => {
-    tone(e, at, 160, 0.7, 0.04, 'sawtooth', 640);
-    burst(e, at + 0.05, 0.55, 0.025, 'bandpass', 900, 5200, 0.2);
-    tone(e, at + 0.62, 1568, 0.18, 0.025, 'triangle');
-  },
   // Something in 3D clicked: a sonar ping and its echo
   ping: (e, at) => {
     tone(e, at, 1760, 0.6, 0.035, 'sine', 1700);

@@ -39,12 +39,15 @@ import type { WorldContent } from '@/components/World/types';
 
 // Self-hosted (app/_fonts, see its README) rather than next/font/google: builds
 // then never depend on Google Fonts, whose responses can break Turbopack's font
-// loader (vercel/next.js#99114). Each file is one variable font.
+// loader (vercel/next.js#99114). Each file is one variable font. Their stand-ins
+// while they load are in theme-variables.scss: the ones next/font works out are
+// up to 17% too wide, so lines broke differently and the page jumped on arrival.
 const unbounded = localFont({
   src: './_fonts/Unbounded-Variable.woff2',
   weight: '400 800',
   variable: '--font-unbounded',
   display: 'swap',
+  adjustFontFallback: false,
 });
 
 const geist = localFont({
@@ -52,6 +55,7 @@ const geist = localFont({
   weight: '400 800',
   variable: '--font-geist',
   display: 'swap',
+  adjustFontFallback: false,
 });
 
 const geistMono = localFont({
@@ -59,6 +63,7 @@ const geistMono = localFont({
   weight: '400 600',
   variable: '--font-geist-mono',
   display: 'swap',
+  adjustFontFallback: false,
 });
 
 // Serialisable slice of content.json the 3D world needs (project screens, skill badges)

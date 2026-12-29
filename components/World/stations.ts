@@ -206,6 +206,21 @@ const companions: Partial<Record<StationKey, Companion[]>> = {
   contact: [{ swing: 0.08, back: 1.07, rise: 0.4, look: [0.5, 0.35, -0.6], room: 0.25 }],
 };
 
+/**
+ * The last shot of a page, as its closing view fills the frame
+ * (worldStore.closing): the whole station, from further off, beside the line
+ * that ends the page. The tower has its own (tower.ts), and the projects yard's
+ * is worked out from where the ride ends; the skills page ends among the rings
+ */
+const finales: Partial<Record<StationKey, Companion>> = {
+  home: { swing: -0.5, back: 2.3, rise: 2.6, look: [0, 0.4, 0], room: 3 },
+  about: { swing: -0.4, back: 1.4, rise: -0.5, look: [0, 0.2, 0], room: 1.3 },
+  contact: { swing: -0.12, back: 1.2, rise: 0.3, look: [0, 0, 0], room: 0.6 },
+};
+
+/** How far into its closing shot the page is, 0..1 */
+const closingShot = () => MathUtils.smoothstep(worldStore.closing, 0.12, 0.95);
+
 /** How far the page has moved the camera into each companion pose, 0..1 */
 function companionWeights(count: number, out: number[]) {
   const focus = worldStore.sectionCount > 0 ? worldStore.sectionFocus : -1;
@@ -315,21 +330,31 @@ export function stationCamera(
   const showcase =
     key === 'contact' && (worldStore.transmitting || performance.now() < worldStore.showcaseUntil);
   let room = 0;
+  const moveTo = (pose: Companion, weight: number) => {
+    if (weight <= 0) return;
+    companionLook.fromArray(pose.look);
+    companionEye.set(
+      Math.sin(pose.swing) * distance * pose.back,
+      eyeY + pose.rise,
+      Math.cos(pose.swing) * distance * pose.back
+    );
+    look.lerp(companionLook, weight);
+    pos.lerp(companionEye, weight);
+    room = MathUtils.lerp(room, pose.room, weight);
+  };
   if (poses && !showcase) {
     companionWeights(poses.length, weights);
-    poses.forEach((pose, i) => {
-      const weight = weights[i];
-      if (weight <= 0) return;
-      companionLook.fromArray(pose.look);
-      companionEye.set(
-        Math.sin(pose.swing) * distance * pose.back,
-        eyeY + pose.rise,
-        Math.cos(pose.swing) * distance * pose.back
-      );
-      look.lerp(companionLook, weight);
-      pos.lerp(companionEye, weight);
-      room = MathUtils.lerp(room, pose.room, weight);
-    });
+    poses.forEach((pose, i) => moveTo(pose, weights[i]));
+  }
+  const finale = wide && !showcase ? closingShot() : 0;
+  if (finale > 0) {
+    const pose = finales[key];
+    if (pose) moveTo(pose, finale);
+    if (key === 'projects') {
+      // Straight back from the last screen, until the foot of the yard is in the frame
+      look.lerp(companionLook.set(0, helixScreenY(helix.screens - 1) + 2.6, 0), finale);
+      pos.multiplyScalar(1 + (overview.distance / pos.length() - 1) * finale);
+    }
   }
   pos.multiplyScalar(zoom).add(look);
 
@@ -340,7 +365,7 @@ export function stationCamera(
   // The skills constellation is wider than the other stations: give it more
   // room. On the projects page the screen is centred, with its copy around it
   const centred = key === 'projects' && !screenAside();
-  const intro = centred ? projectIntro() : 0;
+  const intro = centred ? Math.max(projectIntro(), finale) : 0;
   const roomy =
     (key === 'skills' ? 4.4 : key === 'home' ? 3.75 : centred ? overview.room * intro : 3.3) + room;
   const shiftX = wide ? roomy * reach : 0;

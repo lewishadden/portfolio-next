@@ -8,7 +8,7 @@ import path from 'node:path';
  * changed file is a new address. Hashed at build time from what is in
  * public/, so there is nothing to regenerate when a model changes.
  */
-const folders = ['static/models', 'static/basis', 'static/skies', 'static/earth'];
+const folders = ['static/models', 'static/basis', 'static/skies', 'static/earth', 'static/giant'];
 
 /** Path under public/ (with its leading slash) → a short hash of the file */
 export function assetVersions(root) {

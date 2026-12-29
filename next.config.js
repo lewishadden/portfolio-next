@@ -51,6 +51,7 @@ export default withBundleAnalyzer({
         headers: [{ key: 'Content-Type', value: 'model/vnd.usdz+zip' }],
       },
       { source: '/static/earth/:path*', headers: cache },
+      { source: '/static/giant/:path*', headers: cache },
       { source: '/static/images/illustrations/:path*', headers: cache },
       ...Object.entries(versions).map(([source, value]) => ({
         source,

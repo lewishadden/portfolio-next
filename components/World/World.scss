@@ -145,6 +145,11 @@ html:is([data-station='projects'], [data-station='home']) {
   --veil-reading: 0;
 }
 
+/* A project's own page is for reading, across the whole width and over its lit screen */
+html[data-station='projects']:has(.project-page) {
+  --veil-reading: 0.74;
+}
+
 /* Narrow screens: the station sits above the copy, which runs full width */
 @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
   .world__veil::before {

@@ -18,7 +18,7 @@ import { opening, openingWanted, startOpening, stepOpening, stopOpening } from '
 import { standBy } from './power';
 import { liveScreen } from './liveScreen';
 import { applyShake } from './shake';
-import { baseFov, isWideViewport, stationCamera, stationKeys, stationPositions } from './stations';
+import { baseFov, isWideViewport, stationCamera, stationPositions } from './stations';
 import { restTour, stepTour } from './tourFocus';
 import { stepTower } from './tower';
 import { worldMode } from './worldMode';
@@ -39,8 +39,6 @@ const toPoint = new Vector3();
 const rotationTo = new Quaternion();
 const bank = new Quaternion();
 const lockOn = new Vector3();
-const previewEye = new Vector3();
-const previewLook = new Vector3();
 const yAxis = new Vector3(0, 1, 0);
 const zAxis = new Vector3(0, 0, 1);
 const introOffset = new Vector3(-14, 10, 58);
@@ -64,8 +62,6 @@ interface RigState {
   roll: number;
   velocity: Vector3;
   arrivedAt: number;
-  /** The station the route preview was last planned to ('' for none) */
-  preview: string;
 }
 
 /**
@@ -95,7 +91,6 @@ export function CameraRig({
     roll: 0,
     velocity: new Vector3(),
     arrivedAt: 0,
-    preview: '',
   });
 
   useFrame(({ camera, clock, size }, delta) => {
@@ -229,7 +224,6 @@ export function CameraRig({
     applyShake(cam, t, dt, reducedMotion);
     record(cam);
     restTour(station, !!rig.flight);
-    if (mode === 'page') planPreview(rig, cam, size.width, size.height);
   });
 
   return null;
@@ -313,35 +307,6 @@ function fly(rig: RigState, cam: PerspectiveCamera, station: StationKey, dt: num
     rig.arrivedAt = t;
     endFlight(rig, station, true);
   }
-}
-
-/**
- * Plots the route to the station a hovered or focused link leads to, for
- * the radar's preview: planned the way the flight would be, from where the
- * camera is to the top of that page. Re-planned only when the link changes
- */
-function planPreview(rig: RigState, cam: PerspectiveCamera, width: number, height: number) {
-  const key = worldStore.preview as StationKey;
-  if (key === rig.preview) return;
-  rig.preview = key;
-  worldStore.previewPath = new Float32Array(0);
-  if (!key || !stationKeys.includes(key) || rig.flight) return;
-  stationCamera(key, 0, 0, width, height, previewEye, previewLook);
-  origin.fromArray(stationPositions[key]);
-  previewEye.add(origin);
-  previewLook.add(origin);
-  const plan = planFlight(
-    cam.position,
-    cam.quaternion,
-    previewEye,
-    previewLook,
-    rig.velocity,
-    origin
-  );
-  if (!plan) return;
-  const path = new Float32Array(26 * 3);
-  for (let i = 0; i <= 25; i++) toPoint.copy(plan.curve.getPointAt(i / 25)).toArray(path, i * 3);
-  worldStore.previewPath = path;
 }
 
 /** Publishes the camera's position and heading for the radar */

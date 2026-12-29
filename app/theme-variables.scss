@@ -8,6 +8,36 @@
 @use 'sass:list';
 @use 'sass:map';
 
+/* What the site's fonts are drawn with until they load (app/layout.tsx): Arial,
+   set as wide and as tall as each one runs in the site's own copy, so nothing
+   moves when they arrive */
+@font-face {
+  font-family: 'Unbounded stand-in';
+  src: local('Arial');
+  size-adjust: 138.95%;
+  ascent-override: 71.62%;
+  descent-override: 17.64%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist stand-in';
+  src: local('Arial');
+  size-adjust: 102.29%;
+  ascent-override: 98.25%;
+  descent-override: 28.84%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Geist Mono stand-in';
+  src: local('Arial');
+  size-adjust: 112.76%;
+  ascent-override: 89.13%;
+  descent-override: 26.16%;
+  line-gap-override: 0%;
+}
+
 @property --spin {
   syntax: '<angle>';
   inherits: false;
@@ -40,11 +70,12 @@
 
   /* Typography: Unbounded for titles only, Geist for everything read, Geist
      Mono for figures that change and keys */
-  --font-display: var(--font-unbounded), 'Arial Black', system-ui, sans-serif;
+  --font-display: var(--font-unbounded), 'Unbounded stand-in', 'Arial Black', system-ui, sans-serif;
   --font-sans:
-    var(--font-geist), -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial,
-    sans-serif;
-  --font-mono: var(--font-geist-mono), 'SF Mono', ui-monospace, Menlo, monospace;
+    var(--font-geist), 'Geist stand-in', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono:
+    var(--font-geist-mono), 'Geist Mono stand-in', 'SF Mono', ui-monospace, Menlo, monospace;
 
   /* Type scale */
   --fs-hero: clamp(3rem, 11.5vw, 9.25rem);

@@ -82,12 +82,10 @@ export const worldStore = {
    */
   copyHeld: false,
   /**
-   * The station a hovered or focused link leads to ('' for none): the radar
-   * plots the route there (`previewPath`, x, y, z triples, planned by
-   * CameraRig), its beacon flares and the header shows how far it is
+   * The station a hovered or focused link leads to ('' for none): its beacon
+   * flares and the header shows how far it is
    */
   preview: '',
-  previewPath: new Float32Array(0),
   /**
    * A jolt for the camera, 0..1, decaying on its own (CameraRig): the
    * rocket's launch, a bump against a hull in free roam
@@ -292,7 +290,6 @@ export type Cue =
   | 'hud-hover'
   | 'hud-click'
   | 'hud-lock'
-  | 'hud-boot'
   /** Something in 3D was clicked: the ping ring where it landed */
   | 'ping'
   /** A character or craft does its trick (barrel roll, helmet spin, satellite roll…) */

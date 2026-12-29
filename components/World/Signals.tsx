@@ -10,7 +10,6 @@ import {
   Group,
   MathUtils,
   NormalBlending,
-  Quaternion,
   ShaderMaterial,
   Sprite,
   SpriteMaterial,
@@ -44,7 +43,7 @@ const cometOrbit = { centre: new Vector3(0, 64, -112), x: 170, y: 24, z: 120, pe
 
 const position = new Vector3();
 const tailUp = new Vector3(0, 1, 0);
-const tailAway = new Vector3().copy(sunDirection).negate();
+const tailAway = new Vector3();
 
 function glowTexture(color: string) {
   const size = 96;
@@ -199,7 +198,10 @@ function Relay() {
   );
 }
 
-const tailQuaternion = new Quaternion().setFromUnitVectors(tailUp, tailAway);
+/** Turns the tails away from the sun, wherever it has got to (it moves at the contact page, sky.ts) */
+function pointTails(tails: Group) {
+  tails.quaternion.setFromUnitVectors(tailUp, tailAway.copy(sunDirection).negate());
+}
 
 function Comet({
   coma,
@@ -210,6 +212,10 @@ function Comet({
   ionTail: ShaderMaterial;
   dustTail: ShaderMaterial;
 }) {
+  const tailsRef = useRef<Group>(null);
+  useFrame(() => {
+    if (tailsRef.current) pointTails(tailsRef.current);
+  });
   return (
     <group>
       {/* The nucleus, blazing, inside its coma: a soft glow */}
@@ -219,7 +225,7 @@ function Comet({
       </mesh>
       <sprite material={coma} scale={9} />
       {/* The tails stream away from the sun, their tips on the nucleus */}
-      <group quaternion={tailQuaternion}>
+      <group ref={tailsRef}>
         <mesh material={ionTail} position={[0, 17, 0]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[1.6, 34, 32, 1, true]} />
         </mesh>
