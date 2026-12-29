@@ -38,13 +38,73 @@
   }
 
   &__stage {
+    /* Where the index rail starts, from the window's edge, and the room its
+       names have before the screen's housing (45vh each side of the middle) */
+    --rail-x: clamp(1.25rem, 4vw, 5rem);
+    --rail-room: calc(50vw - 45vh - var(--rail-x) - 3.5rem);
+    /* How strong the shade behind the copy is, from the window's edge inwards */
+    --shade-1: 90%;
+    --shade-2: 78%;
+    --shade-3: 60%;
+    --ink: var(--text-secondary);
+
     position: sticky;
     top: calc(var(--header-h) + 1rem);
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr);
-    gap: clamp(1rem, 3vw, 2.5rem);
-    align-items: center;
+    isolation: isolate;
     height: var(--stage-h);
+  }
+
+  /* Shade for the copy round the screen, never over it: the sky darkens (or
+     by day, brightens) towards the top, bottom and left edges of the window,
+     and stops short of where the screen is held. It stands in for the page's
+     own edge wash (.world__veil), which would dim half the screen */
+  &__stage::before {
+    content: '';
+    position: absolute;
+    top: calc(-1 * (var(--header-h) + 1rem));
+    left: calc(50% - 50vw);
+    z-index: -1;
+    width: 100vw;
+    height: 100svh;
+    pointer-events: none;
+    background:
+      linear-gradient(
+          180deg,
+          color-mix(in oklab, var(--bg-primary) var(--shade-1), transparent) 0%,
+          color-mix(in oklab, var(--bg-primary) var(--shade-2), transparent) 52%,
+          color-mix(in oklab, var(--bg-primary) var(--shade-3), transparent) 72%,
+          color-mix(in oklab, var(--bg-primary) 26%, transparent) 86%,
+          color-mix(in oklab, var(--bg-primary) 7%, transparent) 95%,
+          transparent 100%
+        )
+        top / 100% 27% no-repeat,
+      linear-gradient(
+          0deg,
+          color-mix(in oklab, var(--bg-primary) var(--shade-1), transparent) 0%,
+          color-mix(in oklab, var(--bg-primary) var(--shade-2), transparent) 64%,
+          transparent 100%
+        )
+        bottom / 100% 14.5% no-repeat,
+      linear-gradient(
+          90deg,
+          color-mix(in oklab, var(--bg-primary) var(--shade-1), transparent) 0%,
+          color-mix(in oklab, var(--bg-primary) var(--shade-2), transparent) 48%,
+          color-mix(in oklab, var(--bg-primary) var(--shade-3), transparent) 74%,
+          transparent 100%
+        )
+        left / calc(50vw - 45.5vh) 100% no-repeat;
+    transition: opacity 0.6s var(--ease-out);
+  }
+
+  &__stage[data-waiting]::before {
+    opacity: 0;
+  }
+
+  &__index {
+    position: absolute;
+    top: 50%;
+    left: calc(50% - 50vw + var(--rail-x));
+    transform: translateY(-50%);
   }
 
   &__index ol {
@@ -57,13 +117,17 @@
 
   &__index-link {
     position: relative;
-    display: block;
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
     padding: 0.28rem 0 0.28rem 0.9rem;
     font-family: var(--font-mono);
     font-size: var(--fs-tiny);
-    letter-spacing: 0.1em;
-    color: var(--text-muted);
-    transition: color var(--dur-fast) ease;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    transition:
+      color var(--dur-fast) ease,
+      padding var(--dur-med) var(--ease-out);
 
     &::before {
       content: '';
@@ -73,9 +137,7 @@
       width: 0.45rem;
       height: 1px;
       background: currentColor;
-      transition:
-        width var(--dur-med) var(--ease-out),
-        background var(--dur-fast) ease;
+      transition: width var(--dur-med) var(--ease-out);
     }
 
     &:hover,
@@ -84,14 +146,70 @@
     }
 
     &[aria-current='true'] {
-      color: var(--accent-secondary);
+      padding-left: 1.6rem;
+      color: var(--text-primary);
 
       &::before {
-        width: 0.7rem;
-        background: var(--gradient-brand);
-        box-shadow: 0 0 8px var(--glow-cyan);
+        width: 1.15rem;
+        height: 2px;
+        margin-top: -0.5px;
+        background: var(--accent-secondary);
       }
     }
+  }
+
+  /* Names stand quietly beside their numbers where there is room for them all */
+  &__index-name {
+    max-width: var(--rail-room);
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* By day the yard is the dark thing behind the type, so the type is darker
+   still rather than the sky washed out */
+[data-theme='light'] .projects__stage {
+  --shade-1: 93%;
+  --shade-2: 82%;
+  --shade-3: 64%;
+  --ink: #282b48;
+  --status-ok: #2a5507;
+}
+
+/* Less room than that: the current name, and any pointed at or focused, on
+   a label that may reach over the screen's edge */
+@media (max-width: 1199px), (max-aspect-ratio: 3 / 2) {
+  .projects__index-name {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.4rem);
+    z-index: 1;
+    width: max-content;
+    max-width: max(7.5rem, var(--rail-room));
+    padding: 0.2rem 0.45rem;
+    border-radius: var(--radius-xs);
+    line-height: 1.25;
+    white-space: normal;
+    background: color-mix(in oklab, var(--bg-primary) 88%, transparent);
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: opacity var(--dur-fast) ease;
+    pointer-events: none;
+  }
+
+  .projects__index-link:hover .projects__index-name,
+  .projects__index-link:focus-visible .projects__index-name,
+  .projects__index-link[aria-current='true'] .projects__index-name {
+    opacity: 1;
+  }
+
+  /* The one pointed at is the one being asked about */
+  .projects__index ol:hover [aria-current='true']:not(:hover) .projects__index-name {
+    opacity: 0;
   }
 }
 
@@ -150,16 +268,26 @@
     font-family: var(--font-mono);
     font-size: var(--fs-tiny);
     letter-spacing: 0.1em;
-    color: var(--text-muted);
+    color: var(--ink);
   }
 
   &__rule {
     flex: 0 0 2.25rem;
     height: 1px;
-    background: var(--gradient-brand);
+    background: var(--border-strong);
   }
 
-  &__live {
+  &__meta > span:not(.proj-hud__no, .proj-hud__rule) {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--ink);
+  }
+
+  &__meta > span.proj-hud__live:not(.proj-hud__no) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: 0.4rem;
     color: var(--status-ok);
   }
 
@@ -168,7 +296,6 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 0 8px currentColor;
     animation: proj-pulse 2s ease-in-out infinite;
   }
 
@@ -188,24 +315,54 @@
     grid-area: tech;
     justify-content: flex-end;
     justify-self: end;
-    gap: 0.4rem;
-    max-width: 26rem;
+    gap: 0.45rem 1.15rem;
+    max-width: 27rem;
     margin: 0;
-    padding: 0.3rem 0 0;
+    padding: 0.45rem 0 0;
     list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--ink);
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      white-space: nowrap;
+    }
   }
 
   &__more {
-    color: var(--text-secondary);
+    color: var(--ink);
   }
 
   /* The 3D screen shows through this cell; the shot inside is for the world being off */
   &__screen {
+    position: relative;
     grid-area: screen;
-    align-self: center;
+    align-self: stretch;
     justify-self: center;
     width: 100%;
     max-width: 56vw;
+  }
+
+  /* On the housing's lower edge: --at-x / --at-y come from the world (ScreenSwitch) */
+  &__switch {
+    position: absolute;
+    top: var(--at-y, 100%);
+    left: var(--at-x, 50%);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, calc(-50% + 0.6rem));
+    transition:
+      opacity 0.3s var(--ease-out),
+      transform 0.45s var(--ease-out);
+
+    &[data-on] {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, calc(-50% + 0.35rem));
+    }
   }
 
   &__shot {
@@ -219,7 +376,7 @@
     margin: 0;
     font-size: var(--fs-body-sm);
     line-height: 1.6;
-    color: var(--text-secondary);
+    color: var(--ink);
   }
 
   /* Starts at the right column and keeps clear of the corner: the floating
@@ -240,8 +397,12 @@
     gap: 0.4rem;
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    color: var(--accent-secondary);
+    color: var(--text-primary);
     text-underline-offset: 4px;
+
+    svg {
+      color: var(--accent-secondary);
+    }
 
     &:hover,
     &:focus-visible {
@@ -265,25 +426,116 @@
     --step: 45vh;
   }
 
+  /* The page head's copy lies over the lower half of the yard here */
+  .projects::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    z-index: -1;
+    width: 100vw;
+    height: 110svh;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      transparent calc(84px + clamp(176px, 32svh, 320px) - 2rem),
+      color-mix(in oklab, var(--bg-primary) 78%, transparent)
+        calc(84px + clamp(176px, 32svh, 320px) + 3rem),
+      color-mix(in oklab, var(--bg-primary) 78%, transparent) 88%,
+      transparent
+    );
+    transition: opacity 0.4s var(--ease-out);
+  }
+
+  /* By then the first screen is coming up into it */
+  html[data-ride] .projects::before {
+    opacity: 0;
+  }
+
   .projects__stage {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
     align-items: end;
     padding-bottom: 4.75rem;
   }
 
+  /* The screen sits in the slot under the header (slotTop / slotHeight in
+     stations.ts); the shade starts below it, behind the copy */
+  .projects__stage::before {
+    --slot: calc(84px + clamp(176px, 32svh, 320px) + 14px);
+
+    background: linear-gradient(
+      180deg,
+      transparent var(--slot),
+      color-mix(in oklab, var(--bg-primary) var(--shade-2), transparent) calc(var(--slot) + 3.5rem),
+      color-mix(in oklab, var(--bg-primary) var(--shade-1), transparent) 100%
+    );
+  }
+
+  /* The rail lies along the bottom and slides sideways, the current project named on it */
   .projects__index {
+    position: relative;
+    top: auto;
+    left: auto;
     order: 2;
+    min-width: 0;
+    transform: none;
   }
 
   .projects__index ol {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.1rem 0.5rem;
+    gap: 0.15rem;
+    /* Short of the floating buttons in the corner */
+    margin: 0 3.25rem 0 -0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
-  .projects__index-link {
-    padding: 0.2rem 0 0.2rem 0.75rem;
+  .projects__index li {
+    flex: none;
+  }
+
+  .projects__index-link,
+  .projects__index-link[aria-current='true'] {
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    justify-content: center;
+
+    &::before {
+      top: auto;
+      right: 0.6rem;
+      bottom: 0.55rem;
+      left: 0.6rem;
+      width: auto;
+      opacity: 0;
+    }
+  }
+
+  .projects__index-link[aria-current='true']::before {
+    opacity: 1;
+  }
+
+  .projects__index-name {
+    display: none;
+  }
+
+  .projects__index-link[aria-current='true'] .projects__index-name {
+    position: static;
+    display: block;
+    max-width: none;
+    padding: 0;
+    white-space: nowrap;
+    background: none;
+    transform: none;
   }
 
   .proj-hud {
@@ -298,6 +550,10 @@
     gap: 0.6rem;
     height: auto;
     max-height: 100%;
+  }
+
+  .proj-hud__tech {
+    padding-top: 0;
   }
 
   .proj-hud__tech,
@@ -332,11 +588,23 @@
     display: inline;
   }
 
+  .projects__stage::before {
+    display: none;
+  }
+
   .proj-hud__screen {
     container-type: size;
     display: grid;
     place-items: center;
     align-self: stretch;
+  }
+
+  /* On the lower edge of the flat shot, which is centred in the cell */
+  .proj-hud__switch {
+    top: calc(50% + min(100cqw, 160cqh) * 0.3125);
+    left: 50%;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .proj-hud__shot {
@@ -383,4 +651,9 @@
   50% {
     transform: translateY(3px);
   }
+}
+
+/* A screen is in front: the page's edge wash would lie over it */
+html[data-ride] .world__veil {
+  opacity: 0;
 }

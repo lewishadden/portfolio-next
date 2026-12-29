@@ -246,6 +246,8 @@ export interface Project {
     fullPage?: boolean;
   }[];
   url: string;
+  /** The site allows being shown in a frame, so visitors can use it here (LiveSite) */
+  embed?: boolean;
   technologies: Technology[];
 }
 

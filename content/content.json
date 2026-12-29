@@ -648,6 +648,7 @@
           }
         ],
         "url": "https://drive-king.co.uk",
+        "embed": true,
         "technologies": [
           {
             "class": "devicon:nextjs",
@@ -784,6 +785,7 @@
           }
         ],
         "url": "https://smileypets.co.uk",
+        "embed": true,
         "technologies": [
           {
             "class": "devicon:nextjs",
@@ -877,6 +879,7 @@
           }
         ],
         "url": "https://sip-happens.co.uk",
+        "embed": true,
         "technologies": [
           {
             "class": "devicon:nextjs",
