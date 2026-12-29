@@ -11,6 +11,7 @@ import {
   Quaternion,
   RepeatWrapping,
   RingGeometry,
+  Sphere,
   SphereGeometry,
   SRGBColorSpace,
   Texture,
@@ -18,7 +19,7 @@ import {
 } from 'three';
 
 import { sunDirection } from '../sky';
-import { useLite } from '../stationHooks';
+import { solidBodies, useLite } from '../stationHooks';
 import { baseFov, isWideViewport, stationCamera } from '../stations';
 import { queueUpload, useWarmupTask } from '../warmup';
 import { worldMode } from '../worldMode';
@@ -195,6 +196,12 @@ export function GasGiant({
     place(group, materials, size.width, size.height);
     if (giantRef) giantRef.current = { group, materials };
     invalidate();
+    group.updateWorldMatrix(true, false);
+    const body = new Sphere(group.getWorldPosition(new Vector3()), group.scale.x * 1.06);
+    solidBodies.add(body);
+    return () => {
+      solidBodies.delete(body);
+    };
   }, [materials, size.width, size.height, giantRef, invalidate]);
 
   useEffect(() => {

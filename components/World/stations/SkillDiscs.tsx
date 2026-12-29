@@ -59,14 +59,15 @@ interface Disc {
 
 interface Swarm {
   discs: Disc[];
-  /** Per lane: how far round it has turned, how far a guided turn has to go, discs in it */
+  /** Per lane: how far round it has turned, and the discs in it */
   turn: number[];
-  toGo: number[];
   counts: number[];
-  /** Per disc, eased */
+  /** Per disc, eased: how swollen, and how far out of its lane it has come (0..1) */
   size: number[];
-  /** The skill the lanes last turned for */
-  guided: string;
+  out: number[];
+  /** The skill named on the page last, and how far up the frame it was pointed at */
+  named: string;
+  beside: number;
 }
 
 /** The most skills take the longest lane: each category to a gap, by size */
@@ -86,10 +87,11 @@ function buildSwarm(skills: SkillIcon[], categories: string[]) {
   const swarm: Swarm = {
     discs,
     turn: lanes.map((_, k) => 0.6 + k * 1.9),
-    toGo: lanes.map(() => 0),
     counts,
     size: discs.map(() => 1),
-    guided: '',
+    out: discs.map(() => 0),
+    named: '',
+    beside: 0,
   };
   return { swarm, laneOf };
 }
@@ -142,7 +144,7 @@ async function drawAtlas(collections: IconifyJSON[], discs: Disc[], cell: number
     const x = (i % columns) * cell;
     const y = Math.floor(i / columns) * cell;
     if (image) {
-      const size = cell * (wordmarks[discs[i].skill.icon] ?? 0.6);
+      const size = cell * (wordmarks[discs[i].skill.icon] ?? 0.65);
       const pad = (cell - size) / 2;
       ctx.drawImage(image, x + pad, y + pad, size, size);
       return;
@@ -348,20 +350,11 @@ const facing = new Vector3();
 const side = new Vector3();
 const above = new Vector3();
 const cameraUp = new Vector3();
-const nudge = new Vector3();
+const bend = new Vector3();
+const presented = new Vector3();
 const matrix = new Matrix4();
 const scaled = new Vector3();
 const turnedBack = new Quaternion();
-
-/** Whether the giant's bulk is between the eye and a point (planet radii, its own space) */
-function hiddenByGiant(eye: Vector3, point: Vector3) {
-  nudge.subVectors(point, eye);
-  const length = nudge.length();
-  nudge.divideScalar(length);
-  const along = -eye.dot(nudge);
-  if (along <= 0 || along >= length) return false;
-  return eye.lengthSq() - along * along < 1;
-}
 
 /**
  * How visible a disc should be where it is on screen: faded right down
@@ -381,39 +374,26 @@ function clearOfCopy(ndc: Vector3, wide: boolean) {
   return column * MathUtils.lerp(0.06, 1, MathUtils.smoothstep(Math.hypot(dx, dy), 0, 0.08));
 }
 
-const shortest = (angle: number) =>
-  MathUtils.euclideanModulo(angle + Math.PI, Math.PI * 2) - Math.PI;
-
 /**
- * Where on a lane a skill named on the page should come to: in open space
- * on the page's right (over the station on phones), in front of the giant,
- * and no further round than it needs to go
+ * Where the skill named on the page is held up to be seen: beside the list,
+ * level with its row, well in front of the giant
  */
-function showAngle(
-  group: Group,
-  eye: Vector3,
-  camera: Camera,
-  radius: number,
-  height: number,
-  from: number,
-  wide: boolean
-) {
-  let best = from;
-  let least = Infinity;
-  for (let i = 0; i < 72; i++) {
-    const angle = from + (i / 72) * Math.PI * 2;
-    spot.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-    if (hiddenByGiant(eye, spot)) continue;
-    group.localToWorld(world.copy(spot)).project(camera);
-    if (world.z > 1 || Math.abs(world.x) > 0.94 || Math.abs(world.y) > 0.82) continue;
-    const away = Math.hypot(world.x - (wide ? 0.62 : 0.1), (world.y - (wide ? -0.05 : 0.45)) * 0.7);
-    const cost = away + Math.abs(shortest(angle - from)) * 0.08;
-    if (cost < least) {
-      least = cost;
-      best = angle;
-    }
-  }
-  return best;
+function showSpot(group: Group, camera: Camera, beside: number, out: Vector3) {
+  out.set(0.5, beside, 0.5).unproject(camera).sub(camera.position).normalize();
+  out.multiplyScalar(group.scale.x * 1.75).add(camera.position);
+  return group.worldToLocal(out);
+}
+
+/** From a lane to the viewing spot by way of open space: over the giant, never through it */
+function swoop(from: Vector3, to: Vector3, x: number) {
+  bend.addVectors(from, to).multiplyScalar(0.5);
+  bend.y += 0.5;
+  if (bend.length() < 1.75) bend.setLength(1.75);
+  const y = 1 - x;
+  from
+    .multiplyScalar(y * y)
+    .addScaledVector(bend, 2 * x * y)
+    .addScaledVector(to, x * x);
 }
 
 interface Step {
@@ -436,8 +416,8 @@ interface Step {
 
 /**
  * Carries the discs round. They answer the page as well as the pointer: the
- * skill a row is hovered or focused for (worldStore.skillHover) comes round
- * into view and swells, and while a category is being read
+ * skill a row is hovered or focused for (worldStore.skillHover) leaves its
+ * lane to be seen beside the row, and while a category is being read
  * (worldStore.skillCategory) its lane lights up and the others fall quiet.
  */
 function stepSwarm(step: Step) {
@@ -459,21 +439,17 @@ function stepSwarm(step: Step) {
   const chosen = named ? swarm.discs.findIndex((disc) => disc.skill.name === named) : -1;
   const chosenLane = chosen >= 0 ? swarm.discs[chosen].lane : -1;
 
-  // Bring the skill named on the page round to where it can be seen
-  if (worldStore.skillHover !== swarm.guided) {
-    swarm.guided = worldStore.skillHover;
-    if (swarm.guided && !pointed && chosen >= 0) {
-      const now = swarm.discs[chosen].at + swarm.turn[chosenLane];
-      const to = showAngle(group, eye, camera, lanes[chosenLane], height, now, step.wide);
-      swarm.toGo[chosenLane] = shortest(to - now);
-    }
+  if (worldStore.skillHover !== swarm.named) {
+    swarm.named = worldStore.skillHover;
+    if (swarm.named) swarm.beside = MathUtils.clamp(worldStore.pointerY, -0.5, 0.55);
   }
+  // Pointed at in the world, a disc only swells where it is
+  const shown = step.wide && !pointed ? chosen : -1;
+  showSpot(group, camera, swarm.beside, presented);
+
   for (let k = 0; k < lanes.length; k++) {
-    const move = still ? swarm.toGo[k] : swarm.toGo[k] * (1 - Math.exp(-2.8 * dt));
-    swarm.toGo[k] -= move;
-    // Kepler's way: the inner lanes go round faster. A lane holds still to be read or clicked
-    const drift = still || k === chosenLane ? 0 : 0.034 / lanes[k] ** 1.5;
-    swarm.turn[k] += move - drift * dt;
+    // Kepler's way: the inner lanes go round faster. A lane holds still to be clicked
+    if (!still && k !== chosenLane) swarm.turn[k] -= (0.034 / lanes[k] ** 1.5) * dt;
     const line = lines[k];
     if (line) {
       const { uOpacity } = (line.material as ShaderMaterial).uniforms;
@@ -508,6 +484,9 @@ function stepSwarm(step: Step) {
       height * (forward ? 1.5 : 1) + (still ? 0 : Math.sin(t * 0.5 + i * 2.4) * radius * 0.08),
       Math.sin(angle) * reach
     );
+    swarm.out[i] = ease(swarm.out[i], i === shown ? 1 : 0, i === shown ? 4 : 3);
+    const out = MathUtils.smoothstep(swarm.out[i], 0, 1);
+    if (out > 0.001) swoop(spot, presented, out);
     // Half turned to us and half to the sun, rocking a little, so each glints in its own time
     toCamera.subVectors(eye, spot).normalize();
     facing
@@ -526,8 +505,8 @@ function stepSwarm(step: Step) {
     mesh.setMatrixAt(i, matrix);
 
     group.localToWorld(world.copy(spot)).project(camera);
-    show.setX(i, ease(show.getX(i), clearOfCopy(world, step.wide), 8));
-    const quiet = readingLane >= 0 && readingLane !== disc.lane && !forward;
+    show.setX(i, ease(show.getX(i), Math.max(clearOfCopy(world, step.wide), out), 8));
+    const quiet = readingLane >= 0 && readingLane !== disc.lane && !forward && out < 0.1;
     lit.setX(i, ease(lit.getX(i), forward ? 1.35 : quiet ? 0.42 : 1, 6));
   });
   mesh.instanceMatrix.needsUpdate = true;
