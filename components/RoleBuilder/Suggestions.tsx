@@ -46,7 +46,7 @@ export function Suggestions({
                 className="role-builder__text-button"
                 onClick={() => !added && !full && onAdd(id)}
                 aria-disabled={added || full}
-                aria-label={added ? `${name} is in the list` : `Add ${name}`}
+                aria-label={added ? `Added: ${name}` : `Add ${name}`}
               >
                 {added ? 'Added' : 'Add'}
               </button>

@@ -55,8 +55,9 @@ const overrides = {
   gate: { hd: { triangles: 110_000 }, sd: { triangles: 30_000 } },
   asteroid: {
     hd: { triangles: 6_000, size: 1024, error: 0.02 },
-    // Hundreds of them, a few pixels each: any shape will do
-    sd: { triangles: 1_200, size: 512, error: 1 },
+    // Hundreds of them, a few pixels each: any shape will do. The scan's texture is in so
+    // many islands that nothing collapses unless their seams may close
+    sd: { triangles: 1_200, size: 512, error: 1, permissive: true },
   },
 };
 
@@ -73,6 +74,12 @@ const imageDecoder = async (buffer) => {
 
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
+
+/** The simplifier, allowed to collapse across texture seams */
+const permissiveSimplifier = Object.assign(Object.create(MeshoptSimplifier), {
+  simplify: (indices, positions, stride, count, error, flags = []) =>
+    MeshoptSimplifier.simplify(indices, positions, stride, count, error, [...flags, 'Permissive']),
+});
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
@@ -93,7 +100,10 @@ const names = readdirSync(rawDir)
 
 for (const name of names) {
   for (const level of Object.keys(defaults)) {
-    const { triangles, size, error } = { ...defaults[level], ...overrides[name]?.[level] };
+    const { triangles, size, error, permissive } = {
+      ...defaults[level],
+      ...overrides[name]?.[level],
+    };
     const input = path.join(rawDir, `${name}.glb`);
     const output = path.join(outDir, level, `${name}.glb`);
     if (!existsSync(path.dirname(output))) mkdirSync(path.dirname(output), { recursive: true });
@@ -104,7 +114,7 @@ for (const name of names) {
       dedup(),
       weld(),
       simplify({
-        simplifier: MeshoptSimplifier,
+        simplifier: permissive ? permissiveSimplifier : MeshoptSimplifier,
         ratio: Math.min(1, triangles / before),
         error,
       }),

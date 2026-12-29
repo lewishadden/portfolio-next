@@ -69,9 +69,17 @@ export function listEdge(width: number) {
   return (left + Math.min(752, width * 0.58)) / width;
 }
 
-/** How far into the list the page has scrolled, 0 beside the heading and 1 once it is up */
-export const readingShare = () =>
-  worldMode.get().mode === 'page' ? MathUtils.smoothstep(worldStore.screens, 0.12, 0.7) : 0;
+/**
+ * How far into the list the page has scrolled, 0 beside the heading and 1
+ * once it is up. Stacked layouts run the heading itself over the giant, so
+ * there it counts from the first touch
+ */
+export function readingShare(wide: boolean) {
+  if (worldMode.get().mode !== 'page') return 0;
+  return wide
+    ? MathUtils.smoothstep(worldStore.screens, 0.12, 0.7)
+    : MathUtils.smoothstep(worldStore.screens, 0.02, 0.2);
+}
 
 /**
  * Where it hangs, as the page's camera first sees it. `x`, `y` and `radius`
@@ -140,7 +148,7 @@ const centre = new Vector3();
  */
 function setLens(gl: WebGLRenderer, wide: boolean, width: number) {
   gl.getDrawingBufferSize(lens.uFrame.value);
-  const reading = readingShare();
+  const reading = readingShare(wide);
   const edge = listEdge(width);
   if (wide) {
     lens.uFilter.value.set(

@@ -331,7 +331,7 @@ export function CommandPalette({ data }: { data: PaletteData }) {
         group: 'World',
         label: 'X-ray the scene',
         icon: 'ph:compass-tool-bold',
-        hint: 'X',
+        hint: '⌥⇧X',
         keywords: 'blueprint wireframe how it works made drawing',
         run: () => {
           close();

@@ -93,7 +93,6 @@ const Channel = ({ info }: { info: ContactInfo }) => {
 
 export const Contact = ({ contact }: { contact: ContactProps }) => {
   const {
-    label,
     tagline,
     contactInfo,
     sendAgain,
@@ -147,8 +146,6 @@ export const Contact = ({ contact }: { contact: ContactProps }) => {
     >
       <PageHead
         id="contact-heading"
-        index="05"
-        label={label}
         title="Let’s"
         accent="connect"
         illustration={illustrations.earth}

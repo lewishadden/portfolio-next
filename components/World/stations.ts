@@ -14,7 +14,7 @@ const beaconHeights: Partial<Record<StationKey, number>> = { experience: 8, skil
 export const beaconHeight = (key: StationKey) => beaconHeights[key] ?? 3.6;
 
 /** The projects helix: screens on a spiral down the station's spine */
-export const helix = { radius: 5.4, turn: 0.78, rise: 1.05, top: 2.4, screens: 15 } as const;
+export const helix = { radius: 5.4, turn: 0.78, rise: 1.05, top: 2.4, screens: 16 } as const;
 export const helixScreenY = (i: number) => helix.top - i * helix.rise;
 /** A project page sits the screen beside its copy, this much further back than the ride */
 const asideDistance = 2.2;

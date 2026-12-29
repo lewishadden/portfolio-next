@@ -187,16 +187,9 @@
   }
 }
 
-/* The sector map would sit on the caption: it has the opposite corner */
+/* It says where it is itself: the sector map would only be one more thing to look at */
 html[data-world-mode='tour']:has(.role-tour) .nav-radar {
-  right: var(--gutter);
-  bottom: 28px;
-  left: auto;
-  top: auto;
-
-  @media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
-    visibility: hidden;
-  }
+  display: none;
 }
 
 /* Nothing counts down unless it is asked to: a bar that jumps to its end says nothing */

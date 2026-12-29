@@ -18,7 +18,7 @@ for (const path of [...routes, '/projects/drive-king']) {
 
     // While it has the frame, the margin's own controls step aside
     await closing.getByRole('link', { name: 'LinkedIn' }).scrollIntoViewIfNeeded();
-    await expect(page.locator('html')).toHaveAttribute('data-closing', '');
+    await expect(page.locator('html')).toHaveAttribute('data-closing', 'full');
     await expect(page.getByRole('button', { name: /^Back to top \(/ })).toBeHidden();
     await expect(
       closing.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link')

@@ -33,3 +33,11 @@
     margin-top: 0.75rem;
   }
 }
+
+/* Narrow screens: under the derelict, which has the top of the frame */
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .lost {
+    align-items: flex-end;
+    padding-bottom: 3rem;
+  }
+}

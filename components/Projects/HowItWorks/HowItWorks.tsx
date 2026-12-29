@@ -13,12 +13,12 @@ const chapters = [
   {
     title: 'A sky for every page',
     text: 'Each page sits under its own painted sky, and the same picture lights everything in front of it, so gold foil on one page reflects amber dust and on the next reflects blue. Skies dissolve into each other while the camera flies.',
-    fact: 'Seven skies, most of them under 200 KB each.',
+    fact: 'Eight skies, counting the light theme’s dawn, most of them under 200 KB each.',
   },
   {
     title: 'An astronaut that acts',
     text: 'There is one astronaut on the whole site: 110,000 triangles on a 28-bone skeleton. No animation files. Each pose is written down as where the limbs point, solved into bone rotations when the model loads, and blended with breath, drift and bursts of typing.',
-    fact: 'Typing, waving, spacewalking and lost in space are six poses and a page of maths.',
+    fact: 'Typing, waving, spacewalking and lost in space are five poses and a page of maths.',
   },
   {
     title: 'A camera, not a slideshow',

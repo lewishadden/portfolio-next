@@ -19,19 +19,14 @@ export const metadata: Metadata = pageMetadata({ path: '/skills', title, descrip
 
 export default async function SkillsPage() {
   const pageData: ResumeData = await getPageContent();
-  const { label, categories } = pageData.skills;
+  const { categories } = pageData.skills;
   // Worked out here from the projects and roles, so the page never sees `level`
   const evidence = allSkillEvidence(pageData);
 
   return (
     <>
       <PageJsonLd path="/skills" name="Skills" description={description} />
-      <Skills
-        label={label}
-        categories={categories}
-        evidence={evidence}
-        span={evidenceSpan(evidence)}
-      />
+      <Skills categories={categories} evidence={evidence} span={evidenceSpan(evidence)} />
     </>
   );
 }

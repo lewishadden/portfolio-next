@@ -28,7 +28,7 @@ export const PageNotFound = ({ title, description, cta }: PageNotFoundProps) => 
 
   return (
     <section className="page lost" aria-labelledby="lost-heading">
-      <StationFallback src={illustrations.astronaut} />
+      <StationFallback src={illustrations.spacewalk} />
       <div className="lost__inner">
         <StationReadout />
         <h1 id="lost-heading" className="page-title">

@@ -1,9 +1,9 @@
 import { openDirect } from './direct';
-import { createKey, readPeerMessage } from './protocol';
+import { codeLife, createKey, readPeerMessage } from './protocol';
 import { findLive, forgetLive, openWire } from './socket';
 
 import type { Direct } from './direct';
-import type { LinkSide, PeerMessage, ServerMessage } from './protocol';
+import type { ClientMessage, LinkSide, PeerMessage, ServerMessage } from './protocol';
 import type { Wire } from './socket';
 
 /* ------------------------------------------------------------------
@@ -20,9 +20,11 @@ import type { Wire } from './socket';
    desktop makes a key and hands it to the phone, and that is where they
    meet again, for up to a minute and a half, without a new code.
 
-   On Vercel the two may land on different servers, which can't see each
-   other. The phone then hears that nobody is waiting, and tries again on a
-   new connection a few times before it says so.
+   Vercel may put the two on different servers, which can't see each other,
+   and each new connection lands on any of those in use. So the desktop keeps
+   posting its code (or the key) on new connections while it waits, which
+   covers them within seconds; the phone, told that nobody is waiting, tries
+   again on a new connection a few times before it says so.
    ------------------------------------------------------------------ */
 
 export type LinkStatus =
@@ -74,9 +76,12 @@ const silence = 3_500;
 /** How long they look for each other again (ms) */
 const reunion = 90_000;
 /** Phone: waits between tries with a code nobody is under, on this server at least (ms) */
-const codeTries = [400, 900, 1_600, 2_500, 4_000];
+const codeTries = [300, 500, 800, 1_200, 1_800, 2_500, 3_000, 3_000];
 /** Waits between tries while looking for each other again (ms) */
 const meetAgain = [500, 1_000, 2_000, 3_000];
+/** Desktop: waits between posting the same thing on another connection (ms), and how many it keeps */
+const postAgain = [700, 1_500, 3_000, 5_000, 10_000];
+const maxPosts = 4;
 /** Codes shown one after another before the desktop stops asking */
 const maxCodes = 5;
 /** The server is let go of once the direct way has held this long (ms) */
@@ -93,8 +98,8 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
   };
 
   let wire: Wire | null = null;
-  /** Taking over from `wire`, which is about to run out */
-  let next: Wire | null = null;
+  /** Connections not paired yet, oldest first: a desktop's posts, or the phone's one try */
+  let posts: Wire[] = [];
   let direct: Direct | null = null;
   let key = '';
   let codes = 0;
@@ -104,22 +109,29 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
   let watch = 0;
   let timer = 0;
   let settling = 0;
+  /** When the code showing is due to be replaced */
+  let fresh = 0;
   /** Goes up whenever whatever was under way is off */
   let run = 0;
 
   const now = () => performance.now();
 
+  function dropPosts() {
+    window.clearTimeout(timer);
+    posts.forEach((post) => post.close());
+    posts = [];
+  }
+
   function dropWires() {
+    dropPosts();
     wire?.close();
-    next?.close();
     wire = null;
-    next = null;
   }
 
   function stop() {
     run += 1;
-    window.clearTimeout(timer);
     window.clearTimeout(settling);
+    window.clearTimeout(fresh);
     window.clearInterval(watch);
     direct?.close();
     direct = null;
@@ -149,7 +161,10 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
   function paired(opened: Wire) {
     const before = wire;
     wire = opened;
-    if (next === opened) next = null;
+    // It has been met: whatever else was posted comes down
+    posts = posts.filter((post) => post !== opened);
+    dropPosts();
+    run += 1;
     before?.close();
     heard = now();
     lostAt = 0;
@@ -160,7 +175,6 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
     const already = direct?.isOpen() ?? false;
     set({ status: 'linked', code: '', reason: '', route: already ? 'direct' : 'site' });
     if (side === 'host') {
-      key ||= createKey();
       send({ t: 'key', key });
       if (!already) goDirect();
     }
@@ -204,73 +218,80 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
     stop();
     lostAt = now();
     set({ status: 'lost', route: '' });
-    void meet(0);
+    if (side === 'host') post(0);
+    else meet(0);
   }
 
-  /** Opens a connection to be paired on, as `next`; `again` is called when it comes to nothing */
-  async function reach(code: string, again: (nobody: boolean) => void) {
+  /**
+   * Opens a connection to be paired on, saying `first`. `onOver` is called if
+   * it comes to nothing: `nobody` when the server had nobody under that name.
+   */
+  async function reach(first: ClientMessage, onOver: (nobody: boolean) => void) {
     const mine = run;
     const place = await findLive();
     if (mine !== run) return;
     if (!place) {
-      again(false);
+      onOver(false);
       return;
     }
     if (place.phoneOrigin) set({ phoneOrigin: place.phoneOrigin });
     let settled = false;
-    const fail = (nobody: boolean) => {
+    const over = (nobody: boolean) => {
       if (settled) return;
       settled = true;
-      if (next === opened) next = null;
+      posts = posts.filter((post) => post !== opened);
       opened.close();
-      again(nobody);
+      onOver(nobody);
     };
     const opened: Wire = openWire(
       place.socket,
       side,
-      side === 'host' ? { t: 'host', key } : { t: 'join', code, key: code ? '' : key },
+      first,
       (message) => {
-        if (message.t === 'paired') {
-          settled = true;
-          paired(opened);
-        } else if (message.t === 'nobody') fail(true);
-        else if (message.t === 'full') fail(false);
-        else if (opened === next || opened === wire) heed(opened, message);
+        if (opened === wire || posts.includes(opened)) heed(opened, message, over);
       },
       () => {
-        if (opened === wire) dropped();
-        else {
+        if (opened === wire) {
+          wire = null;
+          dropped();
+        } else {
           forgetLive();
-          fail(false);
+          over(false);
         }
       }
     );
-    next = opened;
+    posts.push(opened);
+    // The oldest has been up longest without being met: most likely nobody lands there any more
+    if (posts.length > maxPosts) posts.shift()?.close();
   }
 
-  /** The connection carrying the link closed, or its other end did */
+  /** The connection carrying the link has gone, or its other end has */
   function dropped() {
-    wire = null;
-    // Another is on its way to take over, or the direct way doesn't need it
-    if (next || direct?.isOpen()) return;
+    // Others are up to take over from it, or the direct way doesn't need it
+    if (posts.length || direct?.isOpen()) return;
     lose();
   }
 
-  function heed(opened: Wire, message: ServerMessage) {
+  function heed(opened: Wire, message: ServerMessage, over: (nobody: boolean) => void) {
     switch (message.t) {
+      case 'paired':
+        paired(opened);
+        break;
+      case 'nobody':
+      case 'full':
+        over(message.t === 'nobody');
+        break;
       case 'code':
-        if (message.code) set({ status: 'waiting', code: message.code });
+        if (message.code && message.code !== state.code) showCode(message.code);
         break;
       case 'expired':
-        // The next code; meeting again under a key just waits on
-        if (!key && ++codes >= maxCodes) finish('unused');
-        else opened.send({ t: 'host', key });
+        over(false);
         break;
       case 'left':
-        if (opened === wire) {
-          opened.close();
-          dropped();
-        }
+        if (opened !== wire) break;
+        wire = null;
+        opened.close();
+        dropped();
         break;
       case 'signal':
         if (message.d.type === 'offer') goDirect(message.d);
@@ -280,48 +301,71 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
         receive(message.m);
         break;
       case 'renew':
-        // Showing a code: start over with a new one. Linked: meet on a new connection first
-        if (opened === next) {
-          next = null;
-          opened.close();
-          void introduce();
-        } else if (!direct?.isOpen()) void meet(0);
+        // Carrying the link: meet on new connections while this one still does. A post is just let go
+        if (opened !== wire) over(false);
+        else if (!direct?.isOpen()) {
+          if (side === 'host') post(0);
+          else meet(0);
+        }
         break;
     }
   }
 
-  /** Meets the other device under the key, on a new connection: after losing it, or before we would */
-  async function meet(tries: number) {
-    if (next) return;
-    await reach('', () => {
-      // Still linked: the old connection serves until it ends, which counts as losing each other
-      if (state.status === 'linked' && tries > 4) return;
-      if (state.status === 'lost' && now() - lostAt > reunion) {
-        finish('lost');
-        return;
-      }
-      timer = window.setTimeout(() => void meet(tries + 1), pick(meetAgain, tries));
+  /** Desktop: posts the code it shows, or else the key, on another connection, and again after a while */
+  function post(tries: number) {
+    const { status, code } = state;
+    if (status === 'lost' && now() - lostAt > reunion) {
+      finish('lost');
+      return;
+    }
+    void reach(status === 'waiting' ? { t: 'host', key, code } : { t: 'meet', key }, () => {});
+    timer = window.setTimeout(() => post(tries + 1), pick(postAgain, tries));
+  }
+
+  /** Desktop: a code to show. A new one every couple of minutes, until enough have gone unused */
+  function introduce() {
+    dropPosts();
+    if (codes >= maxCodes) {
+      finish('unused');
+      return;
+    }
+    codes += 1;
+    run += 1;
+    const before = state.code;
+    void reach({ t: 'host', key, code: '' }, () => {
+      // It did its job, and has ended since: others have been posted
+      if (state.code !== before) return;
+      if (state.status === 'opening' && codes >= 3) finish('unavailable');
+      else timer = window.setTimeout(introduce, 1_500);
     });
   }
 
-  /** Desktop: asks for a code to show */
-  async function introduce() {
-    await reach('', () => {
-      if (++codes >= maxCodes) finish('unavailable');
-      else timer = window.setTimeout(() => void introduce(), 1_500);
+  function showCode(code: string) {
+    window.clearTimeout(fresh);
+    fresh = window.setTimeout(() => {
+      if (state.status === 'waiting') introduce();
+    }, codeLife - 2_000);
+    set({ status: 'waiting', code });
+    timer = window.setTimeout(() => post(1), postAgain[0]);
+  }
+
+  /** Phone: looks for the desktop under the key, after losing it, or before it would */
+  function meet(tries: number) {
+    if (state.status === 'lost' && now() - lostAt > reunion) {
+      finish('lost');
+      return;
+    }
+    void reach({ t: 'join', code: '', key }, () => {
+      timer = window.setTimeout(() => meet(tries + 1), pick(meetAgain, tries));
     });
   }
 
   /** Phone: says the code, a few times over if nobody seems to be there */
-  async function say(code: string, tries: number, everNobody: boolean) {
-    await reach(code, (nobody) => {
-      if (tries >= codeTries.length) finish(nobody || everNobody ? 'nobody' : 'unavailable');
-      else {
-        timer = window.setTimeout(
-          () => void say(code, tries + 1, nobody || everNobody),
-          codeTries[tries]
-        );
-      }
+  function say(code: string, tries: number, everNobody: boolean) {
+    void reach({ t: 'join', code, key: '' }, (nobody) => {
+      const none = nobody || everNobody;
+      if (tries >= codeTries.length) finish(none ? 'nobody' : 'unavailable');
+      else timer = window.setTimeout(() => say(code, tries + 1, none), codeTries[tries]);
     });
   }
 
@@ -339,8 +383,10 @@ export function createLink(side: LinkSide, onMessage: (message: PeerMessage) => 
       key = '';
       codes = 0;
       set({ ...idleLink, status: 'opening' });
-      if (side === 'host') void introduce();
-      else void say(code, 0, false);
+      if (side === 'host') {
+        key = createKey();
+        introduce();
+      } else say(code, 0, false);
     },
     send,
     /** Leaves, telling the other device not to wait */

@@ -224,8 +224,14 @@ export type ClientMessage =
   /** Join the sector. `key` is this visit's own random id; the server never passes it on */
   | { t: 'roam'; key: string }
   | { t: 'at'; p: Pose }
-  /** A desktop asks for a pairing code, or waits to be met again under a key */
-  | { t: 'host'; key: string }
+  /**
+   * A desktop shows a pairing code: a new one (`code` empty), or the one it is
+   * showing already, posted on another server too. `key` is its proof that the
+   * code is its own, and later where the two meet again
+   */
+  | { t: 'host'; key: string; code: string }
+  /** A desktop waits to be met again, under a key its phone has */
+  | { t: 'meet'; key: string }
   /** A phone with a code, or a key it was given */
   | { t: 'join'; code: string; key: string }
   | { t: 'signal'; d: Signal }
@@ -257,9 +263,13 @@ export function readClientMessage(raw: unknown, side: LinkSide | null): ClientMe
       const pose = readPose(data.p);
       return pose && { t: 'at', p: pose };
     }
-    case 'host':
-      if (data.key === '') return { t: 'host', key: '' };
-      return isKey(data.key) ? { t: 'host', key: data.key } : null;
+    case 'host': {
+      const code = readCode(data.code);
+      if (code !== data.code || !isKey(data.key)) return null;
+      return { t: 'host', key: data.key, code };
+    }
+    case 'meet':
+      return isKey(data.key) ? { t: 'meet', key: data.key } : null;
     case 'join': {
       const code = readCode(data.code);
       if (code && data.key === '') return { t: 'join', code, key: '' };
@@ -281,15 +291,16 @@ export function readClientMessage(raw: unknown, side: LinkSide | null): ClientMe
 
 /* ----------------- From the server ----------------- */
 
-export type ShipWire = [id: string, ...pose: Pose];
+/** `age`: how long before the message's `at` the ship was there (ms) */
+export type ShipWire = [id: string, age: number, ...pose: Pose];
 
 export type ServerMessage =
   /** In the sector */
   | { t: 'welcome' }
   /** Ships that moved since the last one, and any that left. `at`: the server's clock (ms) */
   | { t: 'ships'; at: number; s: ShipWire[]; gone: string[] }
-  /** The pairing code to show ('' when waiting under a key), good for `life` ms */
-  | { t: 'code'; code: string; life: number }
+  /** Waiting, under this pairing code ('' when under a key) */
+  | { t: 'code'; code: string }
   /** The code ran out unused */
   | { t: 'expired' }
   | { t: 'paired' }
@@ -332,17 +343,16 @@ export function readServerMessage(raw: unknown, side: LinkSide | null): ServerMe
       if (s.length > maxShips || gone.length > maxShips || !gone.every(isId)) return null;
       const ships: ShipWire[] = [];
       for (const ship of s as unknown[]) {
-        if (!Array.isArray(ship) || !isId(ship[0])) return null;
-        const pose = readPose(ship.slice(1));
+        if (!Array.isArray(ship) || !isId(ship[0]) || !isNumber(ship[1])) return null;
+        const pose = readPose(ship.slice(2));
         if (!pose) return null;
-        ships.push([ship[0], ...pose]);
+        ships.push([ship[0], clamp(ship[1], 0, 1e6), ...pose]);
       }
       return { t: 'ships', at, s: ships, gone };
     }
     case 'code': {
       const code = data.code === '' ? '' : readCode(data.code);
-      if (code !== data.code || !isNumber(data.life)) return null;
-      return { t: 'code', code, life: clamp(data.life, 0, codeLife) };
+      return code === data.code ? { t: 'code', code } : null;
     }
     case 'signal': {
       const signal = side && readSignal(data.d, side === 'host' ? 'phone' : 'host');

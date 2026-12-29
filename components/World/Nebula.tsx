@@ -164,6 +164,21 @@ export function loadPlate(gl: WebGLRenderer, url: string): Promise<Loaded> {
   });
 }
 
+/** Plates on show somewhere other than the sky */
+const held = new Set<string>();
+
+/**
+ * Keeps a plate while something else shows it (the home gate looks out on
+ * another station's sky, however many the visitor has been under since).
+ * Returns the release
+ */
+export function holdPlate(url: string) {
+  held.add(url);
+  return () => {
+    held.delete(url);
+  };
+}
+
 /** Lets go of plates not seen for a while, never one of `showing` */
 async function trim(showing: Texture[]) {
   if (loaded.size <= keep) return;
@@ -171,7 +186,7 @@ async function trim(showing: Texture[]) {
     [...loaded].map(async ([url, entry]) => ({ url, sky: await entry.catch(() => null) }))
   );
   entries
-    .filter((entry) => entry.sky && !showing.includes(entry.sky.map))
+    .filter(({ url, sky }) => sky && !held.has(url) && !showing.includes(sky.map))
     .sort((a, b) => a.sky!.used - b.sky!.used)
     .slice(0, Math.max(0, loaded.size - keep))
     .forEach(({ url, sky }) => {

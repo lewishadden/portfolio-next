@@ -195,12 +195,10 @@ const Category = ({
 };
 
 export const Skills = ({
-  label,
   categories,
   evidence,
   span,
 }: {
-  label: string;
   categories: SkillCategory[];
   /** Every skill with what used it, most first */
   evidence: SkillEvidence[];
@@ -217,8 +215,6 @@ export const Skills = ({
     <section id="skills" className="page skills" aria-labelledby="skills-heading">
       <PageHead
         id="skills-heading"
-        index="04"
-        label={label}
         title="Tech"
         accent="stack"
         illustration={illustrations.giant}

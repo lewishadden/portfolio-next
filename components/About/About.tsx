@@ -35,7 +35,7 @@ export const About = ({
         id="about-heading"
         title={title}
         accent="me"
-        illustration={illustrations.helmet}
+        illustration={illustrations.spacewalk}
         sub={`Senior full stack engineer in ${location}, shipping production software since 2018.`}
       />
 

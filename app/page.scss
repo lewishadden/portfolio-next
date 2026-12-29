@@ -42,8 +42,18 @@ body {
 .page-ghost__part,
 .footer {
   text-shadow:
-    0 0 0.3em color-mix(in srgb, var(--shade) 60%, transparent),
-    0 0 1.5em color-mix(in srgb, var(--shade) 70%, transparent);
+    0 0 0.25em color-mix(in srgb, var(--shade) 50%, transparent),
+    0 0 1.4em color-mix(in srgb, var(--shade) 70%, transparent);
+}
+
+/* The small line over a title is where copy meets the station itself on a
+   narrow screen: closer, and enough of it to read over painted metal */
+:is(.station-readout, .hero__role, .film__kicker) {
+  text-shadow:
+    0 0 0.2em var(--shade),
+    0 0 0.45em var(--shade),
+    0 0 0.9em var(--shade),
+    0 0 1.6em var(--shade);
 }
 
 .glass,
@@ -70,12 +80,6 @@ body {
   max-width: 44rem;
   margin-bottom: clamp(3rem, 8vh, 5.5rem);
 
-  &--center {
-    margin-inline: auto;
-    text-align: center;
-    justify-items: center;
-  }
-
   /* Leaves the right side of the header free for the 3D station on wide screens */
   &--stage {
     min-height: clamp(18rem, 44vh, 28rem);
@@ -101,21 +105,6 @@ body {
     display: block;
     height: clamp(11rem, 30svh, 18rem);
     margin-top: calc(-1 * clamp(1.5rem, 5vh, 3rem));
-  }
-}
-
-/* A small label over a heading. Sparingly: only where the heading needs it */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-medium);
-  color: var(--accent-station-text);
-
-  &__index,
-  &__line {
-    display: none;
   }
 }
 
