@@ -34,6 +34,12 @@ export default withBundleAnalyzer({
       { source: '/:path*', headers: securityHeaders({ development }) },
       { source: '/static/models/:path*', headers: cache },
       { source: '/static/basis/:path*', headers: cache },
+      { source: '/static/skies/:path*', headers: cache },
+      // Safari opens a model in Quick Look only when it is served as one
+      {
+        source: '/static/models/ar/:file.usdz',
+        headers: [{ key: 'Content-Type', value: 'model/vnd.usdz+zip' }],
+      },
       { source: '/static/images/illustrations/:path*', headers: cache },
       ...Object.entries(versions).map(([source, value]) => ({
         source,

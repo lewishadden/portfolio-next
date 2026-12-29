@@ -64,7 +64,7 @@ test('a page built last year starts cleanly in the new year', async ({ page }) =
 });
 
 test('every response carries the security headers', async ({ request }) => {
-  for (const path of ['/', '/projects/drive-king', '/api/geo', '/static/models/helmet.glb']) {
+  for (const path of ['/', '/projects/drive-king', '/api/geo', '/static/models/satellite.glb']) {
     const headers = (await request.get(path)).headers();
     expect(headers['x-content-type-options'], path).toBe('nosniff');
     expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
@@ -79,7 +79,7 @@ test('a 3D asset is kept for good only under the address of what it holds now', 
   request,
 }) => {
   const versions = assetVersions(process.cwd());
-  for (const path of ['/static/models/helmet.glb', '/static/basis/basis_transcoder.wasm']) {
+  for (const path of ['/static/models/satellite.glb', '/static/basis/basis_transcoder.wasm']) {
     const cacheControl = async (query: string) =>
       (await request.head(path + query)).headers()['cache-control'];
     expect(await cacheControl(`?v=${versions[path]}`)).toContain('immutable');
