@@ -1,5 +1,10 @@
 /* One quiet column on the left; the Earth has the rest of the screen */
 .contact {
+  /* The Earth's still, when 3D is off, has air of its own: no coloured glow round it */
+  .station-fallback {
+    filter: none;
+  }
+
   /* ---------- In the page head: the address, set large ---------- */
   &__lead {
     display: grid;
