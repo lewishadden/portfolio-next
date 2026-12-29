@@ -14,6 +14,7 @@ import {
   smootherstep,
 } from './flight';
 import { isBooted } from './boot';
+import { liveScreen } from './liveScreen';
 import { applyShake } from './shake';
 import { baseFov, stationCamera, stationKeys, stationPositions } from './stations';
 import { worldMode } from './worldMode';
@@ -142,7 +143,8 @@ export function CameraRig({
       target.sub(look).applyAxisAngle(yAxis, angle).add(look);
     }
 
-    if (!reducedMotion && mode === 'page') {
+    // (not while a live site is laid over a screen: it has to keep still)
+    if (!reducedMotion && mode === 'page' && liveScreen.index < 0) {
       target.x += worldStore.pointerX * 0.45;
       target.y += worldStore.pointerY * 0.28;
     }

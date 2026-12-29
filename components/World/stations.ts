@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 
 import type { StationKey } from './routes';
+import { liveScreen } from './liveScreen';
 import { worldStore } from './worldStore';
 
 export { stationForPath, stationKeys, stationModels, stationPositions } from './routes';
@@ -18,6 +19,8 @@ export const helix = { radius: 5.4, turn: 0.78, rise: 1.05, top: 2.4, screens: 1
 export const helixScreenY = (i: number) => helix.top - i * helix.rise;
 /** A project page sits the screen beside its copy, this much further back than the ride */
 const asideDistance = 2.2;
+/** Whether the camera sits a project page's screen beside its copy (a live site brings it to the middle) */
+export const screenAside = () => worldStore.projectAside && liveScreen.index < 0;
 /**
  * Before the ride: the camera holds back on the whole yard (eye height and
  * distance, the framed point's height, and how far right of the page head
@@ -31,7 +34,7 @@ const overview = { height: 1.6, distance: 16, lookY: -0.8, room: 4.6 };
  * before the page has mounted) it holds back too; a project page never does.
  */
 export function projectIntro() {
-  if (worldStore.projectAside) return 0;
+  if (worldStore.projectAside || liveScreen.index >= 0) return 0;
   if (worldStore.projectFocus < 0) return 1;
   return MathUtils.smoothstep(worldStore.projectIntro, 0, 1);
 }
@@ -143,10 +146,14 @@ export function framedHeight(key: StationKey, cameraY: number, width: number, he
   return cameraY - shots[key].height * framing.zoom + framing.lift;
 }
 
-/** How far the camera is from the project screen in front, riding the helix */
+/** How far the camera is from the project screen in front: riding the helix, or on a project's page */
 export function frontScreenDistance(width: number, height: number) {
-  return shots.projects.distance * stationFraming('projects', width, height, framing).zoom;
+  const back = screenAside() ? asideDistance : 1;
+  return shots.projects.distance * back * stationFraming('projects', width, height, framing).zoom;
 }
+
+/** Eye height over eye distance in front of a project screen: the slope it is seen down */
+export const frontScreenSlope = shots.projects.height / shots.projects.distance;
 
 const right = new Vector3();
 const up = new Vector3(0, 1, 0);
@@ -240,13 +247,11 @@ export function stationCamera(
       // A project page sits the screen beside its copy instead, further back
       const focus = settleFocus(MathUtils.clamp(worldStore.projectFocus, 0, helix.screens - 1));
       const angle = focus * helix.turn;
-      const back = worldStore.projectAside ? asideDistance : 1;
+      const back = screenAside() ? asideDistance : 1;
       // Past the last project it descends with the page, a viewport height
       // of drop per viewport height scrolled at the screen's distance, so the
       // last screen scrolls away with its copy rather than under the footer
-      const drop = worldStore.projectAside
-        ? 0
-        : worldStore.projectTail * 2 * distance * zoom * tanHalfFov;
+      const drop = screenAside() ? 0 : worldStore.projectTail * 2 * distance * zoom * tanHalfFov;
       look.set(
         Math.sin(angle) * helix.radius,
         helixScreenY(focus) - drop,
@@ -311,7 +316,7 @@ export function stationCamera(
   right.crossVectors(forward, up).normalize();
   // The skills constellation is wider than the other stations: give it more
   // room. On the projects page the screen is centred, with its copy around it
-  const centred = key === 'projects' && !worldStore.projectAside;
+  const centred = key === 'projects' && !screenAside();
   const intro = centred ? projectIntro() : 0;
   const roomy = (key === 'skills' ? 4.4 : centred ? overview.room * intro : 3.3) + room;
   const shiftX = wide ? roomy : 0;
