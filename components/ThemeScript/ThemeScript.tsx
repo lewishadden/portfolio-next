@@ -1,3 +1,4 @@
+import { barePath } from 'components/SiteOnly/barePath';
 import { bootMemory, bootMemoryKey } from 'components/World/bootMemory';
 import { themeColorId, themeColors } from 'utils/themeColors';
 
@@ -58,11 +59,12 @@ export function ThemeScript() {
         }
         // The 3D world will load: raise the loading screen (components/BootScreen)
         // until it is ready. Not for crawlers, Save-Data or browsers without WebGL,
-        // nor when it loaded within the last ${bootMemory / 60000} minutes (it's all cached)
+        // on the phone's flight stick (which has no world), nor when it loaded within the last ${bootMemory / 60000} minutes (it's all cached)
         var saveData = navigator.connection && navigator.connection.saveData;
         var loadedAt = Number(localStorage.getItem('${bootMemoryKey}')) || 0;
         var recent = Date.now() - loadedAt < ${bootMemory};
-        if (!worldOff && !saveData && !recent && typeof WebGLRenderingContext !== 'undefined' &&
+        if (!worldOff && !saveData && !recent && location.pathname !== '${barePath}' &&
+            typeof WebGLRenderingContext !== 'undefined' &&
             !/bot|crawl|spider|slurp/i.test(navigator.userAgent)) {
           root.setAttribute('data-boot', 'loading');
         }

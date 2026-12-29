@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Euler, Fog, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
+import { stepPhoneStick } from './phoneStick';
 import { canLockPointer, lockPointer } from './pointerLock';
 import { navigableStations, stationForPath } from './routes';
 import { applyShake } from './shake';
 import { setViewRange, useLite } from './stationHooks';
 import { baseFov, beaconHeight, stationPositions } from './stations';
-import { worldMode } from './worldMode';
+import { useWorldMode, worldMode } from './worldMode';
 import {
   emitCue,
   exploreInput,
@@ -31,7 +32,8 @@ import type { StationKey } from './routes';
    the mouse for the HUD; a click takes it back). Where the pointer can't
    be locked, the further the mouse rests from the centre the faster the
    view turns that way. Touch gets twin thumbsticks instead (ExploreHud):
-   one flies, the other turns the view the way it is held.
+   one flies, the other turns the view the way it is held. A phone can be
+   the stick for a desktop too (phoneStick).
 
    Finding your way: the fog draws back so distant stations stay in
    sight, the HUD marks every station (edge arrows for those off screen),
@@ -269,6 +271,13 @@ export function ExploreControls() {
     calm: false,
   });
   const lite = useLite();
+  const invalidate = useThree((s) => s.invalidate);
+  const { mode } = useWorldMode();
+
+  // Reduced motion only draws when asked to: flying asks for every frame
+  useEffect(() => {
+    if (mode === 'explore') invalidate();
+  }, [mode, invalidate]);
 
   // Keyboard: held keys set the axes; digits set course; Escape leaves
   useEffect(() => {
@@ -391,6 +400,7 @@ export function ExploreControls() {
       }
       return;
     }
+    invalidate();
     const cam = camera as PerspectiveCamera;
 
     // Take over from wherever the camera was pointing. The mouse is wherever
@@ -411,6 +421,7 @@ export function ExploreControls() {
     }
 
     // Any hand on the controls takes over from the autopilot
+    stepPhoneStick(dt);
     const manual =
       exploreInput.forward || exploreInput.strafe || exploreInput.lift || exploreInput.turn;
     if (manual && worldStore.autopilot) setAutopilot('');

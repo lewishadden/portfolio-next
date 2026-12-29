@@ -1,0 +1,400 @@
+/* The phone as the flight stick (app/fly): all of the screen, dark whatever
+   the theme (it sits beside a dark view, and an OLED screen that is mostly
+   black lasts), and little on it but what a thumb needs. Its own colours, so
+   the site's light theme can't reach it */
+.fly {
+  --fly-ink: #f4f5fa;
+  --fly-soft: #a9aec4;
+  --fly-line: rgba(214, 220, 245, 0.24);
+  --fly-fill: rgba(214, 220, 245, 0.07);
+  --fly-accent: #ffc27a;
+  --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  padding: max(14px, env(safe-area-inset-top)) var(--edge) max(16px, env(safe-area-inset-bottom));
+  color-scheme: dark;
+  color: var(--fly-ink);
+  background: #05060d;
+  -webkit-tap-highlight-color: transparent;
+
+  :focus-visible {
+    outline: 2px solid var(--fly-accent);
+    outline-offset: 3px;
+  }
+
+  &__quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 0;
+    font: inherit;
+    font-size: var(--fs-body-sm);
+    color: var(--fly-soft);
+    background: none;
+    text-decoration: underline;
+    text-decoration-color: var(--fly-line);
+    text-underline-offset: 0.3em;
+  }
+
+  /* ----- Getting there ----- */
+  &__form {
+    display: grid;
+    align-content: center;
+    gap: 1rem;
+    width: min(24rem, 100%);
+    min-height: 100%;
+    margin: 0 auto;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: clamp(1.6rem, 8vw, 2.1rem);
+    color: var(--fly-ink);
+  }
+
+  &__text {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--fly-soft);
+
+    b {
+      font-weight: var(--fw-medium);
+      color: var(--fly-ink);
+    }
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--fly-line);
+    }
+  }
+
+  &__alert {
+    margin: 0;
+    line-height: 1.45;
+    color: #ffab9c;
+  }
+
+  &__label {
+    margin-bottom: -0.6rem;
+    font-size: var(--fs-body-sm);
+    color: var(--fly-soft);
+  }
+
+  &__input {
+    width: 100%;
+    height: 68px;
+    padding: 0 1rem;
+    border: 1px solid rgba(214, 220, 245, 0.5);
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 1.9rem;
+    letter-spacing: 0.22em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--fly-ink);
+    background: var(--fly-fill);
+  }
+
+  &__go {
+    min-height: 60px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: var(--fw-semibold);
+    color: #14100a;
+    background: var(--fly-accent);
+
+    &:active {
+      background: #ffd6a3;
+    }
+  }
+
+  /* ----- Flying ----- */
+  &__cockpit {
+    display: grid;
+    grid-template:
+      'bar bar' auto
+      'centre centre' minmax(0, 1.15fr)
+      'throttle right' minmax(0, 1fr) / 1fr 1fr;
+    gap: 14px;
+    height: 100%;
+    min-height: 26rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  &__bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: var(--fs-body-sm);
+    line-height: 1.3;
+    color: var(--fly-ink);
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7fe0a2;
+    }
+
+    &[data-lost]::before {
+      background: #ffab9c;
+    }
+  }
+
+  &__centre {
+    grid-area: centre;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.5rem;
+    min-height: 0;
+  }
+
+  &__note {
+    margin: 0;
+    font-size: var(--fs-xs);
+    text-align: center;
+    color: var(--fly-soft);
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* How the ship leans: a horizon in a ring, or a stick to drag */
+  &__attitude {
+    --x: 0;
+    --y: 0;
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(46vw, 27vh);
+    aspect-ratio: 1;
+    border: 1px solid var(--fly-line);
+    border-radius: 50%;
+    overflow: hidden;
+    touch-action: none;
+
+    &--stick {
+      width: min(58vw, 30vh);
+      background: var(--fly-fill);
+    }
+  }
+
+  &__horizon {
+    position: absolute;
+    inset: -30%;
+    background: linear-gradient(transparent calc(50% - 1px), var(--fly-fill) calc(50% + 1px));
+    transform: rotate(calc(var(--x) * -32deg)) translateY(calc(var(--y) * -26%));
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 0;
+      left: 0;
+      height: 1.5px;
+      background: var(--fly-soft);
+    }
+  }
+
+  &__wings {
+    position: relative;
+    width: 38%;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--fly-accent) 36%,
+      transparent 36% 64%,
+      var(--fly-accent) 64%
+    );
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: calc(50% - 3px);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--fly-accent);
+    }
+  }
+
+  &__knob {
+    width: 34%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--fly-accent);
+    transform: translate(calc(var(--x) * 88%), calc(var(--y) * 88%));
+  }
+
+  &__hold {
+    border: 1px solid var(--fly-line);
+    border-radius: 14px;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--fw-medium);
+    color: var(--fly-ink);
+    background: var(--fly-fill);
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    &[data-held] {
+      color: #14100a;
+      border-color: var(--fly-accent);
+      background: var(--fly-accent);
+    }
+  }
+
+  &__dock {
+    width: min(20rem, 100%);
+    min-height: 56px;
+    border-color: var(--fly-accent);
+    color: var(--fly-accent);
+  }
+
+  &__throttle {
+    --throttle: 0;
+
+    grid-area: throttle;
+    position: relative;
+    min-height: 0;
+    border: 1px solid var(--fly-line);
+    border-radius: 14px;
+    background: var(--fly-fill);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+
+    /* Where it rests */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 24%;
+      left: 24%;
+      height: 1px;
+      background: var(--fly-line);
+    }
+  }
+
+  /* Grows from the middle, up or down */
+  &__throttle-fill {
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 36%;
+    background: color-mix(in srgb, var(--fly-accent) 26%, transparent);
+    transform: scaleY(calc(var(--throttle) * -1));
+    transform-origin: top;
+  }
+
+  &__throttle-knob {
+    position: absolute;
+    top: 50%;
+    right: 18%;
+    left: 18%;
+    height: 10px;
+    margin-top: -5px;
+    border-radius: 5px;
+    background: var(--fly-ink);
+    translate: 0 calc(var(--throttle) * -4.2rem);
+
+    [data-held] > & {
+      background: var(--fly-accent);
+    }
+  }
+
+  &__throttle-label {
+    position: absolute;
+    right: 0;
+    bottom: 0.7rem;
+    left: 0;
+    font-weight: var(--fw-medium);
+    text-align: center;
+  }
+
+  &__right {
+    grid-area: right;
+    display: grid;
+    grid-template-rows: minmax(48px, 1fr) minmax(72px, 2fr) minmax(48px, 1fr);
+    gap: 10px;
+    min-height: 0;
+  }
+
+  /* The ship isn't listening: lost, docking, or back on a page */
+  &__cockpit[data-idle] &__throttle,
+  &__cockpit[data-idle] &__right {
+    opacity: 0.4;
+  }
+
+  /* On its side: a thumb at either end, the horizon between them */
+  @media (orientation: landscape) and (max-height: 600px) {
+    &__cockpit {
+      grid-template:
+        'throttle bar right' auto
+        'throttle centre right' minmax(0, 1fr) / minmax(8rem, 1fr) minmax(0, 1.7fr) minmax(
+          8rem,
+          1fr
+        );
+      min-height: 0;
+    }
+
+    &__attitude {
+      width: min(30vw, 40vh);
+
+      &--stick {
+        width: min(34vw, 50vh);
+      }
+    }
+
+    &__form {
+      width: min(34rem, 100%);
+      gap: 0.7rem;
+    }
+
+    &__list {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+  }
+}
+
+/* Nothing behind it to scroll */
+html:has(.fly) {
+  overflow: hidden;
+  background: #05060d;
+}

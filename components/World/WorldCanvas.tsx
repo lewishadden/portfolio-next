@@ -43,6 +43,7 @@ import {
   createWarmupTracker,
   useWarmupIdle,
 } from './warmup';
+import { Visitors } from './Visitors';
 import { tourStops, useWorldMode } from './worldMode';
 import { worldStore } from './worldStore';
 
@@ -393,6 +394,7 @@ export default function WorldCanvas({
               <Signals theme={theme} />
             </Precompiled>
           )}
+          {roamed && <Visitors theme={theme} />}
 
           <Beacons theme={theme} current={station} />
           <Pings theme={theme} />

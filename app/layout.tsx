@@ -15,6 +15,7 @@ import { Cursor } from '@/components/Cursor/Cursor';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { StatsOverlay } from '@/components/StatsOverlay/StatsOverlay';
 import { RoamButton } from '@/components/RoamButton/RoamButton';
+import { SiteOnly } from '@/components/SiteOnly/SiteOnly';
 import { BootScreen } from '@/components/BootScreen/BootScreen';
 import { ScrollProgress } from '@/components/ScrollProgress/ScrollProgress';
 import { JsonLd } from '@/components/Seo/JsonLd';
@@ -174,32 +175,38 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         <ClientProviders>
-          <BootScreen />
-          <a href="#main-content" className="skip-link">
-            Skip to content
-          </a>
-          <World content={worldContent} />
-          <ScrollProgress />
-          <Header
-            header={content.header}
-            navItems={content.global.navItems}
-            available={content.global.openToWork}
-          />
+          <SiteOnly>
+            <BootScreen />
+            <a href="#main-content" className="skip-link">
+              Skip to content
+            </a>
+            <World content={worldContent} />
+            <ScrollProgress />
+            <Header
+              header={content.header}
+              navItems={content.global.navItems}
+              available={content.global.openToWork}
+            />
+          </SiteOnly>
           <main id="main-content">
             <PageTransition>{children}</PageTransition>
           </main>
-          <Footer
-            footer={content.footer}
-            navItems={content.global.navItems}
-            builtYear={new Date().getFullYear()}
-          />
-          <Cursor />
-          <CommandPalette data={paletteData} />
-          <StatsOverlay />
-          <RoamButton />
+          <SiteOnly>
+            <Footer
+              footer={content.footer}
+              navItems={content.global.navItems}
+              builtYear={new Date().getFullYear()}
+            />
+            <Cursor />
+            <CommandPalette data={paletteData} />
+            <StatsOverlay />
+            <RoamButton />
+          </SiteOnly>
         </ClientProviders>
         <JsonLd graph={[personSchema, websiteSchema]} />
-        <GoogleAnalyticsDeferred gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''} />
+        <SiteOnly>
+          <GoogleAnalyticsDeferred gaId={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''} />
+        </SiteOnly>
       </body>
     </html>
   );
