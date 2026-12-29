@@ -14,6 +14,7 @@ import {
   Vector3,
 } from 'three';
 
+import { photo } from './photo';
 import { navigableStations, stationNames } from './routes';
 import { beaconHeight, stationPositions } from './stations';
 import { worldMode } from './worldMode';
@@ -153,7 +154,7 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
     const t = clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     // Settled on a page there is nowhere to steer to: they go dark
-    const needed = mode !== 'page' || flight.active || previewing !== '';
+    const needed = !photo.get().open && (mode !== 'page' || flight.active || previewing !== '');
     const on = (lit.current = MathUtils.damp(lit.current, needed ? 1 : 0, 4, dt));
     const bright = (beacons.current = MathUtils.damp(beacons.current, exploring ? 1 : 0, 3, dt));
 
