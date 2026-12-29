@@ -63,7 +63,7 @@ test.describe('with the world on', () => {
       await page.keyboard.press('p');
       const camera = page.getByRole('region', { name: 'Photo mode' });
       await expect(camera).toBeVisible();
-      await camera.getByText('Mono').click();
+      await camera.getByRole('radio', { name: 'Mono' }).check();
       const saved = page.waitForEvent('download', { timeout: 60_000 });
       await camera.getByRole('button', { name: 'Take the photo' }).click();
       expect((await saved).suggestedFilename()).toMatch(/^[a-z-]+\.jpg$/);

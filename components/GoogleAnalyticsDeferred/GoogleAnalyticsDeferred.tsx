@@ -22,6 +22,8 @@ export const GoogleAnalyticsDeferred = ({ gaId }: { gaId: string }) => {
     // A visit that begins on a page made for one company isn't counted: its address,
     // which analytics would record, says who the visitor is
     if (!gaId || isRolePath(window.location.pathname)) return;
+    // Nor is a browser driven by a script: tests and screenshots of this very site, mostly
+    if (navigator.webdriver) return;
 
     let cancelled = false;
     const load = async () => {

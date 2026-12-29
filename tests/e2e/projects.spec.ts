@@ -270,9 +270,10 @@ test.describe('the helix ride', () => {
         page.evaluate(() => {
           const tour = document.querySelector<HTMLElement>('.projects__tour')!;
           const stage = document.querySelector<HTMLElement>('.projects__stage')!;
+          const last = document.querySelectorAll('.projects__index a').length - 1;
           const docked =
             tour.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top);
-          return { y: scrollY, docked, step: (tour.offsetHeight - stage.offsetHeight) / 14 };
+          return { y: scrollY, docked, step: (tour.offsetHeight - stage.offsetHeight) / last };
         });
       /** Scroll comes to rest with project `index` in front (software WebGL makes every step slow) */
       const restsOn = (index: number) =>

@@ -46,9 +46,15 @@ body {
     0 0 1.4em color-mix(in srgb, var(--shade) 70%, transparent);
 }
 
+/* Browsers take it off buttons, and some of ours are words like any other */
+button {
+  text-shadow: inherit;
+}
+
 /* The small line over a title is where copy meets the station itself on a
-   narrow screen: closer, and enough of it to read over painted metal */
-:is(.station-readout, .hero__role, .film__kicker) {
+   narrow screen (and the experience page's figures, beside its tower): closer,
+   and enough of it to read over painted metal */
+:is(.station-readout, .hero__role, .film__kicker, .xp__totals) {
   text-shadow:
     0 0 0.2em var(--shade),
     0 0 0.45em var(--shade),

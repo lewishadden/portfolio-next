@@ -53,6 +53,8 @@
     font-size: var(--fs-caption);
     font-weight: var(--fw-medium);
     color: var(--text-primary);
+    /* It sits over the station itself on some pages */
+    background: color-mix(in srgb, var(--shade) 58%, transparent);
     transition:
       color var(--dur-fast) ease,
       background-color var(--dur-fast) ease,

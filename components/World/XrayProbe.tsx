@@ -1,6 +1,7 @@
 'use client';
 
-import { useFrame } from '@react-three/fiber';
+import { useEffect } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 
 import { stationPositions } from './stations';
@@ -12,6 +13,11 @@ const point = new Vector3();
 
 /** Projects the current station's X-ray notes onto the screen for the overlay */
 export function XrayProbe({ station }: { station: StationKey }) {
+  const invalidate = useThree((state) => state.invalidate);
+  // Drawn on demand (reduced motion), nothing else asks for the frames the
+  // drawing comes and goes in, or for the one its cost is counted on
+  useEffect(() => xray.subscribe(() => invalidate(60)), [invalidate]);
+
   useFrame(({ camera, size }) => {
     if (!xray.get()) return;
     const notes = xrayNotes[station] ?? [];
