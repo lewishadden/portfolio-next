@@ -198,7 +198,7 @@ export const Experience = ({
         label={label}
         title="Work"
         accent="experience"
-        illustration={illustrations.satellite}
+        illustration={illustrations.tower}
         sub="It began as a QA tester at IBM in January 2018. Four and a half years and three promotions later, on to lead and senior roles at Sopra Steria, ERGO Travel Insurance and ADP."
       >
         {total && (

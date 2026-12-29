@@ -18,12 +18,11 @@ export function StationFallback({ src, className = '' }: { src: string; classNam
   );
 }
 
+/** scripts/generate-stills.mjs, optimize-earth.mjs and optimize-giant.mjs draw these from the world's own models */
 export const illustrations = {
-  astronaut: '/static/images/illustrations/astronaut.webp',
-  helmet: '/static/images/illustrations/helmet.webp',
-  satellite: '/static/images/illustrations/satellite.webp',
-  terminal: '/static/images/illustrations/terminal.webp',
+  gate: '/static/images/illustrations/gate.webp',
+  spacewalk: '/static/images/illustrations/spacewalk.webp',
+  tower: '/static/images/illustrations/tower.webp',
   earth: '/static/images/illustrations/earth.webp',
-  rocket: '/static/images/illustrations/rocket.webp',
   giant: '/static/images/illustrations/giant.webp',
 } as const;

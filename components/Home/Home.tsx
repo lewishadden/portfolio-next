@@ -24,7 +24,7 @@ export const Home = ({
     <section id="home" className="hero" aria-labelledby="home-heading">
       {/* On narrow screens the astronaut floats in this space above the copy */}
       <div className="hero__stage" aria-hidden="true" />
-      <StationFallback src={illustrations.astronaut} />
+      <StationFallback src={illustrations.gate} />
 
       <div className="hero__content">
         <p className="hero__role">{titles[0]}</p>

@@ -39,7 +39,7 @@ export function ForRole({ token }: { token: unknown }) {
       <header className="for-role__head">
         {/* On narrow screens the station floats in this space above the copy */}
         <div className="for-role__stage" aria-hidden="true" />
-        <StationFallback src={illustrations.astronaut} />
+        <StationFallback src={illustrations.gate} />
         <p className="for-role__who">
           {home.name}, {home.titles[0].toLowerCase()}
         </p>
