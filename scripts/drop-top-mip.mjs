@@ -59,9 +59,18 @@ for (const file of args) {
     container.levels.shift();
     // ETC1S keeps a description of each level's slices beside its codebooks
     container.globalData?.imageDescs.shift();
+    container.levelCount = container.levels.length;
     container.pixelWidth /= 2;
     container.pixelHeight /= 2;
-    texture.setImage(write(container));
+    const image = write(container);
+    // Reads back what a browser would: a file that is wrong throws here, not there
+    const check = read(image);
+    if (
+      check.levels.length !== container.levels.length ||
+      check.pixelWidth !== container.pixelWidth
+    )
+      throw new Error(`${file}: ${texture.getName()} did not survive`);
+    texture.setImage(image);
     changed += 1;
   }
   if (!changed) {

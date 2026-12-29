@@ -214,7 +214,7 @@ const companions: Partial<Record<StationKey, Companion[]>> = {
  */
 const finales: Partial<Record<StationKey, Companion>> = {
   home: { swing: -0.5, back: 2.3, rise: 2.6, look: [0, 0.4, 0], room: 3 },
-  about: { swing: -0.4, back: 1.4, rise: -0.5, look: [0, 0.2, 0], room: 1.3 },
+  about: { swing: -0.4, back: 1.9, rise: -0.7, look: [0, 0.2, 0], room: 3.4 },
   contact: { swing: -0.12, back: 1.2, rise: 0.3, look: [0, 0, 0], room: 0.6 },
 };
 
@@ -354,6 +354,7 @@ export function stationCamera(
       // Straight back from the last screen, until the foot of the yard is in the frame
       look.lerp(companionLook.set(0, helixScreenY(helix.screens - 1) + 2.6, 0), finale);
       pos.multiplyScalar(1 + (overview.distance / pos.length() - 1) * finale);
+      room = 1.9 * finale;
     }
   }
   pos.multiplyScalar(zoom).add(look);

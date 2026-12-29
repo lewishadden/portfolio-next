@@ -20,6 +20,11 @@
     text-wrap: balance;
   }
 
+  /* Never broken at its hyphen */
+  &__whole {
+    white-space: nowrap;
+  }
+
   &__intro {
     font-size: var(--fs-body-lg);
     color: var(--text-secondary);

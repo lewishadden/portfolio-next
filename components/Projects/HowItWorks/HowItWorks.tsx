@@ -53,8 +53,8 @@ export function HowItWorks() {
           How this world works
         </h2>
         <p className="how__intro">
-          Everything behind this text is drawn live in your browser. Turn on the X-ray to see what
-          it is made of, on any page.
+          Everything behind this text is drawn live in your browser. Turn on the{' '}
+          <span className="how__whole">X-ray</span> to see what it is made of, on any page.
         </p>
         {supported && enabled && (
           <button type="button" className="btn btn--primary" onClick={xray.toggle}>

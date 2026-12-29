@@ -439,9 +439,7 @@ export function ProjectBody({
 
       <div className="project-body__content">
         <div className="project-body__main">
-          <Heading className="project-body__label">
-            <span aria-hidden="true">{'// '}</span>Overview
-          </Heading>
+          <Heading className="project-body__label">Overview</Heading>
           <p className="project-body__desc">{description}</p>
         </div>
 
@@ -482,9 +480,7 @@ export function ProjectBody({
           )}
 
           <div className="project-body__stack">
-            <Heading className="project-body__label">
-              <span aria-hidden="true">{'// '}</span>Built with
-            </Heading>
+            <Heading className="project-body__label">Built with</Heading>
             <ul className="project-body__tech">
               {technologies.map((t, i) => (
                 <li
