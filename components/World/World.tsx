@@ -30,6 +30,7 @@ import {
   useSkillHover,
   useTilt,
 } from './pageInputs';
+import { RoleTour } from './RoleTour';
 import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
 import { liteQuery, prefetchStationModel, stationForPath } from './routes';
@@ -319,6 +320,7 @@ export function World({ content }: { content: WorldContent }) {
       {showCanvas && ready && <NavRadar />}
       {showCanvas && ready && <WorldTooltip />}
       {showCanvas && ready && <TourOverlay captions={content.tour} />}
+      {showCanvas && ready && <RoleTour />}
       {showCanvas && ready && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
     </>
   );

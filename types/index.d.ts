@@ -8,6 +8,23 @@ export interface ResumeData {
   skills: Skills;
   contact: Contact;
   footer: Footer;
+  forRole: ForRole;
+}
+
+/** The pages made for one job application, /for/<company> (components/ForRole) */
+export interface ForRole {
+  /** Its heading when the link names no company */
+  title: string;
+  intro: string;
+  /** The intro when the link names no company */
+  introGeneral: string;
+  noteCaption: string;
+  tourText: string;
+  listTitle: string;
+  endTitle: string;
+  provenance: string;
+  /** Evidence ids (utils/evidence.ts) shown when a link brings none of its own */
+  evidence: string[];
 }
 
 export interface Global {
@@ -263,6 +280,8 @@ export interface Technology {
 }
 
 export interface ExperienceItem {
+  /** Never changes once published: links made for a job application name roles by it */
+  id: string;
   company: string;
   title: string;
   years: string;

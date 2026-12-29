@@ -222,6 +222,7 @@
     },
     "items": [
       {
+        "id": "adp-2025",
         "company": "ADP",
         "title": "Senior Full Stack Engineer (Contractor)",
         "years": "Jan 2025 - Jun 2026",
@@ -231,6 +232,7 @@
         "technologies": ["JavaScript", "REST API", "Jest", "Virtual Machines"]
       },
       {
+        "id": "ergo-2024",
         "company": "ERGO Travel Insurance",
         "title": "Lead Full Stack Engineer",
         "years": "Apr 2024 - Nov 2024",
@@ -249,6 +251,7 @@
         ]
       },
       {
+        "id": "sopra-steria-2023",
         "company": "Sopra Steria",
         "title": "Cloud Infrastructure Architect",
         "years": "Jun 2023 – Dec 2023",
@@ -258,6 +261,7 @@
         "technologies": ["Serverless Functions", "Content Delivery Network", "Blob Storage"]
       },
       {
+        "id": "sopra-steria-2022",
         "company": "Sopra Steria",
         "title": "Lead Software Engineer",
         "years": "Aug 2022 - Apr 2023",
@@ -274,6 +278,7 @@
         ]
       },
       {
+        "id": "ibm-2022",
         "company": "IBM",
         "title": "Senior Full Stack Developer",
         "years": "Jan 2022 - Jul 2022",
@@ -293,6 +298,7 @@
         ]
       },
       {
+        "id": "ibm-2021",
         "company": "IBM",
         "title": "Lead Front End Developer",
         "years": "Jan 2021 - Jan 2022",
@@ -310,6 +316,7 @@
         ]
       },
       {
+        "id": "ibm-2018",
         "company": "IBM",
         "title": "Front End Developer",
         "years": "Aug 2018 - Jan 2021",
@@ -328,6 +335,7 @@
         ]
       },
       {
+        "id": "ibm-qa-2018",
         "company": "IBM",
         "title": "QA Tester",
         "years": "Jan 2018 - Aug 2018",
@@ -1930,6 +1938,23 @@
         "title": "Comms array",
         "text": "Open to senior and lead roles, freelance or permanent, UK and EU remote. The dish is listening."
       }
+    ]
+  },
+  "forRole": {
+    "title": "For your role",
+    "intro": "I’m Lewis, a senior full stack engineer with nine years at IBM, ERGO, ADP and more. This is the work of mine that sits closest to the job, and each piece links to the page behind it.",
+    "introGeneral": "I’m Lewis, a senior full stack engineer with nine years at IBM, ERGO, ADP and more. This is the work I would show you first, and each piece links to the page behind it.",
+    "noteCaption": "Note sent with this link",
+    "tourText": "Take the two-minute tour",
+    "listTitle": "What I would show you first",
+    "endTitle": "Like what you see?",
+    "provenance": "The company, the job title, any quoted note and the choice of work came with the link you opened. The words about the work are my own, and the same ones are on the rest of the site.",
+    "evidence": [
+      "role:adp-2025",
+      "project:drive-king",
+      "project:sidenote",
+      "role:ergo-2024",
+      "recommendation:alexander-romero"
     ]
   }
 }
