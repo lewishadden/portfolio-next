@@ -111,6 +111,8 @@ export function prefetchStationModel(pathname: string) {
   const model = stationModels[key];
   const lite = window.matchMedia(liteQuery).matches;
   if (model) prefetch(model);
-  for (const hero of stationHeroes[key] ?? []) prefetch(heroUrl(hero, lite));
+  // The satellite is only seen in the distance: its lite build everywhere (ExperienceStation)
+  for (const hero of stationHeroes[key] ?? [])
+    prefetch(heroUrl(hero, lite || hero === 'satellite'));
   prefetch(hullUrl(key, lite));
 }

@@ -503,8 +503,9 @@ export function ExperienceStation({
         </group>
 
         <group ref={satelliteRef} position={[4.4, 2, -6.5]} {...handlers}>
+          {/* The lite build everywhere: it is only ever seen in the distance */}
           <Model
-            url={heroUrl('satellite', lite)}
+            url={heroUrl('satellite', true)}
             height={1.05}
             facing={0}
             whole
