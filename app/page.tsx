@@ -1,25 +1,32 @@
 import { Home } from 'components/Home/Home';
 import { StatsStrip } from 'components/StatsStrip/StatsStrip';
 import { Explore } from 'components/Explore/Explore';
+import { JsonLd } from 'components/Seo/JsonLd';
 
 import { getPageContent } from 'utils/serverUtils';
-import { siteUrl, personName, siteDescription, contentUpdated } from 'utils/seo';
+import {
+  siteUrl,
+  siteTitle,
+  personName,
+  personSchema,
+  siteDescription,
+  contentUpdated,
+  websiteId,
+} from 'utils/seo';
 
 import { ResumeData } from '@/types';
 
-// ProfilePage rich result requires mainEntity with an inline @type (Person/Organization)
+// Google reads the profile from mainEntity itself, so it holds the whole Person, not a reference
 const profilePageSchema = {
-  '@context': 'https://schema.org',
   '@type': 'ProfilePage',
-  mainEntity: {
-    '@type': 'Person',
-    '@id': `${siteUrl}/#person`,
-  },
+  '@id': `${siteUrl}/#webpage`,
   url: siteUrl,
-  name: `${personName} - Professional Portfolio`,
+  name: `${siteTitle} | ${personName}`,
   description: siteDescription,
-  dateCreated: '2020-01-01T00:00:00.000Z',
+  inLanguage: 'en-GB',
+  isPartOf: { '@id': websiteId },
   dateModified: new Date(contentUpdated).toISOString(),
+  mainEntity: personSchema,
 };
 
 export default async function Page() {
@@ -28,10 +35,7 @@ export default async function Page() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(profilePageSchema) }}
-      />
+      <JsonLd graph={[profilePageSchema]} />
       <Home
         home={home}
         openToWork={global.openToWork}
