@@ -133,7 +133,7 @@ function PhonePanel({ onClose }: { onClose: () => void }) {
 }
 
 /** The phone's line in the HUD: how to connect one, and how the one connected is doing */
-function PhoneLine({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+function PhoneLine({ onOpen }: { onOpen: () => void }) {
   const { status, route } = usePhone();
   const linked = status === 'linked';
   if (linked || status === 'lost') {
@@ -156,13 +156,7 @@ function PhoneLine({ open, onOpen }: { open: boolean; onOpen: () => void }) {
     );
   }
   return (
-    <button
-      type="button"
-      className="live-hud__button"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      onClick={onOpen}
-    >
+    <button type="button" className="live-hud__button" aria-haspopup="dialog" onClick={onOpen}>
       Fly with your phone <kbd>F</kbd>
     </button>
   );
@@ -188,11 +182,13 @@ function VisitorsLine({ on }: { on: boolean }) {
         role="switch"
         aria-checked={on}
         aria-describedby={note}
-        className="live-hud__button live-hud__switch"
+        className="live-hud__button"
         onClick={() => setVisitors(!on)}
       >
         Other visitors
-        <span aria-hidden="true">{on ? 'On' : 'Off'}</span>
+        <span className="live-hud__state" aria-hidden="true">
+          {on ? 'On' : 'Off'}
+        </span>
       </button>
       <p id={note} className="live-hud__note">
         {on ? (
@@ -275,16 +271,15 @@ export default function LiveHud({
   return (
     <>
       <ShipMarks />
-      <div ref={lineRef} className={`live-hud${touch ? ' live-hud--touch' : ''}`}>
-        {/* A phone in the hand already has thumbsticks; this is for a screen across the desk */}
-        {!touch &&
-          (open && !linked ? (
-            <PhonePanel onClose={close} />
-          ) : (
-            <PhoneLine open={open} onOpen={show} />
-          ))}
-        {!(open && !linked) && <VisitorsLine on={visitors} />}
-      </div>
+      {open && !linked ? (
+        <PhonePanel onClose={close} />
+      ) : (
+        <div ref={lineRef} className={`live-hud glass${touch ? ' live-hud--touch' : ''}`}>
+          {/* A phone in the hand already has thumbsticks; this is for a screen across the desk */}
+          {!touch && <PhoneLine onOpen={show} />}
+          <VisitorsLine on={visitors} />
+        </div>
+      )}
     </>
   );
 }

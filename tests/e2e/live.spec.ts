@@ -81,7 +81,7 @@ test.describe('the sector', () => {
 
     const seen = two.last() as { t: string; s: unknown[][] };
     expect(Object.keys(seen).sort()).toEqual(['at', 'gone', 's', 't']);
-    expect(seen.s).toEqual([[expect.stringMatching(/^[\w-]{8}$/), 1, 2, 3, 0.5, 0.1]]);
+    expect(seen.s).toEqual([[expect.stringMatching(/^[\w-]{8}$/), 100, 1, 2, 3, 0.5, 0.1]]);
     // Never the key a visitor carries on with, which would let someone else be them
     expect(JSON.stringify([one.said, two.said])).not.toContain(one.key);
     expect(JSON.stringify([one.said, two.said])).not.toContain(two.key);
@@ -100,7 +100,7 @@ test.describe('the sector', () => {
     const [cheat, witness] = [ship(hub), ship(hub)];
     const where = () => {
       const { s } = witness.last() as unknown as { s: [string, ...number[]][] };
-      return s[0].slice(1) as number[];
+      return s[0].slice(2) as number[];
     };
     cheat.at(9e5, 0, 0, 50, 9);
     pass(100);
@@ -128,7 +128,10 @@ test.describe('the sector', () => {
     expect(one.state.closed).toBeTruthy();
     // It is told of everyone afresh, and nobody hears of a departure
     pass(100);
-    expect(again.last()).toMatchObject({ t: 'ships', s: [[expect.any(String), 2, 0, 0, 0, 0]] });
+    expect(again.last()).toMatchObject({
+      t: 'ships',
+      s: [[expect.any(String), 200, 2, 0, 0, 0, 0]],
+    });
     again.say({ t: 'at', p: [1.5, 0, 0, 0, 0] });
     pass(100);
     const heard = two.said.filter(({ t }) => t === 'ships') as unknown as {
@@ -168,7 +171,10 @@ test.describe('a hostile client', () => {
       other.at(0, 0, 0, 0, 0);
       pass(100);
       expect(good.state.closed).toBe(0);
-      expect(other.last()).toMatchObject({ t: 'ships', s: [[expect.any(String), 1, 1, 1, 0, 0]] });
+      expect(other.last()).toMatchObject({
+        t: 'ships',
+        s: [[expect.any(String), 100, 1, 1, 1, 0, 0]],
+      });
     });
   }
 
@@ -207,10 +213,15 @@ test.describe('a hostile client', () => {
 });
 
 test.describe('pairing', () => {
-  const host = (hub: Hub, key = '') => {
+  const host = (hub: Hub, code = '', key = createKey()) => {
     const desktop = client(hub);
-    desktop.say({ t: 'host', key });
-    return { ...desktop, code: (desktop.last() as unknown as { code: string }).code };
+    desktop.say({ t: 'host', key, code });
+    return { ...desktop, key, code: (desktop.last() as unknown as { code: string }).code };
+  };
+  const meet = (hub: Hub, key: string) => {
+    const desktop = client(hub);
+    desktop.say({ t: 'meet', key });
+    return desktop;
   };
   const join = (hub: Hub, code: string, key = '') => {
     const phone = client(hub);
@@ -249,14 +260,30 @@ test.describe('pairing', () => {
     expect(join(hub, desktop.code).kinds()).toEqual(['nobody']);
   });
 
+  test('a desktop may post its code on other servers, and nobody else may', () => {
+    const [here, there] = [clocked().hub, clocked().hub];
+    const desktop = host(here);
+    // The same code on a server that hasn't seen it, and again on this one
+    const posted = host(there, desktop.code, desktop.key);
+    expect(posted.last()).toEqual({ t: 'code', code: desktop.code });
+    const newer = host(here, desktop.code, desktop.key);
+    expect(desktop.state.closed).toBeTruthy();
+    // Somebody else's key doesn't take it over
+    const thief = host(here, desktop.code);
+    expect(thief.kinds()).toEqual(['full']);
+    expect(thief.state.closed).toBeTruthy();
+    expect(join(here, desktop.code).last()).toEqual({ t: 'paired' });
+    expect(newer.last()).toEqual({ t: 'paired' });
+  });
+
   test('they meet again under a key, on new connections', () => {
     const { hub, pass } = clocked();
     const key = createKey();
     const phone = join(hub, '', key);
     expect(phone.kinds()).toEqual(['nobody']);
-    const desktop = host(hub, key);
+    const desktop = meet(hub, key);
     // The key is never shown as a code
-    expect(desktop.last()).toMatchObject({ t: 'code', code: '' });
+    expect(desktop.last()).toEqual({ t: 'code', code: '' });
     expect(join(hub, '', key).last()).toEqual({ t: 'paired' });
     pass(100);
     expect(desktop.last()).toEqual({ t: 'paired' });
@@ -294,7 +321,7 @@ test.describe('pairing', () => {
     const { hub, pass } = clocked();
     const life = 300_000;
     const desktop = client(hub, life);
-    desktop.say({ t: 'host', key: createKey() });
+    desktop.say({ t: 'meet', key: createKey() });
     for (let t = 0; t < life - renewAhead - 10_000; t += 10_000) {
       pass(10_000);
       desktop.say({ t: 'ping' });
@@ -307,10 +334,10 @@ test.describe('pairing', () => {
 
   test('browsers read what the server says as strictly', () => {
     for (const raw of [
-      '{"t":"ships","at":1,"s":[["<b>",0,0,0,0,0]],"gone":[]}',
-      '{"t":"ships","at":1,"s":[["abcdefgh",1e999,0,0,0,0]],"gone":[]}',
+      '{"t":"ships","at":1,"s":[["<b>",0,0,0,0,0,0]],"gone":[]}',
+      '{"t":"ships","at":1,"s":[["abcdefgh",0,1e999,0,0,0,0]],"gone":[]}',
       '{"t":"ships","at":1,"s":[],"gone":["a very long name indeed"]}',
-      '{"t":"code","code":"<img src=x>","life":1}',
+      '{"t":"code","code":"<img src=x>"}',
       '{"t":"signal","d":{"type":"answer","sdp":"nonsense"}}',
     ]) {
       expect(readServerMessage(raw, 'host'), raw).toBeNull();
@@ -362,6 +389,9 @@ const liveAddress = (page: Page) =>
     return url.href;
   });
 
+/** What the flight stick page says is wrong (Next keeps an alert of its own, for page changes) */
+const alertOn = (page: Page) => page.locator('.fly').getByRole('alert');
+
 interface Desk {
   desk: { socket: WebSocket; said: Message[] };
 }
@@ -393,7 +423,8 @@ test.describe('a phone and a desktop', () => {
   test('pair by code, fly, lose each other and meet again', async ({ page, browser, baseURL }) => {
     await page.goto('/fly');
     const address = await liveAddress(page);
-    await openDesk(page, address, { t: 'host', key: '' });
+    const key = createKey();
+    await openDesk(page, address, { t: 'host', key, code: '' });
     await expect.poll(async () => (await heard(page))[0]?.code).toMatch(/^[2-9A-Z]{6}$/);
     const code = (await heard(page))[0].code as string;
 
@@ -413,7 +444,6 @@ test.describe('a phone and a desktop', () => {
     await expect(phone.getByRole('heading', { name: 'Connected' })).toBeVisible();
     // The code goes no further than this page
     expect(new URL(phone.url()).hash).toBe('');
-    const key = createKey();
     await say(page, { t: 'peer', m: { t: 'key', key } });
 
     await phone.getByRole('button', { name: 'Steer by touch instead' }).tap();
@@ -442,13 +472,13 @@ test.describe('a phone and a desktop', () => {
     // The desktop's connection goes; it comes back under the key
     await page.evaluate(() => (window as unknown as Desk).desk.socket.close());
     await expect(phone.getByRole('status')).toHaveText('Looking for your computer…');
-    await openDesk(page, address, { t: 'host', key });
+    await openDesk(page, address, { t: 'meet', key });
     await expect(phone.getByRole('status')).toHaveText('Connected', { timeout: 20_000 });
     await expect.poll(async () => (await sticks()).length).toBeGreaterThan(0);
 
     // Over is over: no looking for it
     await say(page, { t: 'peer', m: { t: 'over' } });
-    await expect(phone.getByRole('alert')).toHaveText('Your computer ended the flight.');
+    await expect(alertOn(phone)).toHaveText('Your computer ended the flight.');
     expect(errors).toEqual([]);
     await context.close();
   });
@@ -457,11 +487,11 @@ test.describe('a phone and a desktop', () => {
     await openHydrated(page, '/fly');
     await page.getByRole('textbox', { name: 'Code' }).fill('abc');
     await page.getByRole('button', { name: 'Connect' }).click();
-    await expect(page.getByRole('alert')).toContainText('6 letters and numbers');
+    await expect(alertOn(page)).toContainText('6 letters and numbers');
     await page.getByRole('textbox', { name: 'Code' }).fill('zzz-zzz');
     await page.getByRole('button', { name: 'Connect' }).click();
     await expect(page.getByRole('status')).toHaveText('Connecting to your computer…');
-    await expect(page.getByRole('alert')).toContainText('No computer is waiting', {
+    await expect(alertOn(page)).toContainText('No computer is waiting', {
       timeout: 40_000,
     });
   });
@@ -511,7 +541,7 @@ test.describe('the flight stick page', () => {
       await page.emulateMedia({ colorScheme: theme });
       await openHydrated(page, '/fly');
       await page.getByRole('button', { name: 'Connect' }).click();
-      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(alertOn(page)).toBeVisible();
       const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
       expect(violations.map((v) => v.id)).toEqual([]);
     });
@@ -598,7 +628,7 @@ test.describe('in free roam', () => {
       // Escape closes the panel before it leaves free roam
       await hud.getByRole('button', { name: 'Disconnect' }).focus();
       await page.keyboard.press('Enter');
-      await expect(other.getByRole('alert')).toHaveText('Your computer ended the flight.');
+      await expect(alertOn(other)).toHaveText('Your computer ended the flight.');
       await page.keyboard.press('KeyF');
       await expect(panel).toBeVisible();
       await page.keyboard.press('Escape');
@@ -608,6 +638,28 @@ test.describe('in free roam', () => {
       await context.close();
     }
   );
+
+  test('a browser asking for privacy is taken at its word', { tag: '@webgl' }, async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true })
+    );
+    const sockets: string[] = [];
+    page.on('websocket', (socket) => sockets.push(socket.url()));
+    await openHydrated(page, '/');
+    await page.waitForSelector('.world--ready', { state: 'attached', timeout: 120_000 });
+    await page.waitForSelector('html:not([data-boot])', { state: 'attached', timeout: 60_000 });
+    await page.getByRole('button', { name: 'Free roam' }).click();
+    const hud = page.getByRole('region', { name: 'Explore mode' });
+    const visitors = hud.getByRole('switch', { name: 'Other visitors' });
+    await expect(visitors).toHaveAttribute('aria-checked', 'false');
+    await expect(hud.getByText('Off, as your browser asks sites not to share.')).toBeVisible();
+    await page.waitForTimeout(1_500);
+    expect(sockets).toEqual([]);
+    // It is a default, not a lock: the switch still works
+    await visitors.focus();
+    await page.keyboard.press('Enter');
+    await expect(hud.getByText('Nobody else is here right now.')).toBeVisible({ timeout: 20_000 });
+  });
 
   test('without a live layer, free roam is as it was', { tag: '@webgl' }, async ({ page }) => {
     const errors: string[] = [];
