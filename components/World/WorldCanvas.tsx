@@ -46,6 +46,8 @@ import {
 import { tourStops, useWorldMode } from './worldMode';
 import { worldStore } from './worldStore';
 
+import { XrayProbe } from './XrayProbe';
+
 import type { Dispatch, SetStateAction } from 'react';
 import type { QualityTier } from './quality';
 import type { StationKey } from './stations';
@@ -397,6 +399,7 @@ export default function WorldCanvas({
           <Beacons theme={theme} current={station} />
           <Pings theme={theme} />
           <StatsProbe station={station} />
+          <XrayProbe station={station} />
           <Effects theme={theme} tier={tier} />
           {/* Last, so every sibling has mounted and queued its own warm-up first */}
           <WarmupGate onWarm={onWarm} />

@@ -32,6 +32,7 @@ import {
 } from './pageInputs';
 import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
+import { XrayOverlay } from './XrayOverlay';
 import { liteQuery, prefetchStationModel, stationForPath } from './routes';
 import { useWorldMode, worldMode } from './worldMode';
 import { dropFlight, setDocking, worldNavigateEvent, worldStore } from './worldStore';
@@ -318,6 +319,7 @@ export function World({ content }: { content: WorldContent }) {
       <LaunchNotice />
       {showCanvas && ready && <NavRadar />}
       {showCanvas && ready && <WorldTooltip />}
+      {showCanvas && ready && <XrayOverlay station={stationForPath(pathname)} />}
       {showCanvas && ready && <TourOverlay captions={content.tour} />}
       {showCanvas && ready && <ExploreHud onDockRequest={onDockRequest} cv={content.cv} />}
     </>

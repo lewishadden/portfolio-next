@@ -8,6 +8,7 @@ import { useSound } from 'components/Sound/sound';
 import { statsOverlay } from 'components/StatsOverlay/statsStore';
 import { snapshotPage } from 'components/PageTransition/pageSnapshot';
 import { launchWorldMode } from 'components/World/worldMode';
+import { xray } from 'components/World/xray';
 import { emitCue, onFlight, requestLaunch } from 'components/World/worldStore';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
@@ -316,6 +317,19 @@ export function CommandPalette({ data }: { data: PaletteData }) {
         icon: 'ph:cube-bold',
         keywords: 'webgl world toggle',
         run: () => setEnabled(!enabled),
+      },
+      {
+        id: 'xray',
+        group: 'World',
+        label: 'X-ray the scene',
+        icon: 'ph:compass-tool-bold',
+        hint: 'X',
+        keywords: 'blueprint wireframe how it works made drawing',
+        run: () => {
+          close();
+          if (!enabled) setEnabled(true);
+          xray.toggle();
+        },
       },
       {
         id: 'stats',
