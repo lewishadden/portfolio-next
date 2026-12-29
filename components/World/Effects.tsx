@@ -27,7 +27,7 @@ import type { QualityTier } from './quality';
 import type { WorldTheme } from './utils';
 
 /** The tone curve's knee and the grain, per theme: daylight's bright sky stays put under a higher knee */
-const grades: Record<WorldTheme, { knee: number; grain: number }> = {
+export const grades: Record<WorldTheme, { knee: number; grain: number }> = {
   dark: { knee: 0.88, grain: 0.028 },
   light: { knee: 0.96, grain: 0.014 },
 };

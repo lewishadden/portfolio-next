@@ -15,6 +15,8 @@ export interface WorldContent {
      */
     images: { url: string; tall: boolean; width: number }[];
   }[];
+  /** Slugs of the projects in the home page's film, in order */
+  film: string[];
   skills: { name: string; icon: string; category: string }[];
   categories: string[];
   /** Roles from the top of the timeline down (one tether pod each) */

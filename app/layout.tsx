@@ -79,6 +79,7 @@ const worldContent: WorldContent = {
       .sort((a, b) => Number(b.tall) - Number(a.tall))
       .slice(0, 4),
   })),
+  film: content.home.film.map((act) => act.slug),
   skills: content.skills.icons.map((s) => ({ name: s.name, icon: s.class, category: s.category })),
   categories: content.skills.categories.map((c) => c.categoryKey),
   roles: content.experience.items.map(({ title, company }) => ({ title, company })),
@@ -187,7 +188,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main-content">
             <PageTransition>{children}</PageTransition>
           </main>
-          <Footer footer={content.footer} navItems={content.global.navItems} />
+          <Footer
+            footer={content.footer}
+            navItems={content.global.navItems}
+            builtYear={new Date().getFullYear()}
+          />
           <Cursor />
           <CommandPalette data={paletteData} />
           <StatsOverlay />

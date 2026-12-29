@@ -42,16 +42,21 @@ if (!rawDir) {
   process.exit(1);
 }
 
-/** Triangles and texture size per level; a model seen close up gets more */
+/**
+ * Triangles and texture size per level. Normal maps are half the colour's
+ * size: they weigh most, and at the size heroes are seen the rest is lost
+ */
 const defaults = {
   hd: { triangles: 90_000, size: 2048, error: 0.0008 },
   sd: { triangles: 24_000, size: 1024, error: 0.004 },
 };
 const overrides = {
-  astronaut: { hd: { triangles: 130_000 }, sd: { triangles: 36_000 } },
+  astronaut: { hd: { triangles: 110_000 }, sd: { triangles: 36_000 } },
+  gate: { hd: { triangles: 110_000 }, sd: { triangles: 30_000 } },
   asteroid: {
     hd: { triangles: 6_000, size: 1024, error: 0.02 },
-    sd: { triangles: 1_800, size: 512, error: 0.05 },
+    // Hundreds of them, a few pixels each: any shape will do
+    sd: { triangles: 1_200, size: 512, error: 1 },
   },
 };
 
@@ -105,6 +110,12 @@ for (const name of names) {
       }),
       // Resize losslessly first: the Basis encoder wants clean source pixels
       textureCompress({ encoder: sharp, targetFormat: 'png', resize: [size, size] }),
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'png',
+        slots: /^normalTexture$/,
+        resize: [size / 2, size / 2],
+      }),
       ktx2({ ...etc1s, slots: /^(baseColorTexture|emissiveTexture)$/, imageDecoder }),
       ktx2({
         ...etc1s,

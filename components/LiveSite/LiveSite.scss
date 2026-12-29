@@ -1,0 +1,346 @@
+/* =============================================================
+   A project's real site, in use. On the 3D screen the dialog has no
+   surface of its own: a slim bar over the housing and the site laid
+   exactly over the display. Without the world the display gets a flat
+   frame; on a small window it fills the screen.
+   ============================================================= */
+
+/* The page steps aside for it, as it does for free roam */
+html[data-live-site] {
+  #main-content,
+  .page-ghost,
+  .pdm,
+  .header,
+  .header-scrim,
+  .footer,
+  .scroll-progress,
+  .back-to-top,
+  .roam-fab,
+  .nav-radar,
+  .cursor {
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+  }
+
+  .world__veil {
+    opacity: 0;
+  }
+}
+
+.live-site {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  color: #e9eef6;
+
+  /* Slim, floating over the housing's top edge */
+  &__bar {
+    position: absolute;
+    top: calc(var(--y) - var(--bar-gap) - var(--bar-h));
+    left: var(--x);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: var(--w);
+    height: var(--bar-h);
+    padding: 0 0.3rem 0 1rem;
+    border: 1px solid rgba(214, 226, 245, 0.16);
+    border-radius: 12px;
+    background: rgba(13, 16, 22, 0.94);
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-out);
+  }
+
+  &[data-arrived] &__bar {
+    opacity: 1;
+  }
+
+  /* The housing's own lamp, repeated: amber while it connects, green in use */
+  &__lamp {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f0b354;
+    transition: background-color 0.3s ease;
+  }
+
+  &[data-state='ready'] &__lamp {
+    background: #6fe6a0;
+  }
+
+  &[data-state='failed'] &__lamp {
+    background: #ff7a7f;
+  }
+
+  &__host {
+    flex: 1;
+    min-width: 0;
+    margin-left: 0.5rem;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__action {
+    display: inline-flex;
+    flex: none;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 0.8rem;
+    border-radius: 8px;
+    font-size: var(--fs-xs);
+    color: #c3cddd;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(214, 226, 245, 0.12);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #bfe3ff;
+      outline-offset: 0;
+    }
+  }
+
+  &__close {
+    color: #fff;
+    background: rgba(214, 226, 245, 0.1);
+
+    &:hover {
+      background: rgba(214, 226, 245, 0.2);
+    }
+  }
+
+  /* Exactly the display's rectangle: same corners (screenCorner in ProjectScreen) */
+  &__display {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    display: grid;
+    place-items: center;
+    width: var(--w);
+    height: var(--h);
+    overflow: hidden;
+    border-radius: calc(var(--h) * 0.045);
+  }
+
+  &__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+    /* Sites are drawn for a light page unless they say otherwise */
+    color-scheme: light;
+    visibility: hidden;
+  }
+
+  /* The display lights up from a line across the middle, as the 3D one does */
+  &[data-arrived][data-state='ready'] &__frame {
+    visibility: visible;
+    animation: live-site-on 0.5s var(--ease-out) both;
+  }
+
+  &__wait {
+    display: grid;
+    gap: 0.9rem;
+    justify-items: center;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: #aeb9ca;
+    opacity: 0;
+    transition: opacity 0.3s ease 0.1s;
+  }
+
+  &[data-arrived] &__wait {
+    opacity: 1;
+  }
+
+  &__line {
+    position: relative;
+    display: block;
+    width: 9rem;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(214, 226, 245, 0.16);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: #bfe3ff;
+      animation: live-site-wait 1.3s var(--ease-in-out) infinite;
+    }
+  }
+
+  &__failed {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+    max-width: 26rem;
+    padding: 1.5rem;
+    text-align: center;
+
+    b {
+      font-weight: var(--fw-semibold);
+    }
+  }
+
+  &__failed-hint {
+    font-size: var(--fs-body-sm);
+    color: #aeb9ca;
+  }
+
+  &__failed-actions {
+    margin-top: 0.75rem;
+  }
+
+  /* ---- Without the 3D screen: a housing drawn flat ---- */
+  &--frame {
+    background: color-mix(in oklab, #04070d 72%, transparent);
+    animation: live-site-in 0.35s var(--ease-out) both;
+  }
+
+  &--frame &__display {
+    overflow: visible;
+    background: #050709;
+    box-shadow:
+      0 0 0 6px #0b0d11,
+      0 0 0 11px #6f757f,
+      0 0 0 12px #aab0b9,
+      0 40px 90px -20px rgba(0, 0, 0, 0.8);
+  }
+
+  &--frame &__frame {
+    border-radius: inherit;
+  }
+
+  /* ---- Small windows: near enough full screen ---- */
+  &--full {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px;
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    background: #04070d;
+    animation: live-site-in 0.3s var(--ease-out) both;
+  }
+
+  &--full &__bar,
+  &--full &__display {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: auto;
+    height: auto;
+  }
+
+  &--full &__bar {
+    height: 52px;
+  }
+
+  &--full &__display {
+    border-radius: 12px;
+    background: #050709;
+  }
+
+  &--full &__action {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  @media (max-width: 560px) {
+    &__label {
+      display: none;
+    }
+  }
+
+  @media (pointer: coarse) {
+    &__action {
+      min-width: 44px;
+      height: 42px;
+    }
+  }
+}
+
+/* ---- What opens it: a switch, not a banner ---- */
+.live-site-button {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem 0 1rem;
+  border: 1px solid #aeb8c6;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-body-sm);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  color: #0c1017;
+  background: linear-gradient(180deg, #fbfcfe, #d3dae4);
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 10px 28px -8px rgba(0, 0, 0, 0.7);
+  transition:
+    background-color var(--dur-fast) ease,
+    filter var(--dur-fast) ease,
+    transform var(--dur-med) var(--ease-out);
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  /* It does nothing until the app is running */
+  html:not([data-hydrated]) & {
+    display: none;
+  }
+}
+
+@keyframes live-site-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes live-site-on {
+  0% {
+    clip-path: inset(49.6% 0);
+    filter: brightness(2.4);
+  }
+
+  55% {
+    filter: brightness(1.25);
+  }
+
+  100% {
+    clip-path: inset(0);
+    filter: none;
+  }
+}
+
+@keyframes live-site-wait {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}

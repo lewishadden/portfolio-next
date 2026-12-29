@@ -133,9 +133,15 @@ interface Loaded {
 const loaded = new Map<string, Promise<Loaded>>();
 const keep = 3;
 let uses = 0;
+/** The canvas they were made for: a lost context takes the environment maps with it */
+let madeFor: WebGLRenderer | null = null;
 
 /** Loads any plate (the gate shows the next station's), uploading it on a quiet frame */
 export function loadPlate(gl: WebGLRenderer, url: string): Promise<Loaded> {
+  if (madeFor !== gl) {
+    madeFor = gl;
+    loaded.clear();
+  }
   let entry = loaded.get(url);
   if (!entry) {
     entry = bitmapLoader.loadAsync(url).then(async (bitmap) => {

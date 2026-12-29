@@ -1,7 +1,9 @@
 'use client';
 
 import { Icon } from '@iconify/react';
+import { useLenis } from 'lenis/react';
 
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 
 import './ScrollProgress.scss';
@@ -11,9 +13,13 @@ const ringLength = 2 * Math.PI * ringRadius;
 
 export const ScrollProgress = () => {
   const { progress, showBackToTop } = useScrollProgress();
+  const reduceMotion = useReducedMotion();
+  const lenis = useLenis();
 
+  // A glide for those who welcome motion, a jump for those who don't
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (lenis) lenis.scrollTo(0, { immediate: reduceMotion });
+    else window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
   };
 
   return (

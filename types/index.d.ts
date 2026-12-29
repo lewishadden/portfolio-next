@@ -36,9 +36,22 @@ export interface Home {
   tagline: string;
   cta: CtaPair;
   stats: StatItem[];
+  /** The projects the home page gives a full screen each, in order */
+  film: { slug: string; kicker: string; line: string; facts: string[] }[];
   exploreLabel: string;
   exploreTitle: string;
   explore: ExploreItem[];
+}
+
+/** One act of the home page's film: its copy, and the project it shows */
+export interface FilmAct {
+  slug: string;
+  kicker: string;
+  line: string;
+  facts: string[];
+  title: string;
+  url?: string;
+  image: Project['images'][number];
 }
 
 export interface ExploreItem {
@@ -233,6 +246,8 @@ export interface Project {
     fullPage?: boolean;
   }[];
   url: string;
+  /** The site allows being shown in a frame, so visitors can use it here (LiveSite) */
+  embed?: boolean;
   technologies: Technology[];
 }
 

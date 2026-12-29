@@ -66,7 +66,7 @@ export function HoloCore({ theme, size = 1.4 }: { theme: WorldTheme; size?: numb
 /* ------------------------------------------------------------------
    Error boundary — a missing or corrupt GLB degrades to the HoloCore
    ------------------------------------------------------------------ */
-class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
+export class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -95,6 +95,13 @@ function configureLoader(gl: WebGLRenderer) {
     loader.setKTX2Loader(ktx2Loader);
     loader.setMeshoptDecoder(MeshoptDecoder);
   };
+}
+
+/** Loads a GLB as it is (suspends); for models the caller instances or places itself */
+export function useGlb(url: string) {
+  const gl = useThree((s) => s.gl);
+  // No Draco (would fetch a decoder from a CDN)
+  return useLoader(GLTFLoader, url, configureLoader(gl));
 }
 
 const box = new Box3();
@@ -222,26 +229,28 @@ function GltfModel({
   envIntensity,
   facing,
   placeholder,
+  whole,
   prepare,
 }: {
   url: string;
   height: number;
   envIntensity: number;
   facing: number;
+  whole: boolean;
   /** Shown until the model's shaders are compiled and its textures uploaded */
   placeholder: ReactNode;
   prepare?: (model: Object3D) => void;
 }) {
   const gl = useThree((s) => s.gl);
-  // No Draco (would fetch a decoder from a CDN)
-  const { scene } = useLoader(GLTFLoader, url, configureLoader(gl));
+  const { scene } = useGlb(url);
   const { holder: model, reveal } = useMemo(
     () => normaliseScene(scene, height, envIntensity, facing, prepare),
     [scene, height, envIntensity, facing, prepare]
   );
   const scan = useRef({ for: null as Group | null, progress: 0 });
   // On-demand rendering (reduced motion) has no frames to animate with — appear whole
-  const scanIn = useThree((s) => s.frameloop !== 'demand');
+  const moving = useThree((s) => s.frameloop !== 'demand');
+  const scanIn = moving && !whole;
   const { scene: world, camera } = useThree();
   const track = useWarmupTask();
   const [preparedFor, setPreparedFor] = useState<Group | null>(null);
@@ -290,6 +299,7 @@ export function Model({
   facing = Math.PI,
   fallbackSize,
   placeholder = true,
+  whole = false,
   prepare,
   ...props
 }: GroupProps & {
@@ -302,6 +312,8 @@ export function Model({
   fallbackSize?: number;
   /** Show the hologram while loading (false: nothing until the model is ready) */
   placeholder?: boolean;
+  /** Appear complete, without the scan-in sweep */
+  whole?: boolean;
   /** Adjusts the normalised clone (materials, shadows) before it is compiled; keep it stable */
   prepare?: (model: Object3D) => void;
 }) {
@@ -318,6 +330,7 @@ export function Model({
             envIntensity={envIntensity}
             facing={facing}
             placeholder={fallback}
+            whole={whole}
             prepare={prepare}
           />
         </Suspense>

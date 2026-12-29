@@ -92,6 +92,24 @@ export const poses = {
       RightHand: [-0.1, 1, 0.1],
     },
   },
+  /** On their feet, one hand up: for someone else's living room */
+  greet: {
+    turn: { Head: [0, 0.08, 0.05] },
+    aim: {
+      LeftUpLeg: [0.12, -1, 0.02],
+      LeftLeg: [0.03, -1, -0.04],
+      LeftFoot: [0.12, -0.42, 0.9],
+      RightUpLeg: [-0.14, -1, 0.06],
+      RightLeg: [-0.03, -1, -0.08],
+      RightFoot: [-0.16, -0.42, 0.9],
+      LeftArm: [0.42, -1, 0.05],
+      LeftForeArm: [0.16, -1, 0.3],
+      LeftHand: [0.02, -1, 0.25],
+      RightArm: [-0.9, 0.15, 0.35],
+      RightForeArm: [-0.25, 1, 0.25],
+      RightHand: [-0.1, 1, 0.1],
+    },
+  },
   /** Weightless and letting go: the posture a relaxed body takes in orbit */
   drift: {
     turn: { Hips: [0.1, 0, 0], Head: [-0.1, 0.2, 0] },
@@ -108,6 +126,24 @@ export const poses = {
       RightArm: [-0.85, -0.35, 0.45],
       RightForeArm: [-0.45, 0.25, 0.9],
       RightHand: [-0.3, 0.1, 0.9],
+    },
+  },
+  /** Adrift, with one arm up to say hello */
+  hail: {
+    turn: { Hips: [0.1, 0, 0], Head: [0.02, 0.1, 0.06] },
+    aim: {
+      LeftUpLeg: [0.24, -0.9, 0.36],
+      LeftLeg: [0.05, -0.9, -0.38],
+      LeftFoot: [0, -0.8, 0.6],
+      RightUpLeg: [-0.2, -0.95, 0.12],
+      RightLeg: [-0.05, -0.85, -0.5],
+      RightFoot: [0, -0.9, 0.4],
+      LeftArm: [0.85, -0.35, 0.4],
+      LeftForeArm: [0.55, 0.05, 0.85],
+      LeftHand: [0.4, 0, 0.9],
+      RightArm: [-0.9, 0.3, 0.3],
+      RightForeArm: [-0.3, 1, 0.25],
+      RightHand: [-0.1, 1, 0.1],
     },
   },
 } satisfies Record<string, Pose>;
@@ -159,6 +195,8 @@ function solveRig(model: Object3D): Rig {
   };
   const solved = {
     drift: solve(poses.drift),
+    greet: solve(poses.greet),
+    hail: solve(poses.hail),
     wave: solve(poses.wave),
     typing: solve(poses.typing),
   };
@@ -363,6 +401,13 @@ const keyboard = () =>
     ctx.fillRect(166, 232, 180, 106);
   });
 
+/** White until a picture is on it: the same shader either way */
+const blankScreen = () =>
+  paint(2, 2, (ctx) => {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 2, 2);
+  });
+
 /** The laptop's lid opens this far past upright (radians), and its size in metres */
 export const lid = { tilt: 0.52, width: 0.352, height: 0.228 };
 /** Where the laptop rests: on the knees, in the model's space */
@@ -372,7 +417,7 @@ function buildLaptop() {
   const metal = new MeshStandardMaterial({ color: '#b4b8c2', metalness: 0.9, roughness: 0.36 });
   const deck = new MeshStandardMaterial({ map: keyboard(), metalness: 0.5, roughness: 0.5 });
   const bezel = new MeshStandardMaterial({ color: '#08090c', metalness: 0.2, roughness: 0.18 });
-  const screen = new MeshBasicMaterial({ color: '#9fb4d8', toneMapped: false });
+  const screen = new MeshBasicMaterial({ color: '#9fb4d8', map: blankScreen(), fog: false });
   const laptop = new Group();
   laptop.name = 'laptop';
   laptop.position.fromArray(laptopAt);
@@ -426,6 +471,7 @@ export class Astronaut {
   laptop: Group | null = null;
   /** The laptop's display, for the opening shot */
   screen: Mesh | null = null;
+  private picture: Texture | null = null;
 
   constructor(
     private readonly name: string,
@@ -463,10 +509,21 @@ export class Astronaut {
       });
       this.screen = this.laptop.getObjectByName('laptop-screen') as Mesh;
       suit.add(this.laptop);
+      // It may have loaded before the suit did
+      if (this.picture) this.show(this.picture);
     }
     position.copy(p);
     scale.copy(s);
   };
+
+  /** Puts a picture on the laptop's display */
+  show(picture: Texture) {
+    this.picture = picture;
+    if (!this.screen) return;
+    const material = this.screen.material as MeshBasicMaterial;
+    material.map = picture;
+    material.color.set('#ffffff');
+  }
 
   act(acting: Acting) {
     if (this.rig) act(this.rig, acting);

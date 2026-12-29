@@ -8,6 +8,13 @@ import { setPreview, worldStore } from './worldStore';
    mounts these). DOM-only: nothing here imports three.js.
    ------------------------------------------------------------------ */
 
+/** How far down the page is, for the camera (which follows it, and flies to it on a new page) */
+export function readPageScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  worldStore.scroll = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  worldStore.screens = window.scrollY / Math.max(1, window.innerHeight);
+}
+
 /** Share of the viewport's height, from the top, where the page counts as being read */
 const readingLine = 0.45;
 
@@ -129,8 +136,9 @@ export function usePageReading(active: boolean, routeKey: string) {
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
-    // After the new page has laid out (and again once its entrance has played)
-    schedule();
+    // The new page has laid out: at once, as the camera is about to plan its
+    // flight to it (and again once its entrance has played)
+    measure();
     const settle = window.setTimeout(schedule, 1200);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);

@@ -1,29 +1,33 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
-  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
+  Mesh,
   MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from 'three';
 
-import { stationPositions } from './stations';
+import { ModelBoundary, useGlb } from './Model';
+import { heroUrl, navigableStations, stationPositions } from './routes';
 import { seededRandom } from './utils';
+import { precompile, uploadTextures, useWarmupTask } from './warmup';
 
-import type { WorldTheme } from './utils';
+import type { BufferGeometry } from 'three';
 
 /* ------------------------------------------------------------------
-   An asteroid field: a broad belt below the stations plus a sparse
-   scatter far out to the sides. Camera flights arc upwards, so they
-   never thread it, but rocks slide past at every depth while flying,
-   which is what makes the speed (and the distances) legible. Each rock
-   tumbles on its own axis in the vertex shader; the CPU never touches
-   the instances after they are placed.
+   An asteroid field, from one scanned-looking rock (an image-to-3D model
+   with its own normal map) drawn at every size, turn and stretch, so no
+   two read alike. Most of it is a broad belt below the stations with a
+   sparse scatter far out to the sides. A few drift close beside the lanes
+   between stations: flights pass them at arm's length, which is what
+   makes the speed (and the distances) legible. Each rock tumbles on its
+   own axis in the vertex shader; the CPU never touches the instances
+   after they are placed.
    ------------------------------------------------------------------ */
 
 const spinChunk = /* glsl */ `
@@ -36,120 +40,152 @@ const spinChunk = /* glsl */ `
   }
 `;
 
-let rockMaterial: MeshStandardMaterial | null = null;
 const time = { value: 0 };
 
-function material() {
-  if (rockMaterial) return rockMaterial;
-  rockMaterial = new MeshStandardMaterial({
-    color: '#9a919f',
-    roughness: 0.94,
-    metalness: 0.06,
-    flatShading: true,
-    // Fogged rocks would turn into dark holes over the bright planet
-    fog: false,
-  });
-  rockMaterial.onBeforeCompile = (shader) => {
+/** The rock's own material, tumbling. Fogged rocks would turn into dark holes over a bright sky */
+function tumbling(source: MeshStandardMaterial) {
+  const material = source.clone();
+  material.fog = false;
+  material.metalness = 0;
+  material.envMapIntensity = 0.7;
+  material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = time;
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', `${spinChunk}\nvoid main() {`)
       .replace(
         '#include <beginnormal_vertex>',
-        '#include <beginnormal_vertex>\nobjectNormal = spin(objectNormal, aSpin.xyz, uTime * aSpin.w);'
+        `#include <beginnormal_vertex>
+        objectNormal = spin(objectNormal, aSpin.xyz, uTime * aSpin.w);
+        #ifdef USE_TANGENT
+          objectTangent = spin(objectTangent, aSpin.xyz, uTime * aSpin.w);
+        #endif`
       )
       .replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\ntransformed = spin(transformed, aSpin.xyz, uTime * aSpin.w);'
       );
   };
-  rockMaterial.customProgramCacheKey = () => 'asteroid';
-  return rockMaterial;
-}
-
-/** A lumpy rock: an icosphere pushed in and out by a few sine lobes */
-function rockGeometry(seed: number) {
-  const random = seededRandom(seed);
-  const geometry = new IcosahedronGeometry(1, 3);
-  const position = geometry.getAttribute('position');
-  const lobes = Array.from({ length: 5 }, () => ({
-    dir: new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(),
-    amount: 0.12 + random() * 0.22,
-    sharp: 2 + random() * 4,
-  }));
-  const v = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i).normalize();
-    let r = 1;
-    for (const lobe of lobes)
-      r += lobe.amount * (Math.pow(Math.max(v.dot(lobe.dir), 0), lobe.sharp) - 0.25);
-    r += (random() - 0.5) * 0.05;
-    position.setXYZ(i, v.x * r, v.y * r * 0.82, v.z * r);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
+  material.customProgramCacheKey = () => 'asteroid';
+  return material;
 }
 
 const stationPoints = Object.values(stationPositions).map((p) => new Vector3(...p));
+const clearOfStations = (point: Vector3, by: number) =>
+  stationPoints.every((station) => station.distanceTo(point) > by);
 
-function placeRocks(count: number) {
+interface Field {
+  matrices: Matrix4[];
+  spins: number[];
+}
+
+function addRock(field: Field, position: Vector3, size: number, random: () => number) {
+  const axis = new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
+  const turn = new Quaternion().setFromAxisAngle(axis, random() * 6.28);
+  const stretch = new Vector3(
+    size * (0.8 + random() * 0.6),
+    size * (0.6 + random() * 0.6),
+    size * (0.7 + random() * 0.6)
+  );
+  field.matrices.push(new Matrix4().compose(position, turn, stretch));
+  axis.set(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
+  field.spins.push(axis.x, axis.y, axis.z, (0.03 + random() * 0.16) / Math.sqrt(size));
+}
+
+/** The belt below and the scatter to the sides */
+function placeBelt(count: number): Field {
   const random = seededRandom(23);
-  const matrices: Matrix4[] = [];
-  const spins = new Float32Array(count * 4);
+  const field: Field = { matrices: [], spins: [] };
   const position = new Vector3();
-  const quaternion = new Quaternion();
-  const scale = new Vector3();
-  const axis = new Vector3();
-  while (matrices.length < count) {
-    const belt = random() < 0.78;
-    if (belt) {
+  while (field.matrices.length < count) {
+    if (random() < 0.78) {
       position.set(-150 + random() * 330, -96 + random() * 40, -340 + random() * 420);
     } else {
       const side = random() < 0.5 ? -1 : 1;
       position.set(side * (95 + random() * 90), -40 + random() * 80, -320 + random() * 380);
     }
-    if (stationPoints.some((p) => p.distanceTo(position) < 26)) continue;
-    const size = Math.pow(random(), 2.6) * 3.2 + 0.18;
-    scale.set(size, size * (0.7 + random() * 0.5), size * (0.8 + random() * 0.4));
-    quaternion.setFromAxisAngle(
-      axis.set(random() - 0.5, random() - 0.5, random() - 0.5).normalize(),
-      random() * 6.28
-    );
-    matrices.push(new Matrix4().compose(position, quaternion, scale));
-    const i = matrices.length - 1;
-    axis.set(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
-    spins.set([axis.x, axis.y, axis.z, (0.03 + random() * 0.18) / Math.sqrt(size)], i * 4);
+    if (!clearOfStations(position, 26)) continue;
+    addRock(field, position, Math.pow(random(), 2.6) * 7 + 0.4, random);
   }
-  return { matrices, spins };
+  return field;
 }
 
-/** Rock shapes, so the field doesn't read as one rock copied */
-const variants = 3;
+/** The near ones: beside each lane, in its middle stretch, never on it */
+function placeNear(count: number): Field {
+  const random = seededRandom(71);
+  const field: Field = { matrices: [], spins: [] };
+  const from = new Vector3();
+  const to = new Vector3();
+  const side = new Vector3();
+  const position = new Vector3();
+  const up = new Vector3(0, 1, 0);
+  for (let attempt = 0; field.matrices.length < count && attempt < count * 12; attempt++) {
+    const lane = attempt % (navigableStations.length - 1);
+    from.fromArray(stationPositions[navigableStations[lane]]);
+    to.fromArray(stationPositions[navigableStations[lane + 1]]);
+    side.subVectors(to, from).cross(up).normalize();
+    const around = random() * Math.PI * 2;
+    // Flights arc a few units above the straight line: keep a clear tube round both
+    const away = 11 + random() * 9;
+    position
+      .lerpVectors(from, to, 0.28 + random() * 0.44)
+      .addScaledVector(side, Math.cos(around) * away)
+      .addScaledVector(up, Math.sin(around) * away * 0.7 - 2);
+    if (!clearOfStations(position, 24)) continue;
+    addRock(field, position, 0.9 + Math.pow(random(), 2) * 3.4, random);
+  }
+  return field;
+}
 
-export function Asteroids({ count, theme }: { count: number; theme: WorldTheme }) {
-  const meshes = useMemo(() => {
-    const { matrices, spins } = placeRocks(count);
-    const per = Math.ceil(count / variants);
-    return Array.from({ length: variants }, (_, k) => {
-      const slice = matrices.slice(k * per, (k + 1) * per);
-      const geometry = rockGeometry(101 + k * 7);
-      geometry.setAttribute(
-        'aSpin',
-        new InstancedBufferAttribute(spins.slice(k * per * 4, (k * per + slice.length) * 4), 4)
-      );
-      const mesh = new InstancedMesh(geometry, material(), slice.length);
-      slice.forEach((m, i) => mesh.setMatrixAt(i, m));
-      mesh.instanceMatrix.needsUpdate = true;
-      // Rocks drift a little but never far: one bound for the whole field
-      mesh.computeBoundingSphere();
-      return mesh;
-    });
-  }, [count]);
+function buildRocks(mesh: Mesh, material: MeshStandardMaterial, { matrices, spins }: Field) {
+  const geometry = (mesh.geometry as BufferGeometry).clone();
+  // The model's own scale and offset, baked in
+  geometry.applyMatrix4(mesh.matrixWorld);
+  geometry.center();
+  geometry.setAttribute('aSpin', new InstancedBufferAttribute(new Float32Array(spins), 4));
+  const rocks = new InstancedMesh(geometry, material, matrices.length);
+  matrices.forEach((matrix, i) => rocks.setMatrixAt(i, matrix));
+  rocks.instanceMatrix.needsUpdate = true;
+  // Rocks turn but never travel: one bound for the whole field
+  rocks.computeBoundingSphere();
+  return rocks;
+}
 
-  useEffect(() => () => meshes.forEach((mesh) => mesh.geometry.dispose()), [meshes]);
+function firstMesh(scene: { traverse: Mesh['traverse']; updateMatrixWorld: () => void }) {
+  let found: Mesh | null = null;
+  scene.updateMatrixWorld();
+  scene.traverse((child) => {
+    if (!found && (child as Mesh).isMesh) found = child as Mesh;
+  });
+  return found as Mesh | null;
+}
+
+function Rocks({ count, near, lite }: { count: number; near: number; lite: boolean }) {
+  // The far field never fills more than a few pixels; the near rocks get the full model
+  const far = useGlb(heroUrl('asteroid', true));
+  const close = useGlb(heroUrl('asteroid', lite));
+  const { gl, camera, scene } = useThree();
+  const track = useWarmupTask();
+
+  const fields = useMemo(() => {
+    const build = (gltf: typeof far, field: Field) => {
+      const mesh = firstMesh(gltf.scene);
+      if (!mesh) return null;
+      return buildRocks(mesh, tumbling(mesh.material as MeshStandardMaterial), field);
+    };
+    return [build(far, placeBelt(count)), build(close, placeNear(near))].filter(
+      (rocks) => rocks !== null
+    );
+  }, [far, close, count, near]);
 
   useEffect(() => {
-    material().color.set(theme === 'light' ? '#c4bfce' : '#9a919f');
-  }, [theme]);
+    for (const rocks of fields)
+      track(precompile(gl, rocks, camera, scene).then(() => uploadTextures(gl, rocks)));
+    return () =>
+      fields.forEach((rocks) => {
+        rocks.geometry.dispose();
+        rocks.material.dispose();
+      });
+  }, [fields, gl, camera, scene, track]);
 
   useFrame(({ clock }) => {
     time.value = clock.elapsedTime;
@@ -157,9 +193,20 @@ export function Asteroids({ count, theme }: { count: number; theme: WorldTheme }
 
   return (
     <group>
-      {meshes.map((mesh, i) => (
-        <primitive key={i} object={mesh} />
+      {fields.map((rocks, i) => (
+        <primitive key={i} object={rocks} />
       ))}
     </group>
+  );
+}
+
+/** Scenery: if the model can't load, the world does without */
+export function Asteroids({ count, near, lite }: { count: number; near: number; lite: boolean }) {
+  return (
+    <ModelBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <Rocks count={count} near={near} lite={lite} />
+      </Suspense>
+    </ModelBoundary>
   );
 }
