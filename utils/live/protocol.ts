@@ -291,7 +291,8 @@ export function readClientMessage(raw: unknown, side: LinkSide | null): ClientMe
 
 /* ----------------- From the server ----------------- */
 
-export type ShipWire = [id: string, ...pose: Pose];
+/** `age`: how long before the message's `at` the ship was there (ms) */
+export type ShipWire = [id: string, age: number, ...pose: Pose];
 
 export type ServerMessage =
   /** In the sector */
@@ -342,10 +343,10 @@ export function readServerMessage(raw: unknown, side: LinkSide | null): ServerMe
       if (s.length > maxShips || gone.length > maxShips || !gone.every(isId)) return null;
       const ships: ShipWire[] = [];
       for (const ship of s as unknown[]) {
-        if (!Array.isArray(ship) || !isId(ship[0])) return null;
-        const pose = readPose(ship.slice(1));
+        if (!Array.isArray(ship) || !isId(ship[0]) || !isNumber(ship[1])) return null;
+        const pose = readPose(ship.slice(2));
         if (!pose) return null;
-        ships.push([ship[0], ...pose]);
+        ships.push([ship[0], clamp(ship[1], 0, 1e6), ...pose]);
       }
       return { t: 'ships', at, s: ships, gone };
     }

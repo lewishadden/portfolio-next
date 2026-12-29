@@ -81,7 +81,7 @@ test.describe('the sector', () => {
 
     const seen = two.last() as { t: string; s: unknown[][] };
     expect(Object.keys(seen).sort()).toEqual(['at', 'gone', 's', 't']);
-    expect(seen.s).toEqual([[expect.stringMatching(/^[\w-]{8}$/), 1, 2, 3, 0.5, 0.1]]);
+    expect(seen.s).toEqual([[expect.stringMatching(/^[\w-]{8}$/), 100, 1, 2, 3, 0.5, 0.1]]);
     // Never the key a visitor carries on with, which would let someone else be them
     expect(JSON.stringify([one.said, two.said])).not.toContain(one.key);
     expect(JSON.stringify([one.said, two.said])).not.toContain(two.key);
@@ -100,7 +100,7 @@ test.describe('the sector', () => {
     const [cheat, witness] = [ship(hub), ship(hub)];
     const where = () => {
       const { s } = witness.last() as unknown as { s: [string, ...number[]][] };
-      return s[0].slice(1) as number[];
+      return s[0].slice(2) as number[];
     };
     cheat.at(9e5, 0, 0, 50, 9);
     pass(100);
@@ -128,7 +128,10 @@ test.describe('the sector', () => {
     expect(one.state.closed).toBeTruthy();
     // It is told of everyone afresh, and nobody hears of a departure
     pass(100);
-    expect(again.last()).toMatchObject({ t: 'ships', s: [[expect.any(String), 2, 0, 0, 0, 0]] });
+    expect(again.last()).toMatchObject({
+      t: 'ships',
+      s: [[expect.any(String), 200, 2, 0, 0, 0, 0]],
+    });
     again.say({ t: 'at', p: [1.5, 0, 0, 0, 0] });
     pass(100);
     const heard = two.said.filter(({ t }) => t === 'ships') as unknown as {
@@ -168,7 +171,10 @@ test.describe('a hostile client', () => {
       other.at(0, 0, 0, 0, 0);
       pass(100);
       expect(good.state.closed).toBe(0);
-      expect(other.last()).toMatchObject({ t: 'ships', s: [[expect.any(String), 1, 1, 1, 0, 0]] });
+      expect(other.last()).toMatchObject({
+        t: 'ships',
+        s: [[expect.any(String), 100, 1, 1, 1, 0, 0]],
+      });
     });
   }
 
@@ -328,8 +334,8 @@ test.describe('pairing', () => {
 
   test('browsers read what the server says as strictly', () => {
     for (const raw of [
-      '{"t":"ships","at":1,"s":[["<b>",0,0,0,0,0]],"gone":[]}',
-      '{"t":"ships","at":1,"s":[["abcdefgh",1e999,0,0,0,0]],"gone":[]}',
+      '{"t":"ships","at":1,"s":[["<b>",0,0,0,0,0,0]],"gone":[]}',
+      '{"t":"ships","at":1,"s":[["abcdefgh",0,1e999,0,0,0,0]],"gone":[]}',
       '{"t":"ships","at":1,"s":[],"gone":["a very long name indeed"]}',
       '{"t":"code","code":"<img src=x>"}',
       '{"t":"signal","d":{"type":"answer","sdp":"nonsense"}}',

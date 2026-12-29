@@ -58,8 +58,8 @@ export const maxRooms = 8;
 /** Phones and desktops waiting to be introduced */
 const maxWaiting = 40;
 
-/** How often ships are passed on (ms): 10 times a second */
-const beat = 100;
+/** How often ships that moved are passed on (ms): twice as often as each says so, so none waits long */
+const beat = 50;
 /** How often quiet connections and old codes are looked for (ms) */
 const sweepEvery = 1_000;
 /** A connection has this long to say what it is for, and may go this long without a word (ms) */
@@ -255,7 +255,8 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
   }
 
   function passOnShips() {
-    const at = Math.round(now() - started);
+    const t = now();
+    const at = Math.round(t - started);
     for (const room of rooms) {
       const { members } = room;
       const ships = [...members].filter((member) => member.pose);
@@ -267,7 +268,7 @@ export function createHub({ now = () => performance.now(), timers = true }: HubO
         }
         const s: ShipWire[] = ships
           .filter((ship) => ship !== member && (ship.moved || member.fresh))
-          .map((ship) => [ship.id, ...(ship.pose as Pose)]);
+          .map((ship) => [ship.id, Math.round(t - ship.at), ...(ship.pose as Pose)]);
         if (s.length || room.gone.length) {
           send(member.connection, { t: 'ships', at, s, gone: room.gone });
         }
