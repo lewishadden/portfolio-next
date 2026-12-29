@@ -363,6 +363,13 @@ const keyboard = () =>
     ctx.fillRect(166, 232, 180, 106);
   });
 
+/** White until a picture is on it: the same shader either way */
+const blankScreen = () =>
+  paint(2, 2, (ctx) => {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 2, 2);
+  });
+
 /** The laptop's lid opens this far past upright (radians), and its size in metres */
 export const lid = { tilt: 0.52, width: 0.352, height: 0.228 };
 /** Where the laptop rests: on the knees, in the model's space */
@@ -372,7 +379,7 @@ function buildLaptop() {
   const metal = new MeshStandardMaterial({ color: '#b4b8c2', metalness: 0.9, roughness: 0.36 });
   const deck = new MeshStandardMaterial({ map: keyboard(), metalness: 0.5, roughness: 0.5 });
   const bezel = new MeshStandardMaterial({ color: '#08090c', metalness: 0.2, roughness: 0.18 });
-  const screen = new MeshBasicMaterial({ color: '#9fb4d8', toneMapped: false });
+  const screen = new MeshBasicMaterial({ color: '#9fb4d8', map: blankScreen(), fog: false });
   const laptop = new Group();
   laptop.name = 'laptop';
   laptop.position.fromArray(laptopAt);
@@ -426,6 +433,7 @@ export class Astronaut {
   laptop: Group | null = null;
   /** The laptop's display, for the opening shot */
   screen: Mesh | null = null;
+  private picture: Texture | null = null;
 
   constructor(
     private readonly name: string,
@@ -463,10 +471,21 @@ export class Astronaut {
       });
       this.screen = this.laptop.getObjectByName('laptop-screen') as Mesh;
       suit.add(this.laptop);
+      // It may have loaded before the suit did
+      if (this.picture) this.show(this.picture);
     }
     position.copy(p);
     scale.copy(s);
   };
+
+  /** Puts a picture on the laptop's display */
+  show(picture: Texture) {
+    this.picture = picture;
+    if (!this.screen) return;
+    const material = this.screen.material as MeshBasicMaterial;
+    material.map = picture;
+    material.color.set('#ffffff');
+  }
 
   act(acting: Acting) {
     if (this.rig) act(this.rig, acting);

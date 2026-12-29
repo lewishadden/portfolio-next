@@ -222,12 +222,14 @@ function GltfModel({
   envIntensity,
   facing,
   placeholder,
+  whole,
   prepare,
 }: {
   url: string;
   height: number;
   envIntensity: number;
   facing: number;
+  whole: boolean;
   /** Shown until the model's shaders are compiled and its textures uploaded */
   placeholder: ReactNode;
   prepare?: (model: Object3D) => void;
@@ -241,7 +243,8 @@ function GltfModel({
   );
   const scan = useRef({ for: null as Group | null, progress: 0 });
   // On-demand rendering (reduced motion) has no frames to animate with — appear whole
-  const scanIn = useThree((s) => s.frameloop !== 'demand');
+  const moving = useThree((s) => s.frameloop !== 'demand');
+  const scanIn = moving && !whole;
   const { scene: world, camera } = useThree();
   const track = useWarmupTask();
   const [preparedFor, setPreparedFor] = useState<Group | null>(null);
@@ -290,6 +293,7 @@ export function Model({
   facing = Math.PI,
   fallbackSize,
   placeholder = true,
+  whole = false,
   prepare,
   ...props
 }: GroupProps & {
@@ -302,6 +306,8 @@ export function Model({
   fallbackSize?: number;
   /** Show the hologram while loading (false: nothing until the model is ready) */
   placeholder?: boolean;
+  /** Appear complete, without the scan-in sweep */
+  whole?: boolean;
   /** Adjusts the normalised clone (materials, shadows) before it is compiled; keep it stable */
   prepare?: (model: Object3D) => void;
 }) {
@@ -318,6 +324,7 @@ export function Model({
             envIntensity={envIntensity}
             facing={facing}
             placeholder={fallback}
+            whole={whole}
             prepare={prepare}
           />
         </Suspense>

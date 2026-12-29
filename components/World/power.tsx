@@ -73,6 +73,15 @@ export function navPower(key: StationKey, index: number, t: number) {
   return s < 0.14 ? 2.6 : 1;
 }
 
+/** Drops a station to standby where it stands, to power on at the next approach (the opening shot) */
+export function standBy(key: StationKey) {
+  const power = stationPower[key];
+  power.target = standby;
+  power.onAt = -1;
+  power.charge.value = standby;
+  power.windows.value = 0;
+}
+
 type Pending = { event: 'start' | 'approach' | 'end'; to: string };
 const pending: Pending[] = [];
 
