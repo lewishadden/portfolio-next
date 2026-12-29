@@ -389,6 +389,17 @@ const liveAddress = (page: Page) =>
     return url.href;
   });
 
+/** Everything the page logs as an error, but for the toolbar Vercel adds to its own previews */
+const errorsOn = (page: Page) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('vercel.live')) {
+      errors.push(message.text());
+    }
+  });
+  return errors;
+};
+
 /** What the flight stick page says is wrong (Next keeps an alert of its own, for page changes) */
 const alertOn = (page: Page) => page.locator('.fly').getByRole('alert');
 
@@ -436,10 +447,7 @@ test.describe('a phone and a desktop', () => {
       isMobile: true,
     });
     const phone = await context.newPage();
-    const errors: string[] = [];
-    phone.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const errors = errorsOn(phone);
     await phone.goto(`/fly#${code}`);
     await expect(phone.getByRole('heading', { name: 'Connected' })).toBeVisible();
     // The code goes no further than this page
@@ -574,17 +582,6 @@ test.describe('in free roam', () => {
   // Software WebGL holds the page up for seconds at a time, and its timers and sockets with it
   test.describe.configure({ timeout: 300_000 });
   const slow = { timeout: 60_000 };
-
-  /** Everything the page logs as an error, but for the toolbar Vercel adds to its own previews */
-  const errorsOn = (page: Page) => {
-    const errors: string[] = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error' && !message.text().includes('vercel.live')) {
-        errors.push(message.text());
-      }
-    });
-    return errors;
-  };
 
   const startRoaming = async (page: Page) => {
     await openHydrated(page, '/');
