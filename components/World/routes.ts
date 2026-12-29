@@ -63,19 +63,19 @@ export function stationForPath(pathname: string): StationKey {
 
 /** GLB each station loads (optimised with scripts/optimize-models.mjs) */
 export const stationModels: Partial<Record<StationKey, string>> = {
-  about: '/static/models/helmet.glb',
   experience: '/static/models/satellite.glb',
   contact: '/static/models/rocket.glb',
 };
 
 /** Photoreal hero models, in a desktop and a lite build (scripts/optimize-heroes.mjs) */
-export type Hero = 'astronaut' | 'gate';
+export type Hero = 'astronaut' | 'gate' | 'asteroid';
 export const heroUrl = (hero: Hero, lite: boolean) =>
   `/static/models/heroes/${lite ? 'sd' : 'hd'}/${hero}.glb`;
 
 /** The heroes each station shows */
 const stationHeroes: Partial<Record<StationKey, Hero[]>> = {
-  home: ['astronaut'],
+  home: ['astronaut', 'gate'],
+  about: ['astronaut'],
   lost: ['astronaut'],
 };
 

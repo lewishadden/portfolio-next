@@ -6,7 +6,10 @@ import {
   Color,
   Group,
   MathUtils,
+  Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
   Quaternion,
   ShaderMaterial,
   SRGBColorSpace,
@@ -53,6 +56,19 @@ const waveTime = 3.2;
 const raise = 0.55;
 
 const invisible = new MeshBasicMaterial();
+
+/** Radius of the opening the other sky shows through */
+const gateRadius = 2.5;
+
+function prepareGate(model: Object3D) {
+  model.traverse((child) => {
+    child.castShadow = true;
+    child.receiveShadow = true;
+    // Painted panels, not chrome: the scan reads its paint as bare metal
+    const { material } = child as Mesh;
+    if (material instanceof MeshStandardMaterial) material.metalness = 0.5;
+  });
+}
 
 /** The page as the laptop shows it in the opening shot (scripts/capture-laptop.mjs) */
 const laptopPicture: Record<WorldTheme, string> = {
@@ -170,6 +186,7 @@ export function HomeStation({ theme }: { theme: WorldTheme }) {
   const groupRef = useRef<Group>(null);
   const floatRef = useRef<Group>(null);
   const hubRef = useRef<Group>(null);
+  const ringRef = useRef<Group>(null);
   const lite = useLite();
   const materials = useThemedMaterials(buildMaterials, theme, 'home');
   const [astronaut] = useState(() => new Astronaut('HADDEN', true));
@@ -245,16 +262,30 @@ export function HomeStation({ theme }: { theme: WorldTheme }) {
         life: 1,
       });
     }
+    // The ring turns slowly about its own axis
+    if (ringRef.current) ringRef.current.rotation.z = t * 0.02;
     if (hubRef.current) hubRef.current.rotation.y = 0.7 + t * 0.085;
   });
 
   return (
     <StationScope station="home">
       <group ref={groupRef} position={stationPositions.home}>
-        <group rotation={[0.12, -0.3, 0]} position={[0, 0, -1.6]}>
-          <mesh material={materials.gate}>
-            <circleGeometry args={[2.74, 128]} />
+        <group rotation={[0.12, -0.3, 0]} position={[0, 0, -1.9]}>
+          <mesh material={materials.gate} position={[0, 0, -0.1]}>
+            <circleGeometry args={[gateRadius, 128]} />
           </mesh>
+          <group ref={ringRef}>
+            <Model
+              url={heroUrl('gate', lite)}
+              height={gateRadius * 2.62}
+              facing={0}
+              whole
+              theme={theme}
+              placeholder={false}
+              prepare={prepareGate}
+              envIntensity={0.85}
+            />
+          </group>
         </group>
 
         {/* The gateway hub the astronaut has stepped out of */}

@@ -92,6 +92,24 @@ export const poses = {
       RightHand: [-0.1, 1, 0.1],
     },
   },
+  /** On their feet, one hand up: for someone else's living room */
+  greet: {
+    turn: { Head: [0, 0.08, 0.05] },
+    aim: {
+      LeftUpLeg: [0.12, -1, 0.02],
+      LeftLeg: [0.03, -1, -0.04],
+      LeftFoot: [0.12, -0.42, 0.9],
+      RightUpLeg: [-0.14, -1, 0.06],
+      RightLeg: [-0.03, -1, -0.08],
+      RightFoot: [-0.16, -0.42, 0.9],
+      LeftArm: [0.42, -1, 0.05],
+      LeftForeArm: [0.16, -1, 0.3],
+      LeftHand: [0.02, -1, 0.25],
+      RightArm: [-0.9, 0.15, 0.35],
+      RightForeArm: [-0.25, 1, 0.25],
+      RightHand: [-0.1, 1, 0.1],
+    },
+  },
   /** Weightless and letting go: the posture a relaxed body takes in orbit */
   drift: {
     turn: { Hips: [0.1, 0, 0], Head: [-0.1, 0.2, 0] },
@@ -108,6 +126,24 @@ export const poses = {
       RightArm: [-0.85, -0.35, 0.45],
       RightForeArm: [-0.45, 0.25, 0.9],
       RightHand: [-0.3, 0.1, 0.9],
+    },
+  },
+  /** Adrift, with one arm up to say hello */
+  hail: {
+    turn: { Hips: [0.1, 0, 0], Head: [0.02, 0.1, 0.06] },
+    aim: {
+      LeftUpLeg: [0.24, -0.9, 0.36],
+      LeftLeg: [0.05, -0.9, -0.38],
+      LeftFoot: [0, -0.8, 0.6],
+      RightUpLeg: [-0.2, -0.95, 0.12],
+      RightLeg: [-0.05, -0.85, -0.5],
+      RightFoot: [0, -0.9, 0.4],
+      LeftArm: [0.85, -0.35, 0.4],
+      LeftForeArm: [0.55, 0.05, 0.85],
+      LeftHand: [0.4, 0, 0.9],
+      RightArm: [-0.9, 0.3, 0.3],
+      RightForeArm: [-0.3, 1, 0.25],
+      RightHand: [-0.1, 1, 0.1],
     },
   },
 } satisfies Record<string, Pose>;
@@ -159,6 +195,8 @@ function solveRig(model: Object3D): Rig {
   };
   const solved = {
     drift: solve(poses.drift),
+    greet: solve(poses.greet),
+    hail: solve(poses.hail),
     wave: solve(poses.wave),
     typing: solve(poses.typing),
   };

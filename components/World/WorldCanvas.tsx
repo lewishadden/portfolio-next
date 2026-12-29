@@ -312,7 +312,7 @@ export default function WorldCanvas({
           <Starfield count={lite ? 1800 : 4200} theme={theme} />
           <BrightStars count={lite ? 24 : 48} theme={theme} />
           <Landmarks theme={theme} />
-          <Asteroids count={lite ? 120 : 300} theme={theme} />
+          <Asteroids count={lite ? 90 : 220} near={lite ? 14 : 34} lite={lite} />
           <Dust count={lite ? 260 : 600} theme={theme} />
           <GasClouds count={lite ? 60 : 140} theme={theme} tier={tier} />
 

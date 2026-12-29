@@ -313,7 +313,8 @@ export function stationCamera(
   // room. On the projects page the screen is centred, with its copy around it
   const centred = key === 'projects' && !worldStore.projectAside;
   const intro = centred ? projectIntro() : 0;
-  const roomy = (key === 'skills' ? 4.4 : centred ? overview.room * intro : 3.3) + room;
+  const roomy =
+    (key === 'skills' ? 4.4 : key === 'home' ? 3.75 : centred ? overview.room * intro : 3.3) + room;
   const shiftX = wide ? roomy : 0;
   pos.addScaledVector(right, -shiftX).addScaledVector(up, -lift);
   look.addScaledVector(right, -shiftX).addScaledVector(up, -lift);

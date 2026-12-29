@@ -66,7 +66,7 @@ export function HoloCore({ theme, size = 1.4 }: { theme: WorldTheme; size?: numb
 /* ------------------------------------------------------------------
    Error boundary — a missing or corrupt GLB degrades to the HoloCore
    ------------------------------------------------------------------ */
-class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
+export class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -95,6 +95,13 @@ function configureLoader(gl: WebGLRenderer) {
     loader.setKTX2Loader(ktx2Loader);
     loader.setMeshoptDecoder(MeshoptDecoder);
   };
+}
+
+/** Loads a GLB as it is (suspends); for models the caller instances or places itself */
+export function useGlb(url: string) {
+  const gl = useThree((s) => s.gl);
+  // No Draco (would fetch a decoder from a CDN)
+  return useLoader(GLTFLoader, url, configureLoader(gl));
 }
 
 const box = new Box3();
@@ -235,8 +242,7 @@ function GltfModel({
   prepare?: (model: Object3D) => void;
 }) {
   const gl = useThree((s) => s.gl);
-  // No Draco (would fetch a decoder from a CDN)
-  const { scene } = useLoader(GLTFLoader, url, configureLoader(gl));
+  const { scene } = useGlb(url);
   const { holder: model, reveal } = useMemo(
     () => normaliseScene(scene, height, envIntensity, facing, prepare),
     [scene, height, envIntensity, facing, prepare]

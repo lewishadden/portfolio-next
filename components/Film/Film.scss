@@ -1,0 +1,151 @@
+/* =============================================================
+   The home page's film: one project fills the view at a time.
+   Wide layouts leave the right side to the screens in 3D; with the
+   world off, and on narrow layouts, the screenshot takes that place.
+   ============================================================= */
+.film {
+  &__act {
+    position: relative;
+
+    /* The hold, and the flight on to the next act */
+    height: 190svh;
+  }
+
+  &__frame {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-items: center;
+    height: 100svh;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: var(--header-h) var(--gutter) 0;
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+
+  &__copy {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+
+  &__kicker {
+    display: flex;
+    gap: 1.25rem;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+  }
+
+  &__count {
+    color: var(--accent-station, var(--accent-secondary));
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__title {
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 5.4vw, 5rem);
+    font-weight: var(--fw-black);
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+    margin-left: -0.03em;
+    text-wrap: balance;
+  }
+
+  &__line {
+    max-width: 27rem;
+    font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+    line-height: 1.5;
+    color: var(--text-primary);
+    text-wrap: pretty;
+  }
+
+  &__facts {
+    display: grid;
+    width: 100%;
+    max-width: 24rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-body-sm);
+    color: var(--text-secondary);
+
+    li {
+      padding: 0.6rem 0;
+      border-top: 1px solid var(--border-color);
+    }
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.6rem;
+  }
+
+  &__visit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.35em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  /* The screens in 3D show the work: the picture would only repeat them */
+  &__still {
+    visibility: hidden;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 62svh;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 10px;
+      box-shadow: 0 30px 80px rgb(0 0 0 / 35%);
+    }
+  }
+
+  html[data-world='off'] &__still,
+  html[data-failsafe] &__still {
+    visibility: visible;
+  }
+
+  html:not([data-hydrated]) &__still {
+    visibility: visible;
+  }
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 11 / 10) {
+  .film {
+    &__act {
+      height: auto;
+      padding: 4.5rem 0;
+    }
+
+    &__frame {
+      position: static;
+      height: auto;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2rem;
+      padding-top: 0;
+    }
+
+    &__still {
+      order: -1;
+      visibility: visible;
+
+      img {
+        max-height: 60svh;
+      }
+    }
+  }
+}
