@@ -12,7 +12,7 @@ import type { TourFocus, TourStop } from './worldMode';
    ------------------------------------------------------------------ */
 
 /** Seconds from one screen (or role) to another at the same station: to set off and settle, and each one passed */
-const glide = { base: 1.2, each: 0.75 };
+const glide = { base: 1.2, each: 0.8 };
 
 const aim = {
   stop: null as TourStop | null,
@@ -27,11 +27,14 @@ const aim = {
 const indexOf = (focus?: TourFocus) =>
   focus?.on === 'project' || focus?.on === 'role' ? focus.index : 0;
 
-const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-
 /** Where it is now between the two */
-const at = () =>
-  aim.from + (aim.to - aim.from) * ease(aim.span ? Math.min(aim.elapsed / aim.span, 1) : 1);
+function at() {
+  const t = aim.span ? Math.min(aim.elapsed / aim.span, 1) : 1;
+  return aim.from + (aim.to - aim.from) * t * t * (3 - 2 * t);
+}
+
+/** The curve settleFocus eases by */
+const settling = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /**
  * The projects ride rests on each screen on its way past (settleFocus in
@@ -43,7 +46,7 @@ function throughRests(index: number) {
   let [low, high] = [0, 1];
   for (let i = 0; i < 18; i++) {
     const middle = (low + high) / 2;
-    if (ease(middle) < index - whole) low = middle;
+    if (settling(middle) < index - whole) low = middle;
     else high = middle;
   }
   return index === whole ? index : whole + 0.2 + 0.6 * high;

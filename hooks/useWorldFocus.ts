@@ -7,8 +7,22 @@ import { useLenis } from 'lenis/react';
 import { whenBooted } from '@/components/World/boot';
 import { focusOnPage, onFlight, worldFocusEvent, worldStore } from '@/components/World/worldStore';
 
-/** "#role-2" → "role:2": an address can name what a page element stands for */
-const targetInHash = () => /^#(role)-(\d+)$/.exec(window.location.hash)?.slice(1).join(':');
+/** "#role-2" → "role:2", "#skill-Next.js" → "skill:Next.js": an address can name what a page element stands for */
+function targetInHash() {
+  const [, kind, name] = /^#(role|skill)-(.+)$/.exec(window.location.hash) ?? [];
+  try {
+    return kind && `${kind}:${decodeURIComponent(name)}`;
+  } catch {
+    // Not an address this site wrote
+    return undefined;
+  }
+}
+
+/** Any other "#name" is an element's id, as anywhere: PageTransition opens every page at its top */
+const elementInHash = () =>
+  document.querySelector<HTMLElement>(
+    `#main-content #${CSS.escape(window.location.hash.slice(1))}`
+  );
 
 /**
  * Clicking a skill badge or a role's pod in 3D brings the matching page
@@ -40,12 +54,16 @@ export function useWorldFocus() {
 
   useEffect(() => {
     const target = targetInHash();
-    if (!target) return;
+    if (window.location.hash.length < 2 || (!target && !elementInHash())) return;
+    const show = () => {
+      if (target) focusOnPage(target);
+      else elementInHash()?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    };
     let timer = 0;
     // Once the page's own arrival (it opens at the top) has settled
     const go = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => focusOnPage(target), 500);
+      timer = window.setTimeout(show, 500);
     };
     const stops = [
       onFlight((event) => event === 'approach' && go()),
