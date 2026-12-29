@@ -114,7 +114,8 @@ export const skies: Record<Theme, Record<StationKey, Sky>> = {
       key: '#fff8ec',
       above: '#3c4a66',
       below: '#0c0f18',
-      exposure: 0.7,
+      // Dense with stars: any brighter and they compete with the copy
+      exposure: 0.4,
     }),
     lost: dark({
       plate: 'lost',
