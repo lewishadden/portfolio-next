@@ -92,7 +92,7 @@ const domeFragment = /* glsl */ `
     float sun = clamp(dot(dir, uSun), 0.0, 1.0);
     float s4 = sun * sun * sun * sun;
     float s16 = s4 * s4 * s4 * s4;
-    col += uGlow * (s16 * s16 * s16 * 0.5 + s4 * sun * sun * 0.05);
+    col += uGlow * (s16 * s16 * s16 * 0.5 + s4 * sun * sun * 0.016);
     // Eight-bit plates band in the near-black; a pixel of noise hides it
     col += dither(gl_FragCoord.xy) * (0.004 + 0.02 * col);
     gl_FragColor = vec4(max(col, 0.0), 1.0);

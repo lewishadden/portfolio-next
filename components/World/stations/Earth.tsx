@@ -212,6 +212,7 @@ function poseGlobe(
     stationSun.contact!.copy(sunOnGlobe.copy(lit).applyQuaternion(globe.quaternion)).normalize();
   } else {
     lit.copy(daylight).applyQuaternion(inverse.copy(globe.quaternion).invert()).normalize();
+    uniforms.uUp.value.set(0, 1, 0).applyQuaternion(inverse);
   }
 }
 

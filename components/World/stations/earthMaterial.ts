@@ -49,13 +49,36 @@ const globeVertex = /* glsl */ `
 const globeFragment = /* glsl */ `
   uniform sampler2D uDay, uData, uClouds;
   uniform float uReady, uDrift, uHover, uSignal, uPulse;
-  uniform vec3 uHome;
+  uniform vec3 uHome, uUp;
   varying vec3 vPos;
   varying vec2 vUv;
   ${sunlightGlsl}
 
   // How high the clouds float (far higher than real ones, or their shadows would not show)
   const float cloudHeight = 0.0055;
+
+  float speckle(vec2 cell) {
+    return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  // Wind on the water, 0..1: long streaks east to west, broken up at three sizes
+  float windAt(vec2 at) {
+    float sum = 0.0;
+    float size = 0.5;
+    for (int i = 0; i < 3; i++) {
+      vec2 cell = floor(at);
+      vec2 f = at - cell;
+      f = f * f * (3.0 - 2.0 * f);
+      sum += size * mix(
+        mix(speckle(cell), speckle(cell + vec2(1.0, 0.0)), f.x),
+        mix(speckle(cell + vec2(0.0, 1.0)), speckle(cell + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+      at = at * 2.3 + 17.0;
+      size *= 0.5;
+    }
+    return sum / 0.875;
+  }
 
   void main() {
     vec3 p = normalize(vPos);
@@ -89,19 +112,19 @@ const globeFragment = /* glsl */ `
     // The day side: a soft step into night, the light reddening on the way
     float day = 0.5 * (up + sqrt(up * up + 0.0035));
     vec3 light = sunlight(up);
-    vec3 col = ground * 1.05 * day * light * (1.0 - 0.62 * smoothstep(0.1, 0.8, shade));
+    vec3 col = ground * 1.2 * day * light * (1.0 - 0.62 * smoothstep(0.1, 0.8, shade));
 
     // The sun on the sea: a broad sheen, never a point, broken up where the wind roughens the water
     vec3 h = normalize(uSun + v);
     float nh = clamp(dot(p, h), 0.0, 1.0);
-    float wind = texture2D(uClouds, vUv * vec2(4.0, 3.0) + 0.31).r;
-    float rough = mix(0.022, 0.05, wind);
+    float wind = windAt(vUv * vec2(70.0, 90.0));
+    float rough = mix(0.012, 0.045, wind);
     float spread = nh * nh * (rough - 1.0) + 1.0;
     float grazing = 1.0 - clamp(dot(v, h), 0.0, 1.0);
-    float mirror = 0.022 + 0.978 * grazing * grazing * grazing * grazing * grazing;
-    float glint = rough / (3.14159265 * spread * spread) * mirror * mix(0.75, 1.15, wind);
-    col += light * vec3(1.0, 0.86, 0.66) * min(glint, 0.75) * sea * smoothstep(-0.02, 0.3, up)
-      * (1.0 - 0.85 * smoothstep(0.1, 0.6, shade));
+    float mirror = 0.02 + 0.98 * grazing * grazing * grazing * grazing * grazing;
+    float glint = rough / (3.14159265 * spread * spread) * mirror * mix(0.35, 1.0, smoothstep(0.25, 0.7, wind));
+    col += light * vec3(1.0, 0.84, 0.62) * min(glint * 0.7, 0.6) * sea * smoothstep(-0.02, 0.4, up)
+      * (1.0 - 0.9 * smoothstep(0.05, 0.5, shade));
 
     // City lights, out by day and dimmed by cloud
     float city = max(data - 0.2, 0.0) / 0.8 * uReady;
@@ -115,7 +138,7 @@ const globeFragment = /* glsl */ `
     float cover = smoothstep(0.02, 0.85, cloud);
     float relief = clamp((cloud - thicker) * 1.5, -0.5, 0.45);
     float top = 0.5 * (up + sqrt(up * up + 0.006));
-    vec3 white = light * top * (0.98 + relief * (1.0 - 0.6 * top)) + vec3(0.0022, 0.003, 0.005) * night;
+    vec3 white = light * top * (1.08 + relief * (1.0 - 0.6 * top)) + vec3(0.0022, 0.003, 0.005) * night;
     col = mix(col, white, cover * 0.94);
 
     // The air in front: next to nothing looking straight down, a pale blue veil towards the edge
@@ -125,23 +148,28 @@ const globeFragment = /* glsl */ `
     vec3 glow = mix(vec3(1.0, 0.42, 0.16) * 0.55, vec3(0.82, 0.92, 1.0), smoothstep(-0.05, 0.28, up));
     col = col * (1.0 - veil * 0.7) + veil * glow * dusk * 0.85;
 
+    // In daylight it is seen through a bright sky, as the moon is: the air lifts its
+    // colours, thicker towards the edge and the horizon, and hides what the sun doesn't reach
+    float low = 0.5 - 0.5 * dot(p, uUp);
+    float haze = 0.2 + 0.5 * (1.0 - facing) * (1.0 - facing) + 0.22 * low * low;
+    vec3 aired = mix(col * 1.5, vec3(0.6, 0.655, 0.8), clamp(haze, 0.0, 1.0));
+    col = mix(col, aired, uDaylight);
+    float solid = mix(1.0, smoothstep(0.02, 0.5, up) * smoothstep(0.0, 0.3, facing), uDaylight);
+
     // Peterborough: a small lamp in a hairline ring, always a couple of pixels wide
     float pixel = max(fwidth(off), 1e-5);
     float lampSize = max(0.0045, pixel * 1.15);
     float x = off / lampSize;
     float lamp = exp(-x * x) + 0.1 * exp(-x * 0.5);
-    float ringAt = mix(0.036, 0.044, uHover);
-    float ring = smoothstep(pixel, 0.0, abs(off - ringAt)) * mix(0.42, 1.0, uHover);
+    float ringAt = mix(0.031, 0.04, uHover);
+    float ring = smoothstep(pixel, 0.0, abs(off - ringAt)) * mix(0.42 + 0.4 * uDaylight, 1.0, uHover);
     // A message landing: ripples run out from the lamp
-    float ripple = smoothstep(pixel * 2.2, 0.0, abs(off - 0.036 - uPulse * 0.16)) * (1.0 - uPulse) * uSignal;
+    float ripple = smoothstep(pixel * 2.2, 0.0, abs(off - 0.031 - uPulse * 0.16)) * (1.0 - uPulse) * uSignal;
     float front = smoothstep(0.0, 0.12, facing);
     vec3 lampColour = mix(vec3(1.0, 0.8, 0.56), vec3(1.0, 0.95, 0.88), exp(-x * x));
-    vec3 marker = mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.42, 0.2), uDaylight * 0.85);
+    vec3 marker = mix(vec3(0.95, 0.97, 1.0), vec3(0.6, 0.06, 0.02), uDaylight);
     col = mix(col, marker, clamp(ring + ripple, 0.0, 1.0) * front * 0.85);
     col = mix(col, mix(lampColour, marker, uDaylight) * (1.5 - 0.6 * uDaylight), clamp(lamp, 0.0, 1.0) * front);
-
-    // In daylight the sky in front of the globe hides what the sun doesn't reach
-    float solid = mix(1.0, smoothstep(-0.12, 0.42, up) * (1.0 - 0.45 * smoothstep(0.55, 1.0, 1.0 - facing)), uDaylight);
     solid = max(solid, clamp(lamp + ring, 0.0, 1.0) * front * uDaylight);
     solid *= uFade;
     gl_FragColor = vec4(max(col, 0.0) * solid, solid);
@@ -178,7 +206,7 @@ const airFragment = /* glsl */ `
     // Looking towards the sun, the air ahead of it flares
     float ahead = clamp(dot(ray, uSun), 0.0, 1.0);
     ahead *= ahead;
-    float flare = 0.5 + 1.6 * ahead * ahead * ahead;
+    float flare = 0.42 + 1.6 * ahead * ahead * ahead;
     vec3 col = scatter * sun * lit * flare + scatter * vec3(0.05, 0.16, 0.12) * 0.05;
     float cover = max(col.r, max(col.g, col.b)) * mix(0.35, 0.5, uDaylight);
     gl_FragColor = vec4(col * mix(1.0, 0.45, uDaylight), clamp(cover, 0.0, 1.0)) * uFade;
@@ -227,6 +255,8 @@ export function createEarthMaterials(homeDirection: Vector3) {
     uDrift: { value: 0 },
     /** The marker: its ring opens as it is pointed at; ripples run out from it as a message lands */
     uHome: { value: homeDirection },
+    /** Straight up, for the light theme's haze */
+    uUp: { value: new Vector3(0, 1, 0) },
     uHover: { value: 0 },
     uSignal: { value: 0 },
     uPulse: { value: 0 },

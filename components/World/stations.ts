@@ -79,8 +79,8 @@ const shots: Record<StationKey, Shot> = {
   projects: { height: 0.15, distance: 4.3, halfWidth: 1.45, halfHeight: 0.9, offsetY: 0 },
   // Planet and its ring (the skill orbits wrap around off-screen)
   skills: { height: 0.4, distance: 12.5, halfWidth: 3.9, halfHeight: 2.1, offsetY: 0 },
-  // Globe with the rocket parked above its right shoulder
-  contact: { height: 0.4, distance: 12.5, halfWidth: 2.35, halfHeight: 2.65, offsetY: 0.75 },
+  // The Earth, with the comms array and the courier in front of it
+  contact: { height: 0.4, distance: 12.5, halfWidth: 2.75, halfHeight: 3.05, offsetY: 0.85 },
   lost: { height: 0, distance: 10, halfWidth: 2.2, halfHeight: 1.9, offsetY: 0 },
 };
 
@@ -182,7 +182,8 @@ const companions: Partial<Record<StationKey, Companion[]>> = {
   ],
   // Its story runs down the right-hand column, so the station waits for the recommendations
   about: [{ swing: 0.5, back: 1.9, rise: 1.6, look: [0, 0.3, 0], room: 2.4 }],
-  contact: [{ swing: 0.38, back: 1.65, rise: 1.6, look: [0.8, 0.6, -1], room: 1.4 }],
+  // The Earth keeps its size beside the form, and turns a little as the page moves on
+  contact: [{ swing: 0.08, back: 1.07, rise: 0.4, look: [0.5, 0.35, -0.6], room: 0.25 }],
 };
 
 /** How far the page has moved the camera into each companion pose, 0..1 */
@@ -271,7 +272,9 @@ export function stationCamera(
     case 'contact': {
       // A message sending (and the launch after it) holds the globe in view
       const held = worldStore.transmitting || performance.now() < worldStore.showcaseUntil;
-      look.set(0, -(held ? 0 : screens) * 3.4 * zoom, 0);
+      // Stacked, the Earth leaves with the page: it would be behind the copy otherwise
+      const pace = isWideViewport(width, height) ? 3.4 : 2 * distance * tanHalfFov;
+      look.set(0, -(held ? 0 : screens) * pace * zoom, 0);
       pos.set(0, eyeY, distance);
       break;
     }

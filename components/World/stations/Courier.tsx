@@ -10,6 +10,7 @@ import {
   Group,
   MathUtils,
   Matrix4,
+  MeshStandardMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
   Quaternion,
@@ -69,6 +70,11 @@ function prepareCraft(model: Object3D) {
     const mesh = child as Mesh;
     if (!mesh.isMesh) return;
     mesh.castShadow = mesh.receiveShadow = true;
+    if (mesh.material instanceof MeshStandardMaterial) {
+      // White tiles, not bare metal, and whiter than the painted grime and baked shadow leave them
+      mesh.material.metalness = 0.25;
+      mesh.material.color.setScalar(1.05);
+    }
     const { geometry } = mesh;
     if (!geometry.index || geometry.userData.trimmed) return;
     geometry.userData.trimmed = true;
@@ -89,8 +95,8 @@ function prepareCraft(model: Object3D) {
 const departure = {
   /** Seconds to come about before the engines light, the burn from then, and the whole trip */
   about: 1.1,
-  burn: 2.6,
-  total: 4.8,
+  burn: 3,
+  total: 5.4,
 };
 /** Seconds the next one takes to come in, and the wait before it does */
 const arrival = { wait: 0.7, time: 2.4 };
@@ -164,6 +170,7 @@ const nose = new Vector3();
 const point = new Vector3();
 const origin = new Vector3();
 const up = new Vector3(0, 1, 0);
+const top = new Vector3();
 const look = new Matrix4();
 const heading = new Quaternion();
 const parked = new Quaternion();
@@ -171,14 +178,16 @@ const drift = new Quaternion();
 const driftAxis = new Vector3(0.4, 0.2, 1).normalize();
 
 /** The way the nose (+Z) points for a direction of travel */
-function pointAlong(direction: Vector3, out: Quaternion) {
-  return out.setFromRotationMatrix(look.lookAt(direction, origin, up));
+function pointAlong(direction: Vector3, top: Vector3, out: Quaternion) {
+  return out.setFromRotationMatrix(look.lookAt(direction, origin, top));
 }
 
 export interface Berth {
   /** Where it waits, in the station's space, and which way its nose points */
   at: [number, number, number];
   facing: [number, number, number];
+  /** Which way its top faces: rolled towards the camera, so its back is seen, not just its side */
+  top: [number, number, number];
   /** How big it is there */
   scale: number;
 }
@@ -203,7 +212,7 @@ function fly(
   t: number
 ): number {
   nose.fromArray(berth.facing).normalize();
-  pointAlong(nose, parked);
+  pointAlong(nose, top.fromArray(berth.top), parked);
   // Keeping station: never quite still
   parked.premultiply(drift.setFromAxisAngle(driftAxis, Math.sin(t * 0.31) * 0.035));
   const since = worldStore.launchAt < 0 ? Infinity : t - worldStore.launchAt;
@@ -216,11 +225,11 @@ function fly(
     }
     path.v0.fromArray(berth.at);
     path.v3.copy(earth.home);
-    path.v1.copy(path.v0).addScaledVector(nose, 1.2);
-    path.v1.y += 0.9;
+    path.v1.copy(path.v0).addScaledVector(nose, 0.9);
+    path.v1.y += 0.25;
     path.v2.copy(path.v3).lerp(path.v0, 0.35);
-    path.v2.y += 1.1;
-    path.v2.z += 0.6;
+    path.v2.y += 0.45;
+    path.v2.z += 0.8;
     const s = MathUtils.clamp(
       (since - departure.about * 0.7) / (departure.total - departure.about * 0.7),
       0,
@@ -230,7 +239,7 @@ function fly(
     const along = s * s * (1.6 - 0.6 * s);
     path.getPoint(along, group.position);
     path.getTangent(Math.max(along, 0.02), ahead);
-    pointAlong(ahead, heading);
+    pointAlong(ahead, up, heading);
     const turned = MathUtils.smootherstep(since, 0, departure.about * 1.25);
     group.quaternion.slerpQuaternions(parked, heading, turned);
     group.scale.setScalar(berth.scale * Math.max(0.012, (1 - along) ** 1.35));
@@ -307,7 +316,8 @@ export function Courier({
           url={url}
           height={craft.height}
           theme={theme}
-          envIntensity={1}
+          // The Earth shines on it too, more softly than the sun
+          envIntensity={1.7}
           placeholder={false}
           prepare={prepareCraft}
         />

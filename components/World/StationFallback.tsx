@@ -23,5 +23,5 @@ export const illustrations = {
   helmet: '/static/images/illustrations/helmet.webp',
   satellite: '/static/images/illustrations/satellite.webp',
   terminal: '/static/images/illustrations/terminal.webp',
-  rocket: '/static/images/illustrations/rocket.webp',
+  earth: '/static/images/illustrations/earth.webp',
 } as const;

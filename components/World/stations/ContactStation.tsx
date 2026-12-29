@@ -46,16 +46,21 @@ interface Layout {
 
 const layouts: Record<'wide' | 'narrow', Layout> = {
   wide: {
-    earth: { position: [1.05, 0.95, -2], radius: 3.1 },
-    array: { position: [2.35, -1.5, 3], height: 1.75 },
+    earth: { position: [1.42, 0.95, -2], radius: 2.95 },
+    array: { position: [1.72, -1.55, 3], height: 1.75 },
     dish: [-0.3, 0.75, 0.1],
-    berth: { at: [2.5, 1.75, 3.2], facing: [-0.75, 0.12, -0.62], scale: 0.72 },
+    berth: {
+      at: [1.42, 1.6, 3.2],
+      facing: [-0.66, 0.5, 0.12],
+      top: [-0.42, -0.1, 0.9],
+      scale: 0.84,
+    },
   },
   narrow: {
-    earth: { position: [0, 0.75, -2], radius: 2.9 },
-    array: { position: [1.7, -1.1, 2], height: 1.5 },
+    earth: { position: [0, 0.8, -2], radius: 2.75 },
+    array: { position: [1.5, -1, 2], height: 1.4 },
     dish: [-0.25, 0.65, 0.1],
-    berth: { at: [1.75, 2.3, 2], facing: [-0.75, 0.12, -0.62], scale: 0.62 },
+    berth: { at: [1.5, 2.35, 2], facing: [-0.66, 0.5, 0.12], top: [-0.42, -0.1, 0.9], scale: 0.9 },
   },
 };
 
@@ -191,7 +196,7 @@ export function ContactStation({ theme }: { theme: WorldTheme }) {
     const active = worldStore.transmitting || t - sending.since < transmitHold;
     sending.level = MathUtils.damp(sending.level, active ? 1 : 0, active ? 6 : 3, dt);
     // The globe turns back to Britain for the message, and stays for the courier
-    const flying = worldStore.launchAt >= 0 && t - worldStore.launchAt < 6;
+    const flying = worldStore.launchAt >= 0 && t - worldStore.launchAt < 7;
     earth.current.recall = active || flying;
     setUniform(packets, 'uActive', sending.level);
     setUniform(packets, 'uPixelRatio', viewport.dpr);
