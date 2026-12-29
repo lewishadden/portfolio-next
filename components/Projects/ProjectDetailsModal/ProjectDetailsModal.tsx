@@ -4,52 +4,20 @@ import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { m } from 'framer-motion';
 import { Icon } from '@iconify/react';
-import { useLenis } from 'lenis/react';
 
 import { ScrambleText } from 'components/Motion/ScrambleText';
 import { ProjectBody, pad, useSlides } from '../ProjectBody/ProjectBody';
 
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useScrollLock } from '@/hooks/useScrollLock';
 
 import type { KeyboardEvent } from 'react';
-import type Lenis from 'lenis';
 import type { Project } from '@/types';
 
 import './ProjectDetailsModal.scss';
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const easeIn = [0.65, 0, 0.35, 1] as const;
-
-/* Page scroll lock shared by every open dialog (one may still be exiting as another opens) */
-let scrollLocks = 0;
-let lockedY = 0;
-
-// overflow: hidden stops the visitor scrolling, but not programmatic scrolls
-// (find-in-page, assistive tech, scrollIntoView) — put the page straight back
-const holdScroll = () => {
-  if (window.scrollY !== lockedY) window.scrollTo({ top: lockedY, behavior: 'instant' });
-};
-
-function lockScroll(lenis: Lenis | undefined) {
-  scrollLocks += 1;
-  if (scrollLocks > 1) return;
-  lockedY = window.scrollY;
-  const root = document.documentElement;
-  root.style.overflow = 'hidden';
-  root.style.scrollbarGutter = 'stable';
-  lenis?.stop();
-  window.addEventListener('scroll', holdScroll);
-}
-
-function unlockScroll(lenis: Lenis | undefined) {
-  scrollLocks = Math.max(0, scrollLocks - 1);
-  if (scrollLocks > 0) return;
-  window.removeEventListener('scroll', holdScroll);
-  const root = document.documentElement;
-  root.style.overflow = '';
-  root.style.scrollbarGutter = '';
-  lenis?.start();
-}
 
 export function ProjectDetailsModal({
   project,
@@ -65,7 +33,6 @@ export function ProjectDetailsModal({
   const name = title.trim();
   const slides = useSlides(images.length);
   const dialogRef = useFocusTrap<HTMLDivElement>(true);
-  const lenis = useLenis();
   const titleId = useId();
 
   // Move focus into the dialog; the focus trap hands it back to the card on close
@@ -74,10 +41,7 @@ export function ProjectDetailsModal({
   }, [dialogRef]);
 
   // Freeze the page (native + Lenis smooth scroll) behind the dialog
-  useEffect(() => {
-    lockScroll(lenis);
-    return () => unlockScroll(lenis);
-  }, [lenis]);
+  useScrollLock();
 
   // Escape closes from anywhere
   useEffect(() => {

@@ -77,8 +77,13 @@
     }
   }
 
-  &__visit {
+  &__visit,
+  &__live {
     width: 100%;
+  }
+
+  &__live {
+    min-height: 3.25rem;
   }
 
   &__tech {
