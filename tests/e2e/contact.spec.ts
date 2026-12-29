@@ -1,6 +1,12 @@
-import { contactLimits, honeypotField } from '../../utils/contactValidation';
+import {
+  contactLimits,
+  honeypotField,
+  validateContactPayload,
+} from '../../utils/contactValidation';
 
 import { expect, openHydrated, test } from './fixtures';
+
+import type { Page } from '@playwright/test';
 
 // The limiter is keyed by client IP (and remembers across runs against a
 // long-lived server) — give every test its own address
@@ -14,7 +20,7 @@ const human = () => ({
   lastName: 'Lovelace',
   email: 'ada@example.com',
   message: 'Hello from the test suite',
-  startedAt: Date.now() - 60_000,
+  elapsedMs: 60_000,
   [honeypotField]: '',
 });
 
@@ -54,7 +60,7 @@ test.describe('POST /api/sendmail', () => {
     expect(trapped.status()).toBe(200);
     const hurried = await request.post('/api/sendmail', {
       headers,
-      data: { ...human(), startedAt: Date.now() },
+      data: { ...human(), elapsedMs: 0 },
     });
     expect(hurried.status()).toBe(200);
   });
@@ -72,6 +78,110 @@ test.describe('POST /api/sendmail', () => {
   });
 });
 
+test.describe('telling people from bots', () => {
+  test("goes by how long the form was open, never by the visitor's clock", () => {
+    expect(validateContactPayload(human())).toMatchObject({ ok: true, bot: false });
+    expect(
+      validateContactPayload({ ...human(), elapsedMs: contactLimits.minFillMs - 1 })
+    ).toMatchObject({ ok: true, bot: 'too-fast' });
+    // Nothing to go by (a script posting straight to the API) counts as too fast
+    expect(validateContactPayload({ ...human(), elapsedMs: undefined })).toMatchObject({
+      ok: true,
+      bot: 'too-fast',
+    });
+    expect(validateContactPayload({ ...human(), [honeypotField]: 'Acme Ltd' })).toMatchObject({
+      ok: true,
+      bot: 'honeypot',
+    });
+  });
+
+  test('a page open since before this shipped still sends when its form appeared', () => {
+    const now = Date.now();
+    const old = { ...human(), elapsedMs: undefined };
+    expect(validateContactPayload({ ...old, startedAt: now - 60_000 }, now)).toMatchObject({
+      ok: true,
+      bot: false,
+    });
+    expect(validateContactPayload({ ...old, startedAt: now }, now)).toMatchObject({
+      ok: true,
+      bot: 'too-fast',
+    });
+  });
+});
+
+async function fillForm(page: Page, values: Partial<ReturnType<typeof human>> = {}) {
+  const { firstName, lastName, email, message } = { ...human(), ...values };
+  await page.locator('#formFirstName').fill(firstName);
+  await page.locator('#formLastName').fill(lastName);
+  await page.locator('#formEmail').fill(email);
+  await page.locator('#formMessage').fill(message);
+}
+
+test('the contact form says how long it was open, not what its clock reads', async ({ page }) => {
+  // A device clock running fast put the form's start in the server's future:
+  // a real message then looked like a bot's and was dropped without a word
+  let posted: Record<string, unknown> | null = null;
+  await page.route('**/api/sendmail', async (route) => {
+    posted = route.request().postDataJSON();
+    await route.fulfill({ json: { message: 'Email sent successfully' } });
+  });
+  await openHydrated(page, '/contact');
+  await page.waitForLoadState('networkidle');
+  await fillForm(page);
+  await page.locator('.contact-form__submit').click();
+  await expect(page.locator('.contact__toast--success')).toBeVisible();
+
+  expect(posted).toMatchObject({ firstName: 'Ada', lastName: 'Lovelace', [honeypotField]: '' });
+  const { elapsedMs } = posted!;
+  expect(typeof elapsedMs).toBe('number');
+  expect(elapsedMs as number).toBeGreaterThanOrEqual(0);
+  expect(elapsedMs as number).toBeLessThan(60_000);
+  expect(posted).not.toHaveProperty('startedAt');
+});
+
+test('an address the server would turn down is marked in the form and never sent', async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route('**/api/sendmail', async (route) => {
+    requests += 1;
+    await route.fulfill({ json: { message: 'Email sent successfully' } });
+  });
+  await openHydrated(page, '/contact');
+  await page.waitForLoadState('networkidle');
+  // Yup's own email rule takes an address without a dot; the server never did
+  await fillForm(page, { email: 'me@gmail' });
+  await page.locator('.contact-form__submit').click();
+  const email = page.locator('#formEmail');
+  await expect(page.locator('#formEmail-error')).toHaveText('Enter a valid email address');
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toBeFocused();
+
+  // A message of only spaces is no message, on either side
+  await fillForm(page, { message: '  \n  ' });
+  await page.locator('.contact-form__submit').click();
+  await expect(page.locator('#formMessage-error')).toHaveText('Please write a message');
+  await expect(page.locator('#formMessage')).toBeFocused();
+  expect(requests).toBe(0);
+});
+
+test('a field the server turns down is marked and focused', async ({ page }) => {
+  await page.route('**/api/sendmail', (route) =>
+    route.fulfill({
+      status: 400,
+      json: { message: 'Invalid submission', errors: { email: 'Email address is invalid' } },
+    })
+  );
+  await openHydrated(page, '/contact');
+  await page.waitForLoadState('networkidle');
+  await fillForm(page);
+  await page.locator('.contact-form__submit').click();
+  await expect(page.locator('#formEmail-error')).toHaveText('Email address is invalid');
+  await expect(page.locator('#formEmail')).toBeFocused();
+  // Not the "please try again" notice, which would fail the same way every time
+  await expect(page.locator('.contact__toast')).toHaveCount(0);
+});
+
 test('the contact form explains missing fields', async ({ page }) => {
   await openHydrated(page, '/contact');
   // The form is code-split: let its chunk arrive and hydrate before submitting
@@ -81,4 +191,5 @@ test('the contact form explains missing fields', async ({ page }) => {
   // Screen readers get a single summary of everything that needs fixing
   await expect(page.locator('.contact-form [aria-live="assertive"]')).toContainText('4 errors');
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(4);
+  await expect(page.locator('#formFirstName')).toBeFocused();
 });

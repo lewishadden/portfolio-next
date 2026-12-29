@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Formik } from 'formik';
+import { Formik, useFormikContext } from 'formik';
 import { object, string } from 'yup';
 import { Icon } from '@iconify/react';
 
 import { setTransmitting } from 'components/World/worldStore';
-import { contactLimits, honeypotField } from 'utils/contactValidation';
+import { contactLimits, emailPattern, honeypotField } from 'utils/contactValidation';
 
 import { Contact as ContactProps } from '@/types';
+
+import type { FormikHelpers } from 'formik';
+import type { ContactPayload } from 'utils/contactValidation';
 
 import './ContactForm.scss';
 
@@ -18,16 +21,50 @@ interface ContactFormProps {
   onFail: (response: Response) => void;
 }
 
+/** The inputs' ids, in the order they appear in the form */
+const fieldIds: Record<keyof ContactPayload, string> = {
+  firstName: 'formFirstName',
+  lastName: 'formLastName',
+  email: 'formEmail',
+  message: 'formMessage',
+};
+const fields = Object.keys(fieldIds) as (keyof ContactPayload)[];
+
+/** An attempt to send that found mistakes (the form's or the server's) moves focus to the first */
+function FocusFirstError() {
+  const { errors, isSubmitting } = useFormikContext<ContactPayload>();
+  const wasSubmitting = useRef(false);
+  useEffect(() => {
+    const finished = wasSubmitting.current && !isSubmitting;
+    wasSubmitting.current = isSubmitting;
+    const first = finished && fields.find((field) => errors[field]);
+    if (first) document.getElementById(fieldIds[first])?.focus();
+  }, [isSubmitting, errors]);
+  return null;
+}
+
+/** The fields the server turned down, if that's what its response says */
+async function rejectedFields(response: Response) {
+  if (response.status !== 400) return null;
+  const body = (await response.json().catch(() => null)) as {
+    errors?: Partial<ContactPayload>;
+  } | null;
+  const errors = body?.errors;
+  return errors && fields.some((field) => errors[field]) ? errors : null;
+}
+
 const ContactForm = ({ contact, onSuccess, onFail }: ContactFormProps) => {
   const { submitting, send } = contact;
 
   const [loading, setLoading] = useState(false);
-  // When the form appeared — the API treats near-instant submissions as bots
-  const startedAt = useRef(0);
+  // When the form appeared, on the page's own stopwatch (performance.now(),
+  // not the device clock, which can be wrong): the API treats near-instant
+  // submissions as bots
+  const shownAt = useRef(0);
   const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    startedAt.current = Date.now();
+    shownAt.current = performance.now();
   }, []);
 
   const maxMessageLength = contactLimits.message;
@@ -43,25 +80,22 @@ const ContactForm = ({ contact, onSuccess, onFail }: ContactFormProps) => {
       .max(contactLimits.name, `Last name must be ${contactLimits.name} characters or fewer`),
     email: string()
       .trim()
-      .email('Enter a valid email address')
+      .required('Enter your email')
       .max(contactLimits.email, 'Enter a shorter email address')
-      .required('Enter your email'),
+      .matches(emailPattern, {
+        message: 'Enter a valid email address',
+        excludeEmptyString: true,
+      }),
     message: string()
+      .trim()
       .required('Please write a message')
       .max(maxMessageLength, `Message must be ${maxMessageLength} characters or fewer`),
   });
 
-  const handleSubmit = async ({
-    firstName,
-    lastName,
-    email,
-    message,
-  }: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    message: string;
-  }) => {
+  const handleSubmit = async (
+    { firstName, lastName, email, message }: ContactPayload,
+    { setErrors }: FormikHelpers<ContactPayload>
+  ) => {
     setLoading(true);
     // The comms array streams the message to the globe while it sends
     setTransmitting(true);
@@ -73,13 +107,15 @@ const ContactForm = ({ contact, onSuccess, onFail }: ContactFormProps) => {
           lastName,
           email,
           message,
-          startedAt: startedAt.current,
+          elapsedMs: Math.round(performance.now() - shownAt.current),
           [honeypotField]: honeypotRef.current?.value ?? '',
         }),
         headers: { 'Content-Type': 'application/json' },
       });
+      const rejected = await rejectedFields(response);
       setLoading(false);
       if (response.status === 200) onSuccess();
+      else if (rejected) setErrors(rejected);
       else onFail(response);
     } catch {
       setLoading(false);
@@ -120,6 +156,7 @@ const ContactForm = ({ contact, onSuccess, onFail }: ContactFormProps) => {
 
         return (
           <form noValidate onSubmit={formikSubmit} className="contact-form" aria-busy={loading}>
+            <FocusFirstError />
             <div aria-live="assertive" aria-atomic="true" className="sr-only">
               {errorSummary}
             </div>
