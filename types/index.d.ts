@@ -217,6 +217,10 @@ export interface Project {
   title: string;
   /** URL segment for /projects/[slug] — unique, lowercase, hyphenated */
   slug: string;
+  /** Search and share title of the project's page: "Name: what it is", 35 to 45 characters */
+  seoTitle: string;
+  /** Its search description, 140 to 160 characters */
+  seoDescription: string;
   startDate: string;
   description: string;
   theme: Theme;

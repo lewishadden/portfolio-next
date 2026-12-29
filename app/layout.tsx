@@ -22,6 +22,7 @@ import type { Metadata, Viewport } from 'next';
 
 import content from '../content/content.json';
 import { siteUrl, personName, siteDescription as description } from 'utils/seo';
+import { fillCounts } from 'utils/contentCounts';
 import { ContactInfo, Project, Social } from '@/types';
 
 import type { PaletteData } from '@/components/CommandPalette/CommandPalette';
@@ -72,7 +73,7 @@ const worldContent: WorldContent = {
   skills: content.skills.icons.map((s) => ({ name: s.name, icon: s.class, category: s.category })),
   categories: content.skills.categories.map((c) => c.categoryKey),
   roles: content.experience.items.map(({ title, company }) => ({ title, company })),
-  tour: content.tour.stops,
+  tour: fillCounts(content.tour.stops),
   cv: { url: content.about.cta.primary.url, name: content.about.cv.download },
 };
 
@@ -84,7 +85,7 @@ const paletteData: PaletteData = {
   email,
   cv: { url: content.about.cta.primary.url, name: content.about.cv.download },
   links: content.footer.social.map(({ name, url }) => ({ name, url })),
-  whoami: `${personName}: senior full stack engineer, ${content.global.location}. Nine years shipping React, Next.js and cloud platforms. Open to senior and lead roles.`,
+  whoami: `${personName}: senior full stack engineer, ${content.global.location}. Nine years shipping React, Next.js and cloud platforms. Open to senior and lead roles, freelance or permanent.`,
 };
 
 const profileImage = content.about?.image?.url || '/static/images/bio-pic.jpeg';
