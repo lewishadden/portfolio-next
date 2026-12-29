@@ -43,8 +43,8 @@ function glowTexture(color: string) {
   return texture;
 }
 
-/** The station's number, page and craft, in the site's mono face */
-function labelTexture(index: number, key: StationKey, theme: WorldTheme) {
+/** The page's name and the craft that hosts it, in the site's own faces */
+function labelTexture(key: StationKey, theme: WorldTheme) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
@@ -53,27 +53,27 @@ function labelTexture(index: number, key: StationKey, theme: WorldTheme) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return texture;
   const family =
-    getComputedStyle(document.documentElement).getPropertyValue('--font-geist-mono').trim() ||
-    'ui-monospace, monospace';
+    getComputedStyle(document.documentElement).getPropertyValue('--font-geist').trim() ||
+    'system-ui, sans-serif';
   const dark = theme === 'dark';
   const paint = () => {
     ctx.clearRect(0, 0, 512, 128);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    ctx.font = `600 40px ${family}`;
-    ctx.fillStyle = dark ? '#e0e7ff' : '#1e1b4b';
+    ctx.font = `500 42px ${family}`;
+    ctx.fillStyle = dark ? '#f5f3ee' : '#11141b';
     ctx.shadowColor = dark ? 'rgba(5, 6, 13, 0.9)' : 'rgba(238, 240, 248, 0.9)';
     ctx.shadowBlur = 12;
     const { page, craft } = stationNames[key];
-    ctx.fillText(`${String(index).padStart(2, '0')} · ${page.toUpperCase()}`, 256, 46);
-    ctx.font = `500 26px ${family}`;
-    ctx.fillStyle = dark ? '#ffcf94' : '#8a3a10';
-    ctx.fillText(craft.toUpperCase(), 256, 94);
+    ctx.fillText(page, 256, 46);
+    ctx.font = `400 27px ${family}`;
+    ctx.fillStyle = dark ? '#d5d2ca' : '#333845';
+    ctx.fillText(craft, 256, 92);
     texture.needsUpdate = true;
   };
   paint();
   // Repaint once the web font is ready (the first paint may use the fallback)
-  document.fonts?.load(`600 40px ${family}`).then(paint, () => undefined);
+  document.fonts?.load(`500 42px ${family}`).then(paint, () => undefined);
   return texture;
 }
 
@@ -105,7 +105,7 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
     return {
       glow,
       destination,
-      beacons: keys.map((key, i) => ({
+      beacons: keys.map((key) => ({
         key,
         glow: new SpriteMaterial({
           map: glow,
@@ -117,7 +117,7 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
           toneMapped: false,
         }),
         label: new SpriteMaterial({
-          map: labelTexture(i, key, theme),
+          map: labelTexture(key, theme),
           transparent: true,
           depthWrite: false,
           sizeAttenuation: false,
@@ -148,7 +148,7 @@ export function Beacons({ theme, current }: { theme: WorldTheme; current: Statio
     const { mode } = worldMode.get();
     const flight = worldStore.flight;
     const exploring = mode === 'explore';
-    const showNames = mode === 'tour' || (flight.active && !flight.approached);
+    const showNames = mode === 'tour' || (flight.active && worldStore.copyHeld);
     const previewing = mode === 'page' && !flight.active ? worldStore.preview : '';
     const t = clock.elapsedTime;
     const dt = Math.min(delta, 0.05);

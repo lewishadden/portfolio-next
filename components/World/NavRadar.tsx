@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import { stationForPath, stationNames, stationPositions, navigableStations } from './routes';
+import { navigableStations, stationNames, stationPositions } from './routes';
 import { worldMode } from './worldMode';
 import { onFlight, worldStore } from './worldStore';
 
@@ -137,7 +137,7 @@ function paint(ctx: CanvasRenderingContext2D, ink: Ink, now: number, still: bool
   // The compass ring and its ticks
   ctx.lineWidth = 1;
   ctx.strokeStyle = ink.line;
-  ctx.globalAlpha = 0.32;
+  ctx.globalAlpha = 0.42;
   ctx.beginPath();
   for (let i = 0; i <= 96; i++) {
     const [x, y] = project(view, onRing((i / 96) * Math.PI * 2, ringRadius));
@@ -145,7 +145,7 @@ function paint(ctx: CanvasRenderingContext2D, ink: Ink, now: number, still: bool
     else ctx.moveTo(x, y);
   }
   ctx.stroke();
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.7;
   ctx.beginPath();
   for (let i = 0; i < 36; i++) {
     const angle = (i / 36) * Math.PI * 2;
@@ -199,7 +199,7 @@ function paint(ctx: CanvasRenderingContext2D, ink: Ink, now: number, still: bool
       return { key, top: project(view, at), foot: project(view, [at[0], groundY, at[2]]) };
     })
     .sort((a, b) => a.top[2] - b.top[2]);
-  ctx.font = `400 10.5px ${ink.sans}`;
+  ctx.font = `400 11px ${ink.sans}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   const placed: Box[] = [];
@@ -297,15 +297,10 @@ export function NavRadar() {
     let frame = 0;
     let ink = readInk();
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    /** The station whose page is on screen: flying to it (the opening, coming
-        back from the tour) means the copy is already there */
-    let shown = stationForPath(window.location.pathname);
-    /** In flight to a page that hasn't arrived yet */
-    let between = false;
     let fading = 0;
 
     const tick = (now: number) => {
-      const show = between || worldMode.get().mode !== 'page';
+      const show = worldStore.copyHeld || worldMode.get().mode !== 'page';
       root.classList.toggle('nav-radar--on', show);
       // Keep drawing while it fades
       if (show) fading = now + 400;
@@ -321,15 +316,8 @@ export function NavRadar() {
       if (!frame) frame = requestAnimationFrame(tick);
     };
 
-    const stopFlight = onFlight((event, to) => {
-      if (event === 'start') {
-        between = to !== shown;
-        start();
-      } else {
-        between = false;
-        // In a tour the camera moves on but the page behind it doesn't
-        if (worldMode.get().mode === 'page') shown = to as StationKey;
-      }
+    const stopFlight = onFlight((event) => {
+      if (event === 'start') start();
     });
     const stopMode = worldMode.subscribe(start);
     start();

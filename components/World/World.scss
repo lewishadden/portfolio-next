@@ -18,7 +18,7 @@
       $images,
       radial-gradient(
         circle at #{$x}px #{$y}px,
-        rgba(255, 255, 255, $light) 0,
+        rgba(255, 255, 255, $light) #{$radius * 0.45},
         transparent #{$radius}
       ),
       $separator: comma
@@ -40,13 +40,19 @@
   &__backdrop {
     position: absolute;
     inset: 0;
-    background: var(--shade);
+    background:
+      radial-gradient(
+        ellipse 60% 75% at 82% 42%,
+        color-mix(in srgb, var(--accent-station) 9%, transparent),
+        transparent
+      ),
+      var(--shade);
 
     &::before {
       content: '';
       position: absolute;
       inset: 0;
-      background-image: star-tile(26, 620, 1.1px, 7), star-tile(12, 910, 1.7px, 99);
+      background-image: star-tile(30, 620, 1.3px, 7), star-tile(14, 910, 2.1px, 99);
       background-size:
         620px 620px,
         910px 910px;
@@ -144,7 +150,7 @@ html[data-station='projects'] {
    next page's copy arrives, and while touring or roaming ----- */
 .nav-radar {
   position: fixed;
-  right: var(--gutter);
+  right: var(--column-inset);
   bottom: 28px;
   z-index: 45;
   pointer-events: none;
@@ -157,7 +163,8 @@ html[data-station='projects'] {
   &--on {
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.6s ease;
+    /* The page being left has gone by then */
+    transition: opacity 0.6s ease 0.45s;
   }
 
   &__map {

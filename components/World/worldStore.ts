@@ -71,6 +71,12 @@ export const worldStore = {
     approached: false,
   },
   /**
+   * Between two pages: the one left has gone with the camera and the next
+   * one's copy is waiting for it to arrive (PageTransition), so there is
+   * nothing on screen to read. When the minimap and the stations' names show
+   */
+  copyHeld: false,
+  /**
    * The station a hovered or focused link leads to ('' for none): the radar
    * plots the route there (`previewPath`, x, y, z triples, planned by
    * CameraRig), its beacon flares and the header shows how far it is

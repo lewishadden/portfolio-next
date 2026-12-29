@@ -6,7 +6,7 @@ import { useLenis } from 'lenis/react';
 import { usePathname } from 'next/navigation';
 
 import { stationForPath } from '@/components/World/routes';
-import { onFlight } from '@/components/World/worldStore';
+import { onFlight, worldStore } from '@/components/World/worldStore';
 import { useServed } from '@/hooks/useHydrated';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRouteKey } from '@/hooks/useRouteKey';
@@ -85,6 +85,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const next = stationForPath(pathname);
     station.current = next;
     flight.current = previous !== null && previous !== next && !reduceMotion && worldIsLive();
+    worldStore.copyHeld = flight.current;
     releaseSnapshot(next, flight.current);
     const root = document.documentElement;
     root.dataset.station = next;
@@ -107,6 +108,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const show = () => {
       if (shown) return;
       shown = true;
+      worldStore.copyHeld = false;
       controls.start('visible');
     };
     const stop = onFlight((event, to) => {

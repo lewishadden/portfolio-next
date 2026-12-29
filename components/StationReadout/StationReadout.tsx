@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { isBooted } from 'components/World/boot';
 import { stationForPath, stationNames, stationPositions } from 'components/World/routes';
 import { worldStore } from 'components/World/worldStore';
 
@@ -31,7 +32,7 @@ export function StationReadout({ className = '' }: { className?: string }) {
     let shown = docked;
     const tick = () => {
       frame = requestAnimationFrame(tick);
-      const live = document.documentElement.dataset.world === 'on';
+      const live = isBooted() && document.documentElement.dataset.world === 'on';
       const { camera } = worldStore;
       const next = live ? fromHome(camera.x, camera.y, camera.z) : docked;
       if (next === shown) return;

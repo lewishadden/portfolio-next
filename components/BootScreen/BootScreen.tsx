@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from '@iconify/react';
 
 import { useSound } from 'components/Sound/sound';
 import {
@@ -13,6 +12,7 @@ import {
   useBootPhase,
 } from 'components/World/boot';
 
+import { Glyph } from '@/icons/Glyph';
 import { useHydrated } from '@/hooks/useHydrated';
 import { useWorldPreference } from '@/hooks/useWorldPreference';
 
@@ -143,12 +143,7 @@ export function BootScreen() {
               setSound(!sound);
             }}
           >
-            <Icon
-              icon={sound ? 'ph:speaker-high' : 'ph:speaker-simple-x'}
-              width={16}
-              height={16}
-              aria-hidden="true"
-            />
+            <Glyph name={sound ? 'sound' : 'mute'} size={18} />
             {sound ? 'Sound is on' : 'Play with sound'}
           </button>
         )}
