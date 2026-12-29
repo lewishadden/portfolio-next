@@ -22,7 +22,7 @@ import {
 import { Astronaut, lid } from '../astronaut';
 
 import { Model } from '../Model';
-import { loadPlate, plateGlsl } from '../Nebula';
+import { holdPlate, loadPlate, plateGlsl } from '../Nebula';
 import { Antenna, NavLights, SolarArray } from '../parts';
 import { offerAnchor, opening, openingWanted, turnRound } from '../opening';
 import { StationScope } from '../power';
@@ -200,9 +200,10 @@ export function HomeStation({ theme, content }: { theme: WorldTheme; content: Wo
   const track = useWarmupTask();
   useEffect(() => {
     const view = beyond[theme];
-    track(
-      loadPlate(gl, skyUrl(view.plate, lite)).then(({ map }) => openGate(materials.gate, map, view))
-    );
+    const url = skyUrl(view.plate, lite);
+    const release = holdPlate(url);
+    track(loadPlate(gl, url).then(({ map }) => openGate(materials.gate, map, view)));
+    return release;
   }, [gl, lite, theme, materials, track]);
 
   // The opening shot starts inside the laptop, whose screen shows this page
