@@ -68,7 +68,7 @@
   &__jump-count {
     font-family: var(--font-mono);
     font-size: var(--fs-tiny);
-    color: var(--skills-accent);
+    color: color-mix(in oklab, var(--skills-accent) 65%, var(--text-primary));
   }
 
   /* ---------- Categories ---------- */

@@ -16,12 +16,12 @@ export const metadata: Metadata = pageMetadata({ path: '/experience', title, des
 
 export default async function ExperiencePage() {
   const pageData: ResumeData = await getPageContent();
-  const { experience } = pageData;
+  const { experience, global } = pageData;
 
   return (
     <>
       <PageJsonLd path="/experience" name="Experience" description={description} />
-      <Experience experience={experience} />
+      <Experience experience={experience} updated={global.contentUpdated} />
     </>
   );
 }

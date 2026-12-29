@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
 
+import { isRolePath } from 'utils/rolePaths';
+
 import { gaInit } from './gaInit';
 
 import type { VisitorGeo } from './gaInit';
@@ -17,7 +19,9 @@ export const GoogleAnalyticsDeferred = ({ gaId }: { gaId: string }) => {
   const [geo, setGeo] = useState<VisitorGeo | null>(null);
 
   useEffect(() => {
-    if (!gaId) return;
+    // A visit that begins on a page made for one company isn't counted: its address,
+    // which analytics would record, says who the visitor is
+    if (!gaId || isRolePath(window.location.pathname)) return;
 
     let cancelled = false;
     const load = async () => {

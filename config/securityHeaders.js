@@ -30,9 +30,10 @@ const enforced = policy({
  *   request to make a nonce for ThemeScript, Next's own data or gtag's start.
  * - 'wasm-unsafe-eval' and blob: workers are the meshopt decoder, the KTX2
  *   transcoder and the screenshot decoder (components/World).
- * - connect-src blob: is three.js reading textures out of a GLB. A websocket
- *   (Supabase realtime, say) goes here too, as wss://<project>.supabase.co
- *   with https://<project>.supabase.co beside it.
+ * - connect-src blob: is three.js reading textures out of a GLB.
+ * - The live layer's socket (app/api/live) is the site's own, which 'self'
+ *   covers. Off Vercel it is on a port of its own (utils/live/localServer),
+ *   and a policy written by a build that isn't Vercel's allows for that.
  */
 const reported = policy({
   'default-src': ["'self'"],
@@ -60,6 +61,9 @@ const reported = policy({
     'https://*.google-analytics.com',
     'https://*.analytics.google.com',
     'https://*.googletagmanager.com',
+    // The projects page asks whether a live site answers before it opens it
+    ...framedSites,
+    ...(process.env.VERCEL ? [] : ['ws:']),
   ],
   'frame-src': ["'self'", ...framedSites],
   'manifest-src': ["'self'"],

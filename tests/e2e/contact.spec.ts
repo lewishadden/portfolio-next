@@ -129,7 +129,7 @@ test('the contact form says how long it was open, not what its clock reads', asy
   await page.waitForLoadState('networkidle');
   await fillForm(page);
   await page.locator('.contact-form__submit').click();
-  await expect(page.locator('.contact__toast--success')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Message sent!' })).toBeVisible();
 
   expect(posted).toMatchObject({ firstName: 'Ada', lastName: 'Lovelace', [honeypotField]: '' });
   const { elapsedMs } = posted!;

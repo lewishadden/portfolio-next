@@ -1,3 +1,4 @@
+import { barePath } from 'components/SiteOnly/barePath';
 import { bootMemory, bootMemoryKey } from 'components/World/bootMemory';
 import { stationKeys } from 'components/World/routes';
 import { themeColorId, themeColors } from 'utils/themeColors';
@@ -7,7 +8,7 @@ const pageFailsafe = 4_000;
 /** When the 3D world's progress mark goes without the app, which isn't coming */
 const markGiveUp = 25_000;
 
-/** Every page's own station; any other address is the 404's (stationForPath) */
+/** Every page's own station, /for being home's; any other address is the 404's (stationForPath) */
 const pageStations = stationKeys.filter((key) => key !== 'lost' && key !== 'home');
 
 /**
@@ -45,7 +46,7 @@ export function ThemeScript() {
     (function() {
       var root = document.documentElement;
       var segment = location.pathname.split('/')[1];
-      root.setAttribute('data-station', !segment ? 'home'
+      root.setAttribute('data-station', !segment || segment === 'for' ? 'home'
         : ${JSON.stringify(pageStations)}.indexOf(segment) < 0 ? 'lost' : segment);
       try {
         var theme = localStorage.getItem('theme') ||
@@ -65,12 +66,14 @@ export function ThemeScript() {
           root.setAttribute('data-world', 'off');
         }
         // The 3D world will load: show its progress (components/BootScreen) until it is
-        // ready. Not for crawlers, Save-Data or browsers without WebGL, nor when it
-        // loaded within the last ${bootMemory / 60000} minutes (it's all cached)
+        // ready. Not for crawlers, Save-Data or browsers without WebGL, on the phone's
+        // flight stick (which has no world), nor when it loaded within the last
+        // ${bootMemory / 60000} minutes (it's all cached)
         var saveData = navigator.connection && navigator.connection.saveData;
         var loadedAt = Number(localStorage.getItem('${bootMemoryKey}')) || 0;
         var recent = Date.now() - loadedAt < ${bootMemory};
-        if (!worldOff && !saveData && !recent && typeof WebGLRenderingContext !== 'undefined' &&
+        if (!worldOff && !saveData && !recent && location.pathname !== '${barePath}' &&
+            typeof WebGLRenderingContext !== 'undefined' &&
             !/bot|crawl|spider|slurp/i.test(navigator.userAgent)) {
           root.setAttribute('data-boot', 'loading');
         }

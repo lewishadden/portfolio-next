@@ -3,17 +3,15 @@ import { MathUtils, Vector3 } from 'three';
 import type { StationKey } from './routes';
 import { liveScreen } from './liveScreen';
 import { isWideViewport } from './viewport';
+import { towerShot } from './tower';
 import { worldStore } from './worldStore';
 
-export { heroUrl, stationForPath, stationKeys, stationModels, stationPositions } from './routes';
+export { heroUrl, stationForPath, stationKeys, stationPositions } from './routes';
 export type { StationKey } from './routes';
 
 /** Height of each station's beacon (and the HUD's waypoint for it) above its centre */
-const beaconHeights: Partial<Record<StationKey, number>> = { experience: 6, skills: 5 };
+const beaconHeights: Partial<Record<StationKey, number>> = { experience: 8, skills: 5 };
 export const beaconHeight = (key: StationKey) => beaconHeights[key] ?? 3.6;
-
-/** Total fall of the camera through the experience beam (world units) */
-export const experienceDepth = 34;
 
 /** The projects helix: screens on a spiral down the station's spine */
 export const helix = { radius: 5.4, turn: 0.78, rise: 1.05, top: 2.4, screens: 15 } as const;
@@ -75,8 +73,8 @@ const shots: Record<StationKey, Shot> = {
   home: { height: 0.2, distance: 11, halfWidth: 2.6, halfHeight: 2.3, offsetY: 0 },
   // Helmet and its data rings
   about: { height: 0.3, distance: 11, halfWidth: 3, halfHeight: 1.7, offsetY: 0.3 },
-  // The satellite's orbit around the beam
-  experience: { height: 0.6, distance: 12, halfWidth: 3.1, halfHeight: 1.4, offsetY: 0 },
+  // One of the tower's modules (its shots set their own height: tower.ts)
+  experience: { height: 0, distance: 10.2, halfWidth: 1.7, halfHeight: 2.2, offsetY: 0 },
   // The project screen in front of the camera, centred and close
   projects: { height: 0.15, distance: 4.3, halfWidth: 1.45, halfHeight: 0.9, offsetY: 0 },
   // Planet and its ring (the skill orbits wrap around off-screen)
@@ -135,15 +133,6 @@ export function stationFraming(
 }
 
 const framing: Framing = { zoom: 1, lift: 0 };
-
-/**
- * Station-local height of the point the camera frames, given the camera's own
- * station-local height — for objects that follow the camera down a station.
- */
-export function framedHeight(key: StationKey, cameraY: number, width: number, height: number) {
-  stationFraming(key, width, height, framing);
-  return cameraY - shots[key].height * framing.zoom + framing.lift;
-}
 
 /** How far the camera is from the project screen in front: riding the helix, or on a project's page */
 export function frontScreenDistance(width: number, height: number) {
@@ -243,6 +232,9 @@ export function stationCamera(
   const { zoom, lift } = stationFraming(key, width, height, framing);
   const { height: eyeY, distance } = shots[key];
 
+  /** How much further off than usual this shot is taken from: what frames it scales with that */
+  let reach = 1;
+
   // `look` is the framed point; `pos` starts as the eye's offset from it.
   // Scroll-follow speeds scale with the zoom so the station still leaves the
   // screen at the same pace; stations the camera travels through do not.
@@ -256,14 +248,16 @@ export function stationCamera(
       pos.set(0, eyeY, distance);
       break;
     case 'experience': {
-      // Down the beam to the pod of the role being read on the page (each
-      // pod sits (i + 0.6) / count of the way down), else with the scroll
-      const reading = worldStore.roleFocus > -0.99 && worldStore.roleCount > 0;
-      const depth = reading
-        ? MathUtils.clamp((worldStore.roleFocus + 0.6) / worldStore.roleCount, 0, 1)
-        : progress;
-      look.set(0, -depth * experienceDepth, 0);
-      pos.set(0, eyeY, distance);
+      // Beside the module of the role being read, or wherever else on the tower the page is
+      const shot = towerShot();
+      const flat = Math.cos(shot.pitch) * shot.distance;
+      look.set(0, shot.y, 0);
+      pos.set(
+        Math.sin(shot.yaw) * flat,
+        Math.sin(shot.pitch) * shot.distance,
+        Math.cos(shot.yaw) * flat
+      );
+      reach = shot.distance / distance;
       break;
     }
     case 'projects': {
@@ -349,9 +343,11 @@ export function stationCamera(
   const intro = centred ? projectIntro() : 0;
   const roomy =
     (key === 'skills' ? 4.4 : key === 'home' ? 3.75 : centred ? overview.room * intro : 3.3) + room;
-  const shiftX = wide ? roomy : 0;
-  pos.addScaledVector(right, -shiftX).addScaledVector(up, -lift);
-  look.addScaledVector(right, -shiftX).addScaledVector(up, -lift);
+  const shiftX = wide ? roomy * reach : 0;
+  // The replayed climb has the whole of a phone's screen: the page is out of the way
+  const drop = (key === 'experience' && worldStore.climb >= 0 ? lift * 0.4 : lift) * reach;
+  pos.addScaledVector(right, -shiftX).addScaledVector(up, -drop);
+  look.addScaledVector(right, -shiftX).addScaledVector(up, -drop);
   // Centred in the space below the header, not the whole viewport
   if (centred && wide) {
     pos.addScaledVector(up, 0.19 * (1 - intro));
