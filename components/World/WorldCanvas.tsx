@@ -131,6 +131,32 @@ function QualityGovernor({
   );
 }
 
+/**
+ * The browser can take the WebGL context away (a GPU reset, a phone short
+ * of memory in the background). Claiming the event asks for it back; what
+ * was in it is gone all the same, the baked sky and its reflections
+ * included, so World mounts a new canvas rather than carry on with this one.
+ */
+function ContextGuard({ onLost, onRestored }: { onLost: () => void; onRestored: () => void }) {
+  const canvas = useThree((s) => s.gl.domElement);
+
+  // Gone by the time R3F lets go of the context itself, after unmounting
+  useEffect(() => {
+    const lost = (event: Event) => {
+      event.preventDefault();
+      onLost();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [canvas, onLost, onRestored]);
+
+  return null;
+}
+
 export interface WorldCanvasProps {
   station: StationKey;
   theme: WorldTheme;
@@ -140,6 +166,9 @@ export interface WorldCanvasProps {
   /** Index of the project whose screen faces the camera, -1 for none */
   focusProject: number;
   onReady: () => void;
+  /** The browser took the WebGL context away / gave it back */
+  onContextLost: () => void;
+  onContextRestored: () => void;
 }
 
 export default function WorldCanvas({
@@ -150,6 +179,8 @@ export default function WorldCanvas({
   content,
   focusProject,
   onReady,
+  onContextLost,
+  onContextRestored,
 }: WorldCanvasProps) {
   // The tour flies its own route; explore mode can reach every station
   const { mode, tourStop } = useWorldMode();
@@ -256,6 +287,7 @@ export default function WorldCanvas({
         <LiteContext.Provider value={lite}>
           <color attach="background" args={[palette.background]} />
           <fog attach="fog" args={[palette.background, palette.fog[0], palette.fog[1]]} />
+          <ContextGuard onLost={onContextLost} onRestored={onContextRestored} />
           <QualityGovernor ceiling={ceiling} setTier={setTier} />
           {reducedMotion && (
             <DemandDriver station={station} theme={theme} focusProject={focusProject} />

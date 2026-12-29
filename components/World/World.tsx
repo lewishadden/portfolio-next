@@ -10,12 +10,18 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRouteKey } from '@/hooks/useRouteKey';
 import { useWorldFocus } from '@/hooks/useWorldFocus';
-import { reportWebGLUnavailable, useWorldPreference } from '@/hooks/useWorldPreference';
+import {
+  reportWebGLUnavailable,
+  suspendWorld,
+  useWorldPreference,
+  useWorldStarts,
+} from '@/hooks/useWorldPreference';
 import { projectSlugFromPath } from '@/utils/projectPaths';
 
 import { readyBoot, reportBoot, useBooted } from './boot';
 import { rememberLoaded } from './bootMemory';
 import { ExploreHud } from './ExploreHud';
+import { LaunchNotice } from './LaunchNotice';
 import { NavRadar } from './NavRadar';
 import {
   readPageScroll,
@@ -28,7 +34,7 @@ import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
 import { liteQuery, prefetchStationModel, stationForPath } from './routes';
 import { useWorldMode, worldMode } from './worldMode';
-import { setDocking, worldNavigateEvent, worldStore } from './worldStore';
+import { dropFlight, setDocking, worldNavigateEvent, worldStore } from './worldStore';
 
 import type { ReactNode } from 'react';
 import type { WorldContent } from './types';
@@ -38,8 +44,18 @@ import './World.scss';
 /** How long the docking sequence plays before the page opens (ms; World.scss's clamps match) */
 const dockTime = 1700;
 
+/**
+ * A lost WebGL context usually comes back within a second or two; past this
+ * a new canvas is tried without it (ms). If it is lost more than
+ * `maxLosses` times in `lossMemory`, the world stays off
+ */
+const restoreWait = 4000;
+const maxLosses = 2;
+const lossMemory = 10 * 60 * 1000;
+
 // three.js + R3F live in their own chunk, fetched after the page is interactive
-const WorldCanvas = dynamic(() => import('./WorldCanvas'), { ssr: false });
+const loadCanvas = () => dynamic(() => import('./WorldCanvas'), { ssr: false });
+let WorldCanvas = loadCanvas();
 
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -47,8 +63,10 @@ type IdleWindow = Window & {
 };
 
 /**
- * The canvas is the WebGL support test: if creating its context (or loading
- * the 3D chunk) fails, the world switches off and the 2D renders show.
+ * The canvas is the WebGL support test: if creating its context fails, the
+ * world is unavailable and the 2D renders show. Anything else that stops it
+ * (its chunk not downloading, mostly) may well work another time: it
+ * switches off for now, and the toggle or the launch notice tries again.
  */
 class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -58,8 +76,14 @@ class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolea
   }
 
   componentDidCatch(error: unknown) {
-    if (process.env.NODE_ENV !== 'production') console.warn('[World] WebGL unavailable', error);
-    reportWebGLUnavailable();
+    if (process.env.NODE_ENV !== 'production') console.warn('[World] failed to start', error);
+    if (error instanceof Error && error.message.includes('WebGL')) {
+      reportWebGLUnavailable();
+    } else {
+      // React keeps a failed download's result: the next go needs a component of its own
+      WorldCanvas = loadCanvas();
+      suspendWorld();
+    }
     // Nothing more to wait for: the loading screen lifts onto the 2D page
     readyBoot();
   }
@@ -121,6 +145,11 @@ export function World({ content }: { content: WorldContent }) {
   const [idle, setIdle] = useState(false);
   const [ready, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
+  // A new canvas for each fresh start, and for each lost context
+  const starts = useWorldStarts();
+  const [revivals, setRevivals] = useState(0);
+  const [lost, setLost] = useState(false);
+  const canvasKey = `${starts}-${revivals}`;
   const { mode } = useWorldMode();
   const router = useRouter();
   const booted = useBooted();
@@ -229,12 +258,48 @@ export function World({ content }: { content: WorldContent }) {
   // Switching the world off unmounts the canvas, which frees the GPU context
   const showCanvas = active && idle;
 
+  // The browser dropped the WebGL context: the canvas hides (the still sky
+  // behind it shows) and a new one takes over as soon as the context is back
+  const losses = useRef<number[]>([]);
+  const reviveTimer = useRef(0);
+  const revive = useCallback(() => setRevivals((count) => count + 1), []);
+  const onContextLost = useCallback(() => {
+    const now = Date.now();
+    losses.current = [...losses.current.filter((at) => now - at < lossMemory), now];
+    setLost(true);
+    setReady(false);
+    worldMode.exit();
+    dropFlight();
+    window.clearTimeout(reviveTimer.current);
+    if (losses.current.length > maxLosses) {
+      losses.current = [];
+      suspendWorld();
+      readyBoot();
+    } else {
+      reviveTimer.current = window.setTimeout(revive, restoreWait);
+    }
+  }, [revive]);
+
+  // The next canvas starts from nothing: what this one had ready went with it
+  useEffect(() => {
+    if (!showCanvas) return;
+    return () => {
+      window.clearTimeout(reviveTimer.current);
+      setReady(false);
+      setLost(false);
+      dropFlight();
+    };
+  }, [showCanvas, canvasKey]);
+
   return (
     <>
-      <div className={`world${showCanvas && ready ? ' world--ready' : ''}`} aria-hidden="true">
+      <div
+        className={`world${showCanvas && ready ? ' world--ready' : ''}${lost ? ' world--lost' : ''}`}
+        aria-hidden="true"
+      >
         <div className="world__backdrop" />
         {showCanvas && (
-          <CanvasBoundary>
+          <CanvasBoundary key={canvasKey}>
             <WorldCanvas
               station={stationForPath(pathname)}
               theme={theme}
@@ -243,11 +308,14 @@ export function World({ content }: { content: WorldContent }) {
               content={content}
               focusProject={focusProject}
               onReady={markReady}
+              onContextLost={onContextLost}
+              onContextRestored={revive}
             />
           </CanvasBoundary>
         )}
         <div className="world__veil" />
       </div>
+      <LaunchNotice />
       {showCanvas && ready && <NavRadar />}
       {showCanvas && ready && <WorldTooltip />}
       {showCanvas && ready && <TourOverlay captions={content.tour} />}

@@ -161,6 +161,13 @@ export function emitFlight(event: FlightEvent, to: string) {
   flightListeners.forEach((listener) => listener(event, to));
 }
 
+/** The camera has gone in mid-flight (the world switched off or broke down): nothing else will end it */
+export function dropFlight() {
+  if (!worldStore.flight.active) return;
+  worldStore.flight.active = false;
+  emitFlight('end', worldStore.flight.to);
+}
+
 const previewListeners = new Set<() => void>();
 
 /** Subscribe to the previewed station changing (a link hovered or focused, or let go) */
