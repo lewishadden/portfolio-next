@@ -17,7 +17,13 @@ import { readyBoot, reportBoot, useBooted } from './boot';
 import { rememberLoaded } from './bootMemory';
 import { ExploreHud } from './ExploreHud';
 import { NavRadar } from './NavRadar';
-import { usePageReading, useRoutePreview, useSkillHover, useTilt } from './pageInputs';
+import {
+  readPageScroll,
+  usePageReading,
+  useRoutePreview,
+  useSkillHover,
+  useTilt,
+} from './pageInputs';
 import { TourOverlay } from './TourOverlay';
 import { WorldTooltip } from './WorldTooltip';
 import { liteQuery, prefetchStationModel, stationForPath } from './routes';
@@ -83,23 +89,18 @@ function useModelPrefetch(active: boolean) {
 /** Feeds scroll + pointer into the world store without touching React state */
 function useWorldInputs() {
   useEffect(() => {
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      worldStore.scroll = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      worldStore.screens = window.scrollY / Math.max(1, window.innerHeight);
-    };
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       worldStore.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
       worldStore.pointerY = -((e.clientY / window.innerHeight) * 2 - 1);
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    readPageScroll();
+    window.addEventListener('scroll', readPageScroll, { passive: true });
+    window.addEventListener('resize', readPageScroll);
     window.addEventListener('pointermove', onPointer, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', readPageScroll);
+      window.removeEventListener('resize', readPageScroll);
       window.removeEventListener('pointermove', onPointer);
     };
   }, []);
@@ -143,13 +144,6 @@ export function World({ content }: { content: WorldContent }) {
     window.addEventListener(worldNavigateEvent, onNavigate);
     return () => window.removeEventListener(worldNavigateEvent, onNavigate);
   }, [router]);
-
-  // Scroll positions from the previous route must not leak into the next station.
-  // Keyed by route: the project modal's shallow URL change keeps the grid's scroll.
-  useEffect(() => {
-    worldStore.scroll = 0;
-    worldStore.screens = 0;
-  }, [routeKey]);
 
   // /projects/<slug> (page or modal) turns that project's screen to the camera
   const slug = projectSlugFromPath(pathname);

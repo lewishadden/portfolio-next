@@ -114,16 +114,14 @@ export function CameraRig({
     const scrollTarget = mode === 'page' ? worldStore.scroll : 0;
     const screensTarget = mode === 'page' ? worldStore.screens : 0;
     const retarget = rig.station !== station || rig.mode !== mode;
-    // A new page opens at its top: fly there, not to the scroll still easing
-    // out from the last page (or that page's scroll, which the store can hold
-    // for a frame). Leaving the bottom of a long page, that aimed the flight
-    // far below the station until it corrected at the end. Switching between
-    // the page, the tour and free roam picks the page up where it is scrolled
-    const newPage = retarget && rig.station !== null && mode === 'page' && rig.mode === 'page';
-    if (newPage) {
-      rig.progress = 0;
-      rig.screens = 0;
-    } else if (reducedMotion || retarget) {
+    // Fly to where the new page is scrolled, not to the scroll still easing
+    // out from the last page: leaving the bottom of a long page, that aimed
+    // the flight far below the station until it corrected at the end. The
+    // store already holds it (PageTransition writes it as the page changes):
+    // the top after a link, where it was left after Back or Forward.
+    // Switching between the page, the tour and free roam picks the page up
+    // where it is scrolled too
+    if (reducedMotion || retarget) {
       rig.progress = scrollTarget;
       rig.screens = screensTarget;
     } else {
