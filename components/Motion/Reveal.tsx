@@ -1,115 +1,82 @@
 'use client';
 
-import { m } from 'framer-motion';
+import { Children } from 'react';
 
-import { useBooted } from 'components/World/boot';
+import { useEntrance } from './useEntrance';
 
-import type { HTMLMotionProps } from 'framer-motion';
+import type { CSSProperties, HTMLAttributes, Ref } from 'react';
 
-const ease = [0.16, 1, 0.3, 1] as const;
+import './Reveal.scss';
 
 type RevealTag =
-  'div' | 'li' | 'article' | 'aside' | 'section' | 'nav' | 'p' | 'h2' | 'h3' | 'span' | 'ul';
+  'div' | 'li' | 'article' | 'aside' | 'section' | 'nav' | 'p' | 'h2' | 'h3' | 'span' | 'ul' | 'dl';
 
-type RevealProps = Omit<HTMLMotionProps<'div'>, 'initial' | 'whileInView'> & {
-  as?: RevealTag;
-  delay?: number;
-  /** Starting offset in px (vertical) */
-  y?: number;
-  /** Starting offset in px (horizontal) */
-  x?: number;
-  /** Starting scale */
-  scale?: number;
-  blur?: boolean;
-  once?: boolean;
-};
+type TagProps = HTMLAttributes<HTMLElement> & { as?: RevealTag };
 
 /**
- * Fades, lifts and de-blurs its children the first time they scroll into
- * view (not before the loading screen has lifted, so it is seen)
+ * Rises into place the first time it scrolls into view. What is on screen
+ * when the page opens doesn't move (see useEntrance)
  */
 export function Reveal({
   as = 'div',
   delay = 0,
-  y = 36,
-  x = 0,
-  scale = 1,
-  blur = true,
-  once = true,
-  transition,
-  viewport,
+  y = 20,
+  style,
   ...props
-}: RevealProps) {
-  const Component = m[as] as typeof m.div;
-  const booted = useBooted();
+}: TagProps & {
+  /** Seconds before it starts */
+  delay?: number;
+  /** How far below its place it starts (px) */
+  y?: number;
+}) {
+  const ref = useEntrance<HTMLElement>(delay);
+  const Tag = as as 'div';
   return (
-    <Component
-      initial={{ opacity: 0, y, x, scale, filter: blur ? 'blur(10px)' : 'blur(0px)' }}
-      whileInView={
-        booted
-          ? {
-              opacity: 1,
-              y: 0,
-              x: 0,
-              scale: 1,
-              filter: 'blur(0px)',
-              // A lingering filter would stop descendant glass (backdrop-filter) seeing the 3D scene
-              transitionEnd: { filter: 'none' },
-            }
-          : undefined
-      }
-      viewport={{ once, margin: '0px 0px -8% 0px', ...viewport }}
-      transition={{ duration: 0.9, delay, ease, ...transition }}
+    <Tag
+      ref={ref as Ref<HTMLDivElement>}
+      data-reveal=""
+      style={{ '--reveal-y': `${y}px`, '--reveal-delay': `${delay}s`, ...style } as CSSProperties}
       {...props}
     />
   );
 }
 
-/** Staggers direct <RevealItem> children as the group enters the viewport */
+/** Its <RevealItem> children rise one after another as the group scrolls into view */
 export function RevealGroup({
   as = 'div',
   stagger = 0.08,
   delay = 0,
+  style,
+  children,
   ...props
-}: Omit<HTMLMotionProps<'div'>, 'initial' | 'whileInView' | 'variants'> & {
-  as?: RevealTag;
-  stagger?: number;
-  delay?: number;
-}) {
-  const Component = m[as] as typeof m.div;
-  const booted = useBooted();
+}: TagProps & { stagger?: number; delay?: number }) {
+  const count = Children.count(children);
+  const ref = useEntrance<HTMLElement>(delay, count * stagger);
+  const Tag = as as 'div';
   return (
-    <Component
-      initial="hidden"
-      whileInView={booted ? 'shown' : undefined}
-      viewport={{ once: true, margin: '0px 0px -8% 0px' }}
-      variants={{
-        hidden: {},
-        shown: { transition: { staggerChildren: stagger, delayChildren: delay } },
-      }}
+    <Tag
+      ref={ref as Ref<HTMLDivElement>}
+      data-reveal-group=""
+      style={
+        {
+          '--reveal-delay': `${delay}s`,
+          '--reveal-stagger': `${stagger}s`,
+          ...style,
+        } as CSSProperties
+      }
       {...props}
-    />
+    >
+      {children}
+    </Tag>
   );
 }
 
-export function RevealItem({
-  as = 'div',
-  y = 30,
-  ...props
-}: Omit<HTMLMotionProps<'div'>, 'variants'> & { as?: RevealTag; y?: number }) {
-  const Component = m[as] as typeof m.div;
+export function RevealItem({ as = 'div', y = 20, style, ...props }: TagProps & { y?: number }) {
+  const Tag = as as 'div';
   return (
-    <Component
-      variants={{
-        hidden: { opacity: 0, y, filter: 'blur(8px)' },
-        shown: {
-          opacity: 1,
-          y: 0,
-          filter: 'blur(0px)',
-          transition: { duration: 0.8, ease },
-          transitionEnd: { filter: 'none' },
-        },
-      }}
+    <Tag
+      data-reveal-item=""
+      style={{ '--reveal-y': `${y}px`, ...style } as CSSProperties}
       {...props}
     />
   );

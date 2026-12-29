@@ -1,55 +1,43 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-
-import { useBooted } from '@/components/World/boot';
-
-const subscribeNothing = () => () => {};
+import { useEffect, useRef, useState } from 'react';
 
 /**
- * Counts up to `target` once the element scrolls into view. The server HTML
- * (and so a visit without JavaScript, or a crawler) has the real number;
- * once hydrated it starts from 0, still hidden by the page's entrance
+ * Counts up to `target` the first time the element scrolls into view. The
+ * number is there from the start (in the server's HTML, and for anyone who
+ * opens the page with it on screen); it only drops to 0 and counts if it was
+ * still below the fold.
  */
 export function useCountUp<T extends HTMLElement = HTMLElement>(
   target: number,
   duration = 1600
 ): [number, React.RefObject<T | null>] {
-  const [val, setVal] = useState(0);
-  const [started, setStarted] = useState(false);
+  const [value, setValue] = useState(target);
   const ref = useRef<T | null>(null);
-  // Counts once the loading screen has lifted, so it is seen
-  const booted = useBooted();
-  const hydrated = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false
-  );
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !booted) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !started) setStarted(true);
-      },
-      { threshold: 0.3 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [started, booted]);
-
-  useEffect(() => {
-    if (!started) return;
-    let raf = 0;
-    const start = performance.now();
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setVal(Math.round(target * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    let frame = 0;
+    const count = () => {
+      const start = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, Math.max(0, (now - start) / duration));
+        setValue(Math.round(target * (1 - Math.pow(1 - progress, 3))));
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [started, target, duration]);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      count();
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [target, duration]);
 
-  return [hydrated ? val : target, ref];
+  return [value, ref];
 }

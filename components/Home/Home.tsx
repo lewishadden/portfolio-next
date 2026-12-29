@@ -57,7 +57,7 @@ export const Home = ({
               <SplitText text={firstName} delay={250} />
             </span>
             <span className="hero__line">
-              <SplitText text={surname} delay={520} gradient />
+              <SplitText text={surname} delay={520} />
             </span>
           </h1>
 
